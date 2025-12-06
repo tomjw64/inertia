@@ -58,9 +58,9 @@ pub fn solve(
     heuristic_board.get_heuristic(actor_squares) as usize,
   );
 
-  let mut visited_nodes = 0;
+  // let mut visited_nodes = 0;
   while let Some(queue_data) = queue.pop() {
-    visited_nodes += 1;
+    // visited_nodes += 1;
     let QueueData {
       actor_squares,
       depth,
@@ -71,7 +71,7 @@ pub fn solve(
     }
 
     if actor_squares.0.contains(&goal) {
-      print!("[{} visited nodes] ", visited_nodes);
+      // print!("[{} visited nodes] ", visited_nodes);
       return Some(reconstruct_solution(actor_squares, depth, &visited));
     }
 
@@ -128,7 +128,7 @@ pub fn solve(
     }
   }
 
-  print!("[{} visited nodes] ", visited_nodes);
+  // print!("[{} visited nodes] ", visited_nodes);
   None
 }
 
