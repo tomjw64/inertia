@@ -2,8 +2,9 @@ target/
 Cargo.lock
 pkg/
 
-flamegraph*.svg
-perf.data*
+solver-profile/flamegraph.svg
+solver-profile/perf.data*
+solver-profile/stacks.folded
 
 node_modules/
 dist/

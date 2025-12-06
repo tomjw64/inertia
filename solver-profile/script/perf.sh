@@ -14,5 +14,6 @@ if [[ $(cat /proc/sys/kernel/perf_event_paranoid) -ne -1 ]]; then
 fi
 RUSTFLAGS="-C force-frame-pointers=yes" cargo build --release
 perf record --call-graph dwarf target/release/solver-profile $@
+perf script | inferno-collapse-perf > stacks.folded
+cat stacks.folded | inferno-flamegraph > flamegraph.svg
 cd $ORIGINAL_DIR
-perf report -g
