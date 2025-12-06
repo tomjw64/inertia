@@ -6,6 +6,8 @@ solver-profile/flamegraph.svg
 solver-profile/perf.data*
 solver-profile/stacks.folded
 
+*.asm
+
 node_modules/
 dist/
 
