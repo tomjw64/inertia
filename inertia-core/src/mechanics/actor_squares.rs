@@ -25,6 +25,11 @@ impl ActorSquares {
   pub fn as_sorted_u32(self) -> u32 {
     u32::from_le_bytes(as_sorted(self.as_bytes()))
   }
+
+  #[inline]
+  pub fn transpose(self) -> Self {
+    Self(self.0.map(|square| square.transpose()))
+  }
 }
 
 // Optimal sorting network for 4 elements

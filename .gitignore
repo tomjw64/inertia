@@ -14,3 +14,5 @@ dist/
 create-board-db/db/
 
 .env
+
+.cargo

@@ -14,22 +14,24 @@ use {tsify::declare, wasm_bindgen::prelude::wasm_bindgen};
 pub type ExpandedBitBoard = [bool; 256];
 
 #[derive(Copy, Clone, PartialEq, Eq)]
-
-pub struct BitBoard(pub(crate) [u64; 4]);
+#[repr(C)]
+pub struct BitBoard(pub(crate) [u16; 16]);
 
 impl From<Square> for BitBoard {
+  #[inline]
   fn from(square: Square) -> Self {
     let mut bitboard = BitBoard::ZERO;
-    bitboard.set_bit(square.0);
+    bitboard.set_square(square);
     bitboard
   }
 }
 
 impl From<ActorSquares> for BitBoard {
+  #[inline]
   fn from(actor_squares: ActorSquares) -> Self {
     let mut bitboard = BitBoard::ZERO;
     for Square(index) in actor_squares.0 {
-      bitboard.set_bit(index);
+      bitboard.set_square(Square(index));
     }
     bitboard
   }
@@ -37,13 +39,8 @@ impl From<ActorSquares> for BitBoard {
 
 impl fmt::Debug for BitBoard {
   fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-    let rows = (0..16).map(|row_index| {
-      let low_byte = self.0[row_index * 2] as u16;
-      let high_byte = self.0[row_index * 2 + 1] as u16;
-      low_byte + (high_byte << 8)
-    });
     f.write_str("\n")?;
-    for row in rows {
+    for row in self.0 {
       let mut squares = format!("{:016b}", row)
         .chars()
         .map(|c| c.to_digit(10).unwrap().to_string())
@@ -58,30 +55,38 @@ impl fmt::Debug for BitBoard {
 }
 
 impl BitBoard {
-  pub const ZERO: Self = Self([0, 0, 0, 0]);
-  pub const MAX: Self = Self([u64::MAX, u64::MAX, u64::MAX, u64::MAX]);
+  pub const ZERO: Self = Self([0; 16]);
+  pub const MAX: Self = Self([u16::MAX; 16]);
 
-  pub const fn new(data: [u64; 4]) -> Self {
+  pub const fn new(data: [u16; 16]) -> Self {
     Self(data)
   }
 
-  pub fn set_bit(&mut self, bit_index: u8) {
-    let relevant_u64_index = bit_index / 64;
-    let relevant_bit_index = bit_index % 64;
-    let relevant_u64 = 1 << relevant_bit_index;
-    self.0[relevant_u64_index as usize] |= relevant_u64;
+  #[inline]
+  pub fn set_square(&mut self, square: Square) {
+    let (row, col) = square.as_row_col();
+    self.0[row as usize] |= 1 << col;
   }
 
-  pub fn bit(&self, bit_index: u8) -> bool {
-    let relevant_u64_index = bit_index / 64;
-    let relevant_bit_index = bit_index % 64;
-    let relevant_u64 = 1 << relevant_bit_index;
-    self.0[relevant_u64_index as usize] & relevant_u64 != 0
+  #[inline]
+  pub fn get_row(&self, row: u8) -> u16 {
+    self.0[row as usize]
+  }
+
+  #[inline]
+  pub fn set_row(&mut self, row: u8, value: u16) {
+    self.0[row as usize] = value;
+  }
+
+  #[inline]
+  pub fn square(&self, square: Square) -> bool {
+    let (row, col) = square.as_row_col();
+    self.0[row as usize] & (1 << col) != 0
   }
 
   pub fn is_superset_of<Rhs>(&self, other: Rhs) -> bool
   where
-    Rhs: AsRef<[u64; 4]>,
+    Rhs: AsRef<[u16; 16]>,
   {
     return *self | other == *self;
   }
@@ -89,14 +94,14 @@ impl BitBoard {
   pub fn to_expanded(&self) -> ExpandedBitBoard {
     let mut bools = [false; 256];
     for (index, b) in bools.iter_mut().enumerate() {
-      *b = self.bit(index as u8)
+      *b = self.square(Square(index as u8))
     }
     bools
   }
 }
 
-impl AsRef<[u64; 4]> for BitBoard {
-  fn as_ref(&self) -> &[u64; 4] {
+impl AsRef<[u16; 16]> for BitBoard {
+  fn as_ref(&self) -> &[u16; 16] {
     &self.0
   }
 }
@@ -105,66 +110,66 @@ impl Not for BitBoard {
   type Output = BitBoard;
 
   fn not(self) -> Self::Output {
-    Self([!self.0[0], !self.0[1], !self.0[2], !self.0[3]])
+    let mut result = [0u16; 16];
+    for i in 0..16 {
+      result[i] = !self.0[i];
+    }
+    Self(result)
   }
 }
 
 impl<Rhs> BitOr<Rhs> for BitBoard
 where
-  Rhs: AsRef<[u64; 4]>,
+  Rhs: AsRef<[u16; 16]>,
 {
   type Output = BitBoard;
 
   fn bitor(self, rhs: Rhs) -> Self::Output {
     let rhs = rhs.as_ref();
-    Self([
-      self.0[0] | rhs[0],
-      self.0[1] | rhs[1],
-      self.0[2] | rhs[2],
-      self.0[3] | rhs[3],
-    ])
+    let mut result = [0u16; 16];
+    for i in 0..16 {
+      result[i] = self.0[i] | rhs[i];
+    }
+    Self(result)
   }
 }
 
 impl<Rhs> BitOrAssign<Rhs> for BitBoard
 where
-  Rhs: AsRef<[u64; 4]>,
+  Rhs: AsRef<[u16; 16]>,
 {
   fn bitor_assign(&mut self, rhs: Rhs) {
     let rhs = rhs.as_ref();
-    self.0[0] |= rhs[0];
-    self.0[1] |= rhs[1];
-    self.0[2] |= rhs[2];
-    self.0[3] |= rhs[3];
+    for i in 0..16 {
+      self.0[i] |= rhs[i];
+    }
   }
 }
 
 impl<Rhs> BitAndAssign<Rhs> for BitBoard
 where
-  Rhs: AsRef<[u64; 4]>,
+  Rhs: AsRef<[u16; 16]>,
 {
   fn bitand_assign(&mut self, rhs: Rhs) {
     let rhs = rhs.as_ref();
-    self.0[0] &= rhs[0];
-    self.0[1] &= rhs[1];
-    self.0[2] &= rhs[2];
-    self.0[3] &= rhs[3];
+    for i in 0..16 {
+      self.0[i] &= rhs[i];
+    }
   }
 }
 
 impl<Rhs> BitAnd<Rhs> for BitBoard
 where
-  Rhs: AsRef<[u64; 4]>,
+  Rhs: AsRef<[u16; 16]>,
 {
   type Output = BitBoard;
 
   fn bitand(self, rhs: Rhs) -> Self::Output {
     let rhs = rhs.as_ref();
-    Self([
-      self.0[0] & rhs[0],
-      self.0[1] & rhs[1],
-      self.0[2] & rhs[2],
-      self.0[3] & rhs[3],
-    ])
+    let mut result = [0u16; 16];
+    for i in 0..16 {
+      result[i] = self.0[i] & rhs[i];
+    }
+    Self(result)
   }
 }

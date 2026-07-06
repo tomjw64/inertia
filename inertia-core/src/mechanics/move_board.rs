@@ -1,115 +1,26 @@
 use core::fmt;
 
 use crate::mechanics::ActorSquares;
+use crate::mechanics::BitBoard;
 use crate::mechanics::Direction;
 use crate::mechanics::Square;
 use crate::mechanics::WalledBoard;
 
-use crate::mechanics::BitBoard;
-
 #[derive(Copy, Clone)]
 pub struct MoveBoard {
-  pub(crate) up_moves: [Square; 256],
-  pub(crate) down_moves: [Square; 256],
-  pub(crate) right_moves: [Square; 256],
-  pub(crate) left_moves: [Square; 256],
+  pub(crate) up_blockers: BitBoard,
+  pub(crate) down_blockers: BitBoard,
+  pub(crate) right_blockers: BitBoard,
+  pub(crate) left_blockers: BitBoard,
 }
 
 impl MoveBoard {
-  const fn get_empty_up() -> [Square; 256] {
-    let mut result = [Square(0); 256];
-    let mut i = 0u8;
-    while i < 255 {
-      result[i as usize] = Square(i % 16);
-      i += 1;
-    }
-    result[i as usize] = Square(i % 16);
-    result
-  }
-
-  const fn get_empty_down() -> [Square; 256] {
-    let mut result = [Square(0); 256];
-    let mut i = 0u8;
-    while i < 255 {
-      result[i as usize] = Square(240 + i % 16);
-      i += 1;
-    }
-    result[i as usize] = Square(240 + i % 16);
-    result
-  }
-
-  const fn get_empty_left() -> [Square; 256] {
-    let mut result = [Square(0); 256];
-    let mut i = 0u8;
-    while i < 255 {
-      result[i as usize] = Square(i / 16 * 16);
-      i += 1;
-    }
-    result[i as usize] = Square(i / 16 * 16);
-    result
-  }
-
-  const fn get_empty_right() -> [Square; 256] {
-    let mut result = [Square(0); 256];
-    let mut i = 0u8;
-    while i < 255 {
-      result[i as usize] = Square(i / 16 * 16 + 15);
-      i += 1;
-    }
-    result[i as usize] = Square(i / 16 * 16 + 15);
-    result
-  }
-
   pub const EMPTY: Self = Self {
-    up_moves: Self::get_empty_up(),
-    down_moves: Self::get_empty_down(),
-    left_moves: Self::get_empty_left(),
-    right_moves: Self::get_empty_right(),
+    up_blockers: BitBoard::ZERO,
+    down_blockers: BitBoard::ZERO,
+    left_blockers: BitBoard::ZERO,
+    right_blockers: BitBoard::ZERO,
   };
-
-  pub fn has_any_block_on(&self, square: Square) -> bool {
-    [
-      &self.up_moves,
-      &self.down_moves,
-      &self.left_moves,
-      &self.right_moves,
-    ]
-    .iter()
-    .any(|&squares| squares[square.0 as usize] == square)
-  }
-
-  pub fn get_unimpeded_movement_ray(
-    &self,
-    actor_square: Square,
-    direction: Direction,
-  ) -> BitBoard {
-    let move_destination =
-      self.get_unimpeded_move_destination(actor_square, direction);
-    let mut ray = BitBoard::ZERO;
-    match direction {
-      Direction::Up => {
-        for index in (move_destination.0..=actor_square.0).step_by(16) {
-          ray.set_bit(index);
-        }
-      }
-      Direction::Down => {
-        for index in (actor_square.0..=move_destination.0).step_by(16) {
-          ray.set_bit(index);
-        }
-      }
-      Direction::Left => {
-        for index in move_destination.0..=actor_square.0 {
-          ray.set_bit(index);
-        }
-      }
-      Direction::Right => {
-        for index in actor_square.0..=move_destination.0 {
-          ray.set_bit(index);
-        }
-      }
-    };
-    ray
-  }
 
   pub fn get_movement_ray(
     &self,
@@ -123,25 +34,25 @@ impl MoveBoard {
     match direction {
       Direction::Up => {
         for index in (move_destination.0..=actor_square.0).step_by(16) {
-          ray.set_bit(index);
+          ray.set_square(Square(index));
         }
       }
       Direction::Down => {
         for index in (actor_square.0..=move_destination.0).step_by(16) {
-          ray.set_bit(index);
+          ray.set_square(Square(index));
         }
       }
       Direction::Left => {
         for index in move_destination.0..=actor_square.0 {
-          ray.set_bit(index);
+          ray.set_square(Square(index));
         }
       }
       Direction::Right => {
         for index in actor_square.0..=move_destination.0 {
-          ray.set_bit(index);
+          ray.set_square(Square(index));
         }
       }
-    };
+    }
     ray
   }
 
@@ -183,11 +94,28 @@ impl MoveBoard {
     actor_square: Square,
     direction: Direction,
   ) -> Square {
+    let (row, col) = actor_square.as_row_col_u8();
     match direction {
-      Direction::Up => self.up_moves[actor_square.0 as usize],
-      Direction::Down => self.down_moves[actor_square.0 as usize],
-      Direction::Left => self.left_moves[actor_square.0 as usize],
-      Direction::Right => self.right_moves[actor_square.0 as usize],
+      Direction::Up => {
+        let blockers = self.up_blockers.0[col as usize];
+        let dest_transposed_col = solve_line_decreasing(blockers, row);
+        Square::from_row_col_u8(dest_transposed_col, col)
+      }
+      Direction::Down => {
+        let blockers = self.down_blockers.0[col as usize];
+        let dest_transposed_col = solve_line_increasing(blockers, row);
+        Square::from_row_col_u8(dest_transposed_col, col)
+      }
+      Direction::Left => {
+        let blockers = self.left_blockers.0[row as usize];
+        let dest_col = solve_line_decreasing(blockers, col);
+        Square::from_row_col_u8(row, dest_col)
+      }
+      Direction::Right => {
+        let blockers = self.right_blockers.0[row as usize];
+        let dest_col = solve_line_increasing(blockers, col);
+        Square::from_row_col_u8(row, dest_col)
+      }
     }
   }
 
@@ -195,86 +123,38 @@ impl MoveBoard {
     &self,
     actor_squares: ActorSquares,
   ) -> [[Square; 4]; 4] {
-    let actor_unimpeded_up_moves = actor_squares
-      .0
-      .map(|square| (square, self.up_moves[square.0 as usize]));
-    let actor_unimpeded_down_moves = actor_squares
-      .0
-      .map(|square| (square, self.down_moves[square.0 as usize]));
-    let actor_unimpeded_left_moves = actor_squares
-      .0
-      .map(|square| (square, self.left_moves[square.0 as usize]));
-    let actor_unimpeded_right_moves = actor_squares
-      .0
-      .map(|square| (square, self.right_moves[square.0 as usize]));
+    let mut col_occupancy = [0u16; 16];
+    let mut row_occupancy = [0u16; 16];
+    for square in actor_squares.0 {
+      let (row, col) = square.as_row_col_u8();
+      col_occupancy[col as usize] |= 1u16 << row;
+      row_occupancy[row as usize] |= 1u16 << col;
+    }
 
     let mut result = [[Square(0); 4]; 4];
-    for actor_index in 0..4 {
-      let actor_square = actor_squares.0[actor_index];
-      let actor_unimpeded_up_move = actor_unimpeded_up_moves[actor_index].1;
-      let actor_unimpeded_down_move = actor_unimpeded_down_moves[actor_index].1;
-      let actor_unimpeded_left_move = actor_unimpeded_left_moves[actor_index].1;
-      let actor_unimpeded_right_move =
-        actor_unimpeded_right_moves[actor_index].1;
+    for (actor_index, &square) in actor_squares.0.iter().enumerate() {
+      let (row, col) = square.as_row_col_u8();
 
-      let up_dest = actor_unimpeded_up_moves
-        .iter()
-        .copied()
-        .map(|(other_actor_square, other_actor_unimpeded_up_move)| {
-          if actor_unimpeded_up_move == other_actor_unimpeded_up_move
-            && other_actor_square < actor_square
-          {
-            Square(other_actor_square.0 + 16)
-          } else {
-            actor_unimpeded_up_move
-          }
-        })
-        .max()
-        .unwrap();
-      let down_dest = actor_unimpeded_down_moves
-        .iter()
-        .copied()
-        .map(|(other_actor_square, other_actor_unimpeded_down_move)| {
-          if actor_unimpeded_down_move == other_actor_unimpeded_down_move
-            && other_actor_square > actor_square
-          {
-            Square(other_actor_square.0 - 16)
-          } else {
-            actor_unimpeded_down_move
-          }
-        })
-        .min()
-        .unwrap();
-      let left_dest = actor_unimpeded_left_moves
-        .iter()
-        .copied()
-        .map(|(other_actor_square, other_actor_unimpeded_left_move)| {
-          if actor_unimpeded_left_move == other_actor_unimpeded_left_move
-            && other_actor_square < actor_square
-          {
-            Square(other_actor_square.0 + 1)
-          } else {
-            actor_unimpeded_left_move
-          }
-        })
-        .max()
-        .unwrap();
-      let right_dest = actor_unimpeded_right_moves
-        .iter()
-        .copied()
-        .map(|(other_actor_square, other_actor_unimpeded_right_move)| {
-          if actor_unimpeded_right_move == other_actor_unimpeded_right_move
-            && other_actor_square > actor_square
-          {
-            Square(other_actor_square.0 - 1)
-          } else {
-            actor_unimpeded_right_move
-          }
-        })
-        .min()
-        .unwrap();
+      let col_occupancy_line = col_occupancy[col as usize];
+      let up_line = self.up_blockers.0[col as usize] | col_occupancy_line;
+      let down_line = self.down_blockers.0[col as usize] | col_occupancy_line;
 
-      result[actor_index] = [up_dest, down_dest, left_dest, right_dest];
+      let row_occupancy_line = row_occupancy[row as usize];
+      let left_line = self.left_blockers.0[row as usize] | row_occupancy_line;
+      let right_line = self.right_blockers.0[row as usize] | row_occupancy_line;
+
+      let dest_row = solve_line_decreasing(up_line, row);
+      let up_move = Square((dest_row << 4) | col);
+
+      let dest_row = solve_line_increasing(down_line, row);
+      let down_move = Square((dest_row << 4) | col);
+
+      let dest_col = solve_line_decreasing(left_line, col);
+      let left_move = Square((row << 4) | dest_col);
+
+      let dest_col = solve_line_increasing(right_line, col);
+      let right_move = Square((row << 4) | dest_col);
+      result[actor_index] = [up_move, down_move, left_move, right_move];
     }
     result
   }
@@ -285,197 +165,123 @@ impl MoveBoard {
     actor_squares: ActorSquares,
     direction: Direction,
   ) -> Square {
-    let actor_square_row = actor_square.0 / 16;
-    let actor_square_col = actor_square.0 % 16;
+    let (row, col) = actor_square.as_row_col_u8();
+
     match direction {
       Direction::Up => {
-        let unimpeded_move = self.up_moves[actor_square.0 as usize];
-        if unimpeded_move == actor_square {
-          return unimpeded_move;
-        }
-        let mut max = unimpeded_move.0;
-        for square in actor_squares.0 {
-          if square.0 % 16 == actor_square_col
-            && square.0 < actor_square.0
-            && square.0 >= max
-          {
-            max = square.0 + 16;
+        let wall_blockers = self.up_blockers.0[col as usize];
+        let mut actor_blockers = 0u16;
+        for sq in actor_squares.0 {
+          if sq.0 % 16 == col {
+            actor_blockers |= 1 << (sq.0 / 16);
           }
         }
-        Square(max)
+        let dest_row =
+          solve_line_decreasing(wall_blockers | actor_blockers, row);
+        Square((dest_row << 4) | col)
       }
       Direction::Down => {
-        let unimpeded_move = self.down_moves[actor_square.0 as usize];
-        if unimpeded_move == actor_square {
-          return unimpeded_move;
-        }
-        let mut min = unimpeded_move.0;
-        for square in actor_squares.0 {
-          if square.0 % 16 == actor_square_col
-            && square.0 > actor_square.0
-            && square.0 <= min
-          {
-            min = square.0 - 16;
+        let wall_blockers = self.down_blockers.0[col as usize];
+        let mut actor_blockers = 0u16;
+        for sq in actor_squares.0 {
+          if sq.0 % 16 == col {
+            actor_blockers |= 1 << (sq.0 / 16);
           }
         }
-        Square(min)
+        let dest_row =
+          solve_line_increasing(wall_blockers | actor_blockers, row);
+        Square((dest_row << 4) | col)
       }
       Direction::Left => {
-        let unimpeded_move = self.left_moves[actor_square.0 as usize];
-        if unimpeded_move == actor_square {
-          return unimpeded_move;
-        }
-        let mut max = unimpeded_move.0;
-        for square in actor_squares.0 {
-          if square.0 / 16 == actor_square_row
-            && square.0 < actor_square.0
-            && square.0 >= max
-          {
-            max = square.0 + 1;
+        let wall_blockers = self.left_blockers.0[row as usize];
+        let mut actor_blockers = 0u16;
+        for sq in actor_squares.0 {
+          if sq.0 / 16 == row {
+            actor_blockers |= 1 << (sq.0 % 16);
           }
         }
-        Square(max)
+        let dest_col =
+          solve_line_decreasing(wall_blockers | actor_blockers, col);
+        Square((row << 4) | dest_col)
       }
       Direction::Right => {
-        let unimpeded_move = self.right_moves[actor_square.0 as usize];
-        if unimpeded_move == actor_square {
-          return unimpeded_move;
-        }
-        let mut min = unimpeded_move.0;
-        for square in actor_squares.0 {
-          if square.0 / 16 == actor_square_row
-            && square.0 > actor_square.0
-            && square.0 <= min
-          {
-            min = square.0 - 1;
+        let wall_blockers = self.right_blockers.0[row as usize];
+        let mut actor_blockers = 0u16;
+        for sq in actor_squares.0 {
+          if sq.0 / 16 == row {
+            actor_blockers |= 1 << (sq.0 % 16);
           }
         }
-        Square(min)
+        let dest_col =
+          solve_line_increasing(wall_blockers | actor_blockers, col);
+        Square((row << 4) | dest_col)
       }
     }
   }
 }
 
+#[inline]
+fn solve_line_increasing(blockers: u16, start: u8) -> u8 {
+  let mask = u16::MAX << start << 1;
+  let relevant_blockers = blockers & mask;
+  (relevant_blockers.trailing_zeros() as u8).wrapping_sub(1)
+}
+
+#[inline]
+fn solve_line_decreasing(blockers: u16, start: u8) -> u8 {
+  let mask = (1u16 << start).wrapping_sub(1);
+  let relevant_blockers = blockers & mask;
+  (16 - relevant_blockers.leading_zeros()) as u8
+}
+
 impl fmt::Debug for MoveBoard {
   fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-    let strings = self.up_moves.map(|x| format!("{:03}", x.0));
-    let rows = strings.chunks(16).collect::<Vec<_>>();
-    f.write_str("\n")?;
-    for row in rows {
-      f.write_str("[")?;
-      f.write_str(&row.join(", "))?;
-      f.write_str("]\n")?;
-    }
-    let strings = self.down_moves.map(|x| format!("{:03}", x.0));
-    let rows = strings.chunks(16).collect::<Vec<_>>();
-    f.write_str("\n")?;
-    for row in rows {
-      f.write_str("[")?;
-      f.write_str(&row.join(", "))?;
-      f.write_str("]\n")?;
-    }
-    let strings = self.left_moves.map(|x| format!("{:03}", x.0));
-    let rows = strings.chunks(16).collect::<Vec<_>>();
-    f.write_str("\n")?;
-    for row in rows {
-      f.write_str("[")?;
-      f.write_str(&row.join(", "))?;
-      f.write_str("]\n")?;
-    }
-    let strings = self.right_moves.map(|x| format!("{:03}", x.0));
-    let rows = strings.chunks(16).collect::<Vec<_>>();
-    f.write_str("\n")?;
-    for row in rows {
-      f.write_str("[")?;
-      f.write_str(&row.join(", "))?;
-      f.write_str("]\n")?;
-    }
-    Ok(())
+    f.debug_struct("MoveBoard")
+      .field("up_blockers", &self.up_blockers)
+      .field("down_blockers", &self.down_blockers)
+      .field("left_blockers", &self.left_blockers)
+      .field("right_blockers", &self.right_blockers)
+      .finish()
   }
 }
 
 impl From<&WalledBoard> for MoveBoard {
   fn from(walled_board: &WalledBoard) -> Self {
-    let mut move_board = MoveBoard {
-      up_moves: [Square(0); 256],
-      down_moves: [Square(0); 256],
-      right_moves: [Square(0); 256],
-      left_moves: [Square(0); 256],
-    };
+    let mut move_board = MoveBoard::EMPTY;
 
-    for (column, walls) in walled_board.horizontal.iter().enumerate() {
-      let mut row = 15;
-      for (wall, &present) in walls.iter().enumerate().rev() {
+    for (col, walls) in walled_board.horizontal.iter().enumerate() {
+      let mut up_row_bits = 0u16;
+      let mut down_row_bits = 0u16;
+
+      for (row, &present) in walls.iter().enumerate() {
         if present {
-          while row > wall {
-            move_board.up_moves[Square::from_row_col(row, column).0 as usize] =
-              Square::from_row_col(wall + 1, column);
-            row -= 1
-          }
+          // Wall between row and row+1
+          // Up blocker: row
+          up_row_bits |= 1 << row;
+          // Down blocker: row+1
+          down_row_bits |= 1 << (row + 1);
         }
       }
-      for remaining_row in 0..=row {
-        move_board.up_moves
-          [Square::from_row_col(remaining_row, column).0 as usize] =
-          Square::from_row_col(0, column);
-      }
-    }
-
-    for (column, walls) in walled_board.horizontal.iter().enumerate() {
-      let mut row = 0;
-      for (wall, &present) in walls.iter().enumerate() {
-        if present {
-          while row <= wall {
-            move_board.down_moves
-              [Square::from_row_col(row, column).0 as usize] =
-              Square::from_row_col(wall, column);
-            row += 1
-          }
-        }
-      }
-      for remaining_row in row..=15 {
-        move_board.down_moves
-          [Square::from_row_col(remaining_row, column).0 as usize] =
-          Square::from_row_col(15, column);
-      }
+      // Store transposed: column becomes row, row bits become column bits
+      move_board.up_blockers.0[col] = up_row_bits;
+      move_board.down_blockers.0[col] = down_row_bits;
     }
 
     for (row, walls) in walled_board.vertical.iter().enumerate() {
-      let mut column = 15;
-      for (wall, &present) in walls.iter().enumerate().rev() {
-        if present {
-          while column > wall {
-            move_board.left_moves
-              [Square::from_row_col(row, column).0 as usize] =
-              Square::from_row_col(row, wall + 1);
-            column -= 1
-          }
-        }
-      }
-      for remaining_column in 0..=column {
-        move_board.left_moves
-          [Square::from_row_col(row, remaining_column).0 as usize] =
-          Square::from_row_col(row, 0);
-      }
-    }
+      let mut left_row_bits = 0u16;
+      let mut right_row_bits = 0u16;
 
-    for (row, walls) in walled_board.vertical.iter().enumerate() {
-      let mut column = 0;
-      for (wall, &present) in walls.iter().enumerate() {
+      for (col, &present) in walls.iter().enumerate() {
         if present {
-          while column <= wall {
-            move_board.right_moves
-              [Square::from_row_col(row, column).0 as usize] =
-              Square::from_row_col(row, wall);
-            column += 1
-          }
+          // Wall between col and col+1
+          // Left blocker: col
+          left_row_bits |= 1 << col;
+          // Right blocker: col+1
+          right_row_bits |= 1 << (col + 1);
         }
       }
-      for remaining_column in column..=15 {
-        move_board.right_moves
-          [Square::from_row_col(row, remaining_column).0 as usize] =
-          Square::from_row_col(row, 15);
-      }
+      move_board.left_blockers.0[row] = left_row_bits;
+      move_board.right_blockers.0[row] = right_row_bits;
     }
 
     move_board

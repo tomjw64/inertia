@@ -31,14 +31,31 @@ impl From<(usize, usize)> for Square {
 }
 
 impl Square {
+  #[inline]
   pub fn from_row_col(row: usize, col: usize) -> Self {
     let row = min(row, 15);
     let col = min(col, 15);
     Square((row * 16 + col) as u8)
   }
 
+  #[inline]
+  pub fn from_row_col_u8(row: u8, col: u8) -> Self {
+    Square((row * 16 + col) as u8)
+  }
+
+  #[inline]
   pub const fn as_row_col(self) -> (usize, usize) {
-    ((self.0 / 16) as usize, (self.0 % 16) as usize)
+    ((self.0 >> 4) as usize, (self.0 & 15) as usize)
+  }
+
+  #[inline]
+  pub const fn as_row_col_u8(self) -> (u8, u8) {
+    ((self.0 >> 4), (self.0 & 15))
+  }
+
+  #[inline]
+  pub const fn transpose(self) -> Self {
+    Square((self.0 >> 4) | (self.0 << 4))
   }
 
   pub fn get_all_adjacent_and_self(self) -> Vec<Square> {
