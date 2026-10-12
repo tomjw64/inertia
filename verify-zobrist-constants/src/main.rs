@@ -1,5 +1,5 @@
-use std::collections::hash_map::Entry;
 use std::collections::HashMap;
+use std::collections::hash_map::Entry;
 
 const ZOBRIST_CONSTANTS: [u64; 256] = [
   16501952026610695622,
@@ -260,7 +260,7 @@ const ZOBRIST_CONSTANTS: [u64; 256] = [
   17492173339088777755,
 ];
 
-const EXPECTED_ELEMENT_COUNT: usize = 255 * 254 * 253 * 252 / 24;
+const EXPECTED_ELEMENT_COUNT: usize = 256 * 255 * 254 * 253 / 24;
 
 pub fn zobrist_hash(bytes: [u8; 4]) -> u64 {
   ZOBRIST_CONSTANTS[bytes[0] as usize]

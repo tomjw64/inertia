@@ -58,20 +58,36 @@ pub fn solve(
     heuristic_board.get_heuristic(actor_squares) as usize,
   );
 
-  // let mut visited_nodes = 0;
-  while let Some(queue_data) = queue.pop() {
-    // visited_nodes += 1;
+  #[cfg(feature = "visited-nodes")]
+  let mut visited_nodes = 0;
+  loop {
+    let queue_data = queue.pop();
     let QueueData {
       actor_squares,
       depth,
-    } = queue_data;
+    } = match queue_data {
+      Some(queue_data) => queue_data,
+      None => {
+        #[cfg(feature = "visited-nodes")]
+        print!("[{} visited nodes] ", visited_nodes);
+        return None;
+      }
+    };
+
+    #[cfg(feature = "visited-nodes")]
+    {
+      visited_nodes += 1;
+    }
 
     if depth as usize > max_depth {
+      #[cfg(feature = "visited-nodes")]
+      print!("[{} visited nodes] ", visited_nodes);
       return None;
     }
 
     if actor_squares.0.contains(&goal) {
-      // print!("[{} visited nodes] ", visited_nodes);
+      #[cfg(feature = "visited-nodes")]
+      print!("[{} visited nodes] ", visited_nodes);
       return Some(reconstruct_solution(actor_squares, depth, &visited));
     }
 
@@ -79,8 +95,7 @@ pub fn solve(
     let parent_hash = zobrist_hash(actor_squares.as_bytes());
     let move_destinations =
       board.get_all_actor_move_destinations(actor_squares);
-    for actor_index in 0..4 {
-      let actor_square = actor_squares.0[actor_index];
+    for (actor_index, &actor_square) in actor_squares.0.iter().enumerate() {
       let move_destinations = move_destinations[actor_index];
       for move_index in 0..4 {
         let move_destination = move_destinations[move_index];
@@ -127,11 +142,9 @@ pub fn solve(
       }
     }
   }
-
-  // print!("[{} visited nodes] ", visited_nodes);
-  None
 }
 
+#[cold]
 fn reconstruct_solution(
   actor_squares: ActorSquares,
   depth: u8,

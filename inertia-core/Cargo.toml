@@ -28,6 +28,7 @@ insta.opt-level = 3
 
 [features]
 default = []
+visited-nodes = []
 web = [
   "console_error_panic_hook",
   "dep:tsify",
