@@ -6,6 +6,7 @@ use crate::mechanics::Direction;
 use crate::mechanics::Square;
 use crate::mechanics::WalledBoard;
 
+#[repr(align(64))]
 #[derive(Copy, Clone)]
 pub struct MoveBoard {
   pub(crate) up_blockers: BitBoard,

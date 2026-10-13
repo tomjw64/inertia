@@ -18,6 +18,9 @@ thiserror = "2.0.12"
 tsify = { version = "0.5.5", optional = true }
 wasm-bindgen  = { version = "0.2.100", optional = true }
 
+[build-dependencies]
+rustversion = "1.0"
+
 [dev-dependencies]
 insta = "1.43.1"
 pretty_assertions = "1.4.1"

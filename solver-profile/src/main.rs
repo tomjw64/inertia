@@ -1,4 +1,3 @@
-use clap::command;
 use clap::Parser;
 use colored::Colorize;
 use inertia_core::mechanics::B64EncodedCompressedPosition;

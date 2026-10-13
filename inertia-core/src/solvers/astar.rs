@@ -1,6 +1,4 @@
 use std::borrow::Borrow;
-use std::collections::hash_map::Entry;
-use std::collections::HashMap;
 
 use crate::mechanics::ActorSquares;
 use crate::mechanics::Direction;
@@ -12,18 +10,15 @@ use crate::solvers::zobrist_hash;
 use crate::solvers::BucketingPriorityQueue;
 use crate::solvers::GroupMinMovesBoard;
 use crate::solvers::Heuristic;
-use crate::solvers::NoopHasherBuilder;
+use crate::solvers::PendingVisit;
 use crate::solvers::Solution;
 use crate::solvers::SolutionStep;
-
-struct VisitedData {
-  parent: ActorSquares,
-  depth: u8,
-}
+use crate::solvers::VisitedEntry;
+use crate::solvers::VisitedTable;
 
 struct QueueData {
   actor_squares: ActorSquares,
-  depth: u8,
+  depth: u16,
 }
 
 pub fn solve_position<P: Borrow<Position>>(
@@ -47,9 +42,12 @@ pub fn solve(
 ) -> Option<Solution> {
   let heuristic_board = GroupMinMovesBoard::from_move_board(board, goal);
   let mut queue = BucketingPriorityQueue::with_capacities(256, 1024);
-  let mut visited: HashMap<u64, VisitedData, NoopHasherBuilder> =
-    HashMap::with_capacity_and_hasher(1024, NoopHasherBuilder::default());
+  let mut visited = VisitedTable::with_initial_capacity_bits(10);
 
+  visited.visit(visited.prepare(
+    zobrist_hash(actor_squares.as_bytes()),
+    VisitedEntry::new(actor_squares, actor_squares.0[0], actor_squares.0[0], 0),
+  ));
   queue.push(
     QueueData {
       actor_squares,
@@ -91,10 +89,15 @@ pub fn solve(
       return Some(reconstruct_solution(actor_squares, depth, &visited));
     }
 
+    visited.reserve(16);
+
     let depth_after_move = depth + 1;
     let parent_hash = zobrist_hash(actor_squares.as_bytes());
     let move_destinations =
       board.get_all_actor_move_destinations(actor_squares);
+
+    let mut children = [(PendingVisit::EMPTY, actor_squares); 16];
+    let mut child_count = 0;
     for (actor_index, &actor_square) in actor_squares.0.iter().enumerate() {
       let move_destinations = move_destinations[actor_index];
       for move_index in 0..4 {
@@ -107,39 +110,32 @@ pub fn solve(
 
         let visited_key =
           roll_zobrist_hash(parent_hash, actor_square.0, move_destination.0);
-        let visited_entry = visited.entry(visited_key);
-        let skippable = match visited_entry {
-          Entry::Occupied(mut entry) => {
-            let existing: &mut VisitedData = entry.get_mut();
-            if existing.depth <= depth_after_move {
-              true
-            } else {
-              existing.depth = depth_after_move;
-              existing.parent = actor_squares;
-              false
-            }
-          }
-          Entry::Vacant(entry) => {
-            entry.insert(VisitedData {
-              depth: depth_after_move,
-              parent: actor_squares,
-            });
-            false
-          }
-        };
-        if skippable {
-          continue;
-        }
-
-        queue.push(
-          QueueData {
-            actor_squares: new_actor_squares,
-            depth: depth_after_move,
-          },
-          depth_after_move as usize
-            + heuristic_board.get_heuristic(new_actor_squares) as usize,
+        let visited_entry = VisitedEntry::new(
+          new_actor_squares,
+          actor_square,
+          move_destination,
+          depth_after_move,
         );
+        children[child_count] = (
+          visited.prepare(visited_key, visited_entry),
+          new_actor_squares,
+        );
+        child_count += 1;
       }
+    }
+
+    for &(pending, new_actor_squares) in &children[..child_count] {
+      if !visited.visit(pending) {
+        continue;
+      }
+      queue.push(
+        QueueData {
+          actor_squares: new_actor_squares,
+          depth: depth_after_move,
+        },
+        depth_after_move as usize
+          + heuristic_board.get_heuristic(new_actor_squares) as usize,
+      );
     }
   }
 }
@@ -147,34 +143,32 @@ pub fn solve(
 #[cold]
 fn reconstruct_solution(
   actor_squares: ActorSquares,
-  depth: u8,
-  visited: &HashMap<u64, VisitedData, NoopHasherBuilder>,
+  depth: u16,
+  visited: &VisitedTable,
 ) -> Solution {
   let mut solution_steps = Vec::with_capacity(depth as usize);
   let mut current_actor_squares = actor_squares;
   for _ in 0..depth {
-    let visited_key = zobrist_hash(current_actor_squares.as_bytes());
-    let parent = visited
-      .get(&visited_key)
-      .expect("parent must be visited")
-      .parent;
-    for idx in 0..4 {
-      if current_actor_squares.0[idx] != parent.0[idx] {
-        solution_steps.push(SolutionStep {
-          actor: idx as u8,
-          direction: match current_actor_squares.0[idx].0 as i16
-            - parent.0[idx].0 as i16
-          {
-            -255..=-16 => Direction::Up,
-            -15..=-1 => Direction::Left,
-            1..=15 => Direction::Right,
-            16..=255 => Direction::Down,
-            _ => unreachable!(),
-          },
-        })
-      }
-    }
-    current_actor_squares = parent;
+    let entry = visited
+      .get(current_actor_squares)
+      .expect("parent must be visited");
+    let (from, to) = (entry.from(), entry.to());
+    let idx = current_actor_squares
+      .0
+      .iter()
+      .position(|&square| square == to)
+      .expect("moved actor must be present");
+    solution_steps.push(SolutionStep {
+      actor: idx as u8,
+      direction: match to.0 as i16 - from.0 as i16 {
+        -255..=-16 => Direction::Up,
+        -15..=-1 => Direction::Left,
+        1..=15 => Direction::Right,
+        16..=255 => Direction::Down,
+        _ => unreachable!(),
+      },
+    });
+    current_actor_squares.0[idx] = from;
   }
   solution_steps.reverse();
   Solution(solution_steps)
