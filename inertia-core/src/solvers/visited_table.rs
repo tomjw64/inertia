@@ -97,15 +97,6 @@ enum Probe {
   Vacant(SlotIndex),
 }
 
-impl Probe {
-  #[inline(always)]
-  fn index(self) -> SlotIndex {
-    match self {
-      Probe::Occupied(index) | Probe::Vacant(index) => index,
-    }
-  }
-}
-
 pub struct VisitedTable {
   groups: Box<[Group]>,
   shift: u32,
@@ -114,7 +105,7 @@ pub struct VisitedTable {
 
 impl VisitedTable {
   pub fn with_initial_capacity_bits(bits: u32) -> Self {
-    let group_bits = bits.saturating_sub(GROUP_LEN.trailing_zeros());
+    let group_bits = bits.saturating_sub(GROUP_LEN.trailing_zeros()).max(1);
     Self {
       groups: vec![Group::EMPTY; 1 << group_bits].into_boxed_slice(),
       shift: 64 - group_bits,
@@ -159,21 +150,36 @@ impl VisitedTable {
   }
 
   #[inline(always)]
-  fn probe(&self, mut index: usize, key: u32) -> Probe {
+  fn probe(&self, index: usize, key: u32) -> Probe {
     let mask = self.groups.len() - 1;
+    let mut group = index & mask;
     loop {
-      let group = index & mask;
-      let matches = self.groups[group].match_mask(key);
+      let g = &self.groups[group];
+      let matches = g.match_mask(key);
       if matches != 0 {
         let slot = matches.trailing_zeros() as usize;
         return Probe::Occupied(SlotIndex { group, slot });
       }
-      let empty = self.groups[group].empty_mask();
+      let empty = g.empty_mask();
       if empty != 0 {
         let slot = empty.trailing_zeros() as usize;
         return Probe::Vacant(SlotIndex { group, slot });
       }
-      index += 1;
+      group = (group + 1) & mask;
+    }
+  }
+
+  #[inline(always)]
+  fn probe_vacant(&self, index: usize) -> SlotIndex {
+    let mask = self.groups.len() - 1;
+    let mut group = index & mask;
+    loop {
+      let empty = self.groups[group].empty_mask();
+      if empty != 0 {
+        let slot = empty.trailing_zeros() as usize;
+        return SlotIndex { group, slot };
+      }
+      group = (group + 1) & mask;
     }
   }
 
@@ -202,15 +208,16 @@ impl VisitedTable {
       vec![Group::EMPTY; new_len].into_boxed_slice(),
     );
     self.shift -= 1;
-    for &entry in old.iter().flat_map(|group| group.0.iter()) {
-      if entry.is_empty() {
-        continue;
+    for group in old.iter() {
+      for &entry in &group.0 {
+        if entry.is_empty() {
+          break;
+        }
+        let hash = zobrist_hash(entry.key().to_le_bytes());
+        let index = (hash >> self.shift) as usize;
+        let index = self.probe_vacant(index);
+        *self.slot_mut(index) = entry;
       }
-      let hash = zobrist_hash(entry.key().to_le_bytes());
-      let index = (hash >> self.shift) as usize;
-      let index = self.probe(index, entry.key()).index();
-      *self.slot_mut(index) = entry;
     }
   }
 }
-
