@@ -7,9 +7,9 @@ use crate::mechanics::MoveBoard;
 use crate::mechanics::Square;
 use crate::solvers::format_square_heuristics;
 
-use super::get_min;
 use super::Heuristic;
 use super::HeuristicValue;
+use super::get_min;
 
 pub struct GroupMinMovesBoard {
   pub squares: [HeuristicValue; 256],

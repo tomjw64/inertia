@@ -1,5 +1,5 @@
-use crate::solvers::difficulty::Difficulty;
 use crate::solvers::Solution;
+use crate::solvers::difficulty::Difficulty;
 use crate::state::data::PlayerId;
 use crate::state::data::PlayerName;
 use crate::state::data::PlayerReconnectKey;

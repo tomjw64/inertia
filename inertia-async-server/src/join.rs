@@ -2,8 +2,8 @@ use std::net::SocketAddr;
 
 use axum::extract::ws::Message;
 use axum::extract::ws::WebSocket;
-use futures::stream::SplitStream;
 use futures::StreamExt;
+use futures::stream::SplitStream;
 use inertia_core::message::FromClientMessage;
 use inertia_core::message::JoinMessage;
 use inertia_core::message::ToClientMessage;

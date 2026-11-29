@@ -1,10 +1,10 @@
 use std::collections::HashSet;
 use std::ops::Range;
 
+use rand::Rng;
 use rand::seq::IteratorRandom;
 use rand::seq::SliceRandom;
 use rand::thread_rng;
-use rand::Rng;
 
 use crate::mechanics::ActorSquares;
 use crate::mechanics::Position;

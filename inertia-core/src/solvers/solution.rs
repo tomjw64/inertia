@@ -1,7 +1,7 @@
 use crate::mechanics::Direction;
-use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use base64::DecodeError;
 use base64::Engine;
+use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use serde::Deserialize;
 use serde::Serialize;
 use thiserror::Error;

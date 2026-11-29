@@ -5,8 +5,6 @@ use crate::mechanics::Direction;
 use crate::mechanics::MoveBoard;
 use crate::mechanics::Position;
 use crate::mechanics::Square;
-use crate::solvers::roll_zobrist_hash;
-use crate::solvers::zobrist_hash;
 use crate::solvers::BucketingPriorityQueue;
 use crate::solvers::GroupMinMovesBoard;
 use crate::solvers::Heuristic;
@@ -15,6 +13,8 @@ use crate::solvers::Solution;
 use crate::solvers::SolutionStep;
 use crate::solvers::VisitedEntry;
 use crate::solvers::VisitedTable;
+use crate::solvers::roll_zobrist_hash;
+use crate::solvers::zobrist_hash;
 
 struct QueueData {
   actor_squares: ActorSquares,

@@ -7,9 +7,9 @@ use inertia_core::solvers::CompressedSolution;
 use inertia_core::solvers::Difficulty;
 use inertia_core::solvers::Solution;
 use inertia_core::solvers::SolutionConvertError;
-use rand::rngs::StdRng;
 use rand::Rng;
 use rand::SeedableRng;
+use rand::rngs::StdRng;
 use sqlx::SqlitePool;
 use thiserror::Error;
 

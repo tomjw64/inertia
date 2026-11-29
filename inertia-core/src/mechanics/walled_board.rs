@@ -4,7 +4,7 @@ use serde::Deserialize;
 use serde::Serialize;
 
 #[cfg(feature = "web")]
-use {tsify::declare, tsify::Tsify, wasm_bindgen::prelude::wasm_bindgen};
+use {tsify::Tsify, tsify::declare, wasm_bindgen::prelude::wasm_bindgen};
 
 #[cfg_attr(feature = "web", declare)]
 type WallGroup = [bool; 15];

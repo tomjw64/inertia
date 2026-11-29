@@ -2,9 +2,9 @@ use super::Solution;
 use itertools::Itertools;
 use num_enum::IntoPrimitive;
 use num_enum::TryFromPrimitive;
+use rand::Rng;
 use rand::distributions::Standard;
 use rand::prelude::Distribution;
-use rand::Rng;
 use serde::Deserialize;
 use serde::Serialize;
 
