@@ -1,5 +1,6 @@
 use strum::Display;
 
+use crate::mechanics::SolvedPosition;
 use crate::state::data::RoomState;
 
 use super::connect::Connect;
@@ -28,7 +29,7 @@ pub enum RoomEvent {
   Connect(Connect),
   SoftDisconnect(Disconnect),
   HardDisconnect(Disconnect),
-  StartRound,
+  StartRound(SolvedPosition),
   MakeBid(MakeBid),
   ReadyBid(ReadyBid),
   UnreadyBid(UnreadyBid),
@@ -40,8 +41,8 @@ pub enum RoomEvent {
 impl RoomState {
   pub fn apply(self, event: RoomEvent) -> EventResult {
     match (self, event) {
-      (RoomState::RoundSummary(state), RoomEvent::StartRound) => {
-        round_summary_start_round(state)
+      (RoomState::RoundSummary(state), RoomEvent::StartRound(solved_position)) => {
+        round_summary_start_round(state, solved_position)
       }
       (RoomState::RoundStart(state), RoomEvent::MakeBid(event)) => {
         round_start_make_bid(state, event)

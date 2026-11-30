@@ -7,7 +7,6 @@ use strum::Display;
 use thiserror::Error;
 
 use crate::mechanics::Position;
-use crate::mechanics::SolvedPositionGenerator;
 use crate::solvers::Solution;
 
 #[cfg(feature = "web")]
@@ -118,25 +117,13 @@ pub struct PlayerInfo {
   pub player_score: u32,
 }
 
-#[derive(Serialize, Debug, Clone)]
+#[derive(Serialize, Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "web", derive(Tsify), tsify(into_wasm_abi))]
 pub struct RoomMeta {
   pub room_id: RoomId,
-  #[serde(skip)]
-  pub generator: Box<dyn SolvedPositionGenerator>,
   pub player_info: HashMap<PlayerId, PlayerInfo>,
   pub round_number: u32,
 }
-
-impl PartialEq for RoomMeta {
-  fn eq(&self, other: &Self) -> bool {
-    self.room_id == other.room_id
-      && self.player_info == other.player_info
-      && self.round_number == other.round_number
-  }
-}
-
-impl Eq for RoomMeta {}
 
 #[derive(Serialize, Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "web", derive(Tsify), tsify(into_wasm_abi))]
@@ -298,14 +285,10 @@ pub enum RoomState {
 }
 
 impl RoomState {
-  pub fn initial<T: SolvedPositionGenerator + 'static>(
-    room_id: RoomId,
-    generator: T,
-  ) -> Self {
+  pub fn initial(room_id: RoomId) -> Self {
     RoomState::RoundSummary(RoundSummary {
       meta: RoomMeta {
         room_id,
-        generator: Box::new(generator),
         player_info: HashMap::new(),
         round_number: 0,
       },

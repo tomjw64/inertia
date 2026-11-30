@@ -246,31 +246,11 @@ impl From<&CompressedPosition> for B64EncodedCompressedPosition {
   }
 }
 
-pub trait CloneDynPositionGenerator {
-  fn clone_dyn(&self) -> Box<dyn PositionGenerator>;
-}
-
-impl<T> CloneDynPositionGenerator for T
-where
-  T: 'static + PositionGenerator + Clone,
-{
-  fn clone_dyn(&self) -> Box<dyn PositionGenerator> {
-    Box::new(self.clone())
-  }
-}
-
-pub trait PositionGenerator:
-  CloneDynPositionGenerator + std::fmt::Debug + Send + Sync
-{
+pub trait PositionGenerator {
   fn generate_position(&self) -> Position;
 }
 
-impl Clone for Box<dyn PositionGenerator> {
-  fn clone(&self) -> Self {
-    self.clone_dyn()
-  }
-}
-
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SolvedPosition {
   pub position: Position,
   pub solution: Solution,
@@ -318,35 +298,11 @@ impl SolvedPosition {
   }
 }
 
-pub trait CloneDynSolvedPositionGenerator {
-  fn clone_dyn(&self) -> Box<dyn SolvedPositionGenerator>;
-}
-
-impl<T> CloneDynSolvedPositionGenerator for T
-where
-  T: 'static + SolvedPositionGenerator + Clone,
-{
-  fn clone_dyn(&self) -> Box<dyn SolvedPositionGenerator> {
-    Box::new(self.clone())
-  }
-}
-
-pub trait SolvedPositionGenerator:
-  CloneDynSolvedPositionGenerator + std::fmt::Debug + Send + Sync
-{
+pub trait SolvedPositionGenerator {
   fn generate_solved_position(&self) -> SolvedPosition;
 }
 
-impl Clone for Box<dyn SolvedPositionGenerator> {
-  fn clone(&self) -> Self {
-    self.clone_dyn()
-  }
-}
-
-impl<T> PositionGenerator for T
-where
-  T: 'static + SolvedPositionGenerator + Clone,
-{
+impl<T: SolvedPositionGenerator> PositionGenerator for T {
   fn generate_position(&self) -> Position {
     self.generate_solved_position().position
   }

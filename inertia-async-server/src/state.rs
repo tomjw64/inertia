@@ -1,4 +1,4 @@
-use inertia_core::mechanics::SolvedPositionGenerator;
+use inertia_core::mechanics::SolvedPosition;
 use inertia_core::message::CountdownUpdateMessage;
 use inertia_core::message::ToClientMessage;
 use inertia_core::state::data::RoomId;
@@ -17,6 +17,8 @@ use tokio::sync::broadcast;
 use tokio::task::JoinHandle;
 use tokio::time::Instant;
 
+use crate::difficulty_board_generator::DifficultyDbBoardGenerator;
+
 pub struct Countdown {
   pub task: JoinHandle<()>,
   pub stop: Instant,
@@ -26,6 +28,7 @@ pub struct RoomUtils {
   pub room_id: RoomId,
   pub broadcast_channel: broadcast::Sender<ToClientMessage>,
   pub countdown: Option<Countdown>,
+  pub generator: DifficultyDbBoardGenerator,
 }
 
 pub struct Room {
@@ -34,17 +37,15 @@ pub struct Room {
 }
 
 impl Room {
-  pub fn new<G: SolvedPositionGenerator + 'static>(
-    room_id: RoomId,
-    generator: G,
-  ) -> Self {
+  pub fn new(room_id: RoomId, generator: DifficultyDbBoardGenerator) -> Self {
     Room {
       utils: RoomUtils {
         room_id,
         broadcast_channel: broadcast::channel(16).0,
         countdown: None,
+        generator,
       },
-      state: RoomState::initial(room_id, generator),
+      state: RoomState::initial(room_id),
     }
   }
 }
@@ -113,10 +114,10 @@ impl AppState {
     f(&mut room)
   }
 
-  pub async fn ensure_room_exists<G: SolvedPositionGenerator + 'static>(
+  pub async fn ensure_room_exists(
     &self,
     room_id: RoomId,
-    generator: G,
+    generator: DifficultyDbBoardGenerator,
   ) {
     let should_create_room = self.rooms.read().await.get(&room_id).is_none();
     if should_create_room {
@@ -148,6 +149,16 @@ impl AppState {
         }
       }
     }
+  }
+
+  pub async fn generate_solved_position(
+    &self,
+    room_id: RoomId,
+  ) -> Result<SolvedPosition, NoRoomExistsError> {
+    let generator = self
+      .with_room_read(room_id, |room| Ok(room.utils.generator.clone()))
+      .await?;
+    Ok(generator.generate_solved_position().await)
   }
 
   pub async fn get_room_count(&self) -> usize {

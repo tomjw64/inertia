@@ -9,7 +9,7 @@ mod test {
   use crate::board_generators::OneMoveSolutionBoardGenerator;
   use crate::mechanics::Direction;
   use crate::mechanics::Position;
-  use crate::mechanics::PositionGenerator;
+  use crate::mechanics::SolvedPosition;
   use crate::mechanics::SolvedPositionGenerator;
   use crate::solvers::Solution;
   use crate::solvers::SolutionStep;
@@ -32,18 +32,16 @@ mod test {
   use super::event::make_bid::MakeBid;
   use super::event::update_solution::UpdateSolution;
 
+  fn expected_solved_position() -> SolvedPosition {
+    OneMoveSolutionBoardGenerator::new().generate_solved_position()
+  }
+
   fn expected_board() -> Position {
-    OneMoveSolutionBoardGenerator::new().generate_position()
+    expected_solved_position().position
   }
 
   fn expected_optimal_solution() -> Solution {
-    OneMoveSolutionBoardGenerator::new()
-      .generate_solved_position()
-      .solution
-  }
-
-  fn expected_generator() -> Box<dyn SolvedPositionGenerator> {
-    Box::new(OneMoveSolutionBoardGenerator::new())
+    expected_solved_position().solution
   }
 
   fn expected_room() -> RoomId {
@@ -51,8 +49,7 @@ mod test {
   }
 
   fn simulate(events: Vec<RoomEvent>) -> RoomState {
-    let state =
-      RoomState::initial(RoomId(0), OneMoveSolutionBoardGenerator::new());
+    let state = RoomState::initial(RoomId(0));
     simulate_on(state, events)
   }
 
@@ -73,7 +70,6 @@ mod test {
       RoomState::RoundSummary(RoundSummary {
         meta: RoomMeta {
           room_id: expected_room(),
-          generator: expected_generator(),
           player_info: HashMap::new(),
           round_number: 0
         },
@@ -98,7 +94,6 @@ mod test {
       RoomState::RoundSummary(RoundSummary {
         meta: RoomMeta {
           room_id: expected_room(),
-          generator: expected_generator(),
           player_info: HashMap::from([(
             PlayerId(1),
             PlayerInfo {
@@ -147,7 +142,6 @@ mod test {
       RoomState::RoundSummary(RoundSummary {
         meta: RoomMeta {
           room_id: expected_room(),
-          generator: expected_generator(),
           player_info: HashMap::from([(
             PlayerId(1),
             PlayerInfo {
@@ -185,7 +179,7 @@ mod test {
       RoomEvent::SoftDisconnect(Disconnect {
         player_id: PlayerId(2),
       }),
-      RoomEvent::StartRound,
+      RoomEvent::StartRound(expected_solved_position()),
     ];
     let result = simulate(events);
     assert_eq!(
@@ -193,7 +187,6 @@ mod test {
       RoomState::RoundStart(RoundStart {
         meta: RoomMeta {
           room_id: expected_room(),
-          generator: expected_generator(),
           player_info: HashMap::from([
             (
               PlayerId(1),
@@ -250,7 +243,7 @@ mod test {
         player_id: PlayerId(1),
         player_reconnect_key: PlayerReconnectKey(123),
       }),
-      RoomEvent::StartRound,
+      RoomEvent::StartRound(expected_solved_position()),
     ];
     let result = simulate(events);
     assert_eq!(
@@ -258,7 +251,6 @@ mod test {
       RoomState::RoundStart(RoundStart {
         meta: RoomMeta {
           room_id: expected_room(),
-          generator: expected_generator(),
           player_info: HashMap::from([(
             PlayerId(1),
             PlayerInfo {
@@ -296,7 +288,7 @@ mod test {
         player_id: PlayerId(3),
         player_reconnect_key: PlayerReconnectKey(123),
       }),
-      RoomEvent::StartRound,
+      RoomEvent::StartRound(expected_solved_position()),
       RoomEvent::MakeBid(MakeBid {
         player_id: PlayerId(3),
         bid_value: 5,
@@ -315,7 +307,6 @@ mod test {
 
     let expected_meta = RoomMeta {
       room_id: expected_room(),
-      generator: expected_generator(),
       player_info: HashMap::from([
         (
           PlayerId(1),
@@ -408,7 +399,7 @@ mod test {
         player_id: PlayerId(1),
         player_reconnect_key: PlayerReconnectKey(123),
       }),
-      RoomEvent::StartRound,
+      RoomEvent::StartRound(expected_solved_position()),
       RoomEvent::MakeBid(MakeBid {
         player_id: PlayerId(1),
         bid_value: 1,
@@ -428,7 +419,6 @@ mod test {
       RoomState::RoundSummary(RoundSummary {
         meta: RoomMeta {
           room_id: expected_room(),
-          generator: expected_generator(),
           player_info: HashMap::from([(
             PlayerId(1),
             PlayerInfo {

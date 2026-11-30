@@ -14,6 +14,7 @@ use tokio::sync::mpsc::error::SendError;
 use crate::state::AppState;
 use crate::state::ApplyEventError;
 use crate::state::BroadcastError;
+use crate::state::NoRoomExistsError;
 
 #[derive(Error, Debug)]
 pub enum HandleMessageError {
@@ -23,6 +24,8 @@ pub enum HandleMessageError {
   ApplyEventError(#[from] ApplyEventError),
   #[error(transparent)]
   BroadcastError(#[from] BroadcastError),
+  #[error(transparent)]
+  NoRoomExists(#[from] NoRoomExistsError),
   #[error("Failed to forward message to individual channel")]
   FailedToForwardMessage(#[from] SendError<ToClientMessage>),
 }
@@ -47,7 +50,10 @@ pub async fn handle_message_from_client(
       Err(HandleMessageError::UnexpectedMessageType(msg))?;
     }
     FromClientMessage::StartRound => {
-      state.apply_event(room_id, RoomEvent::StartRound).await?;
+      let solved_position = state.generate_solved_position(room_id).await?;
+      state
+        .apply_event(room_id, RoomEvent::StartRound(solved_position))
+        .await?;
     }
     FromClientMessage::Bid(bid_message) => {
       state
