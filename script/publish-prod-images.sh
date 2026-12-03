@@ -6,6 +6,8 @@ if [ -f .env ]; then
 fi
 set +a
 
+unset DOCKER_CONTEXT
+
 TAG=${TAG:-latest}
 INERTIA_BACKEND_IMAGE="${REPOSITORY}/inertia-backend:${TAG}"
 INERTIA_WEB_IMAGE="${REPOSITORY}/inertia-web:${TAG}"
