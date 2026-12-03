@@ -1,4 +1,4 @@
-FROM rust:slim-bookworm AS dev
+FROM rust:1.99-slim-trixie AS dev
 RUN cargo install cargo-watch
 COPY inertia-fixtures /build/inertia-fixtures
 COPY inertia-core /build/inertia-core
@@ -7,14 +7,14 @@ WORKDIR /build/inertia-async-server
 RUN cargo build
 
 
-FROM rust:slim-bookworm AS prod-build
+FROM rust:1.99-slim-trixie AS prod-build
 COPY inertia-core /build/inertia-core
 COPY inertia-async-server /build/inertia-async-server
 WORKDIR /build/inertia-async-server
 RUN cargo build --release
 
 
-FROM debian:bookworm-slim AS prod
+FROM debian:trixie-slim AS prod
 COPY --from=prod-build /build/inertia-async-server/target/release/inertia-async-server /usr/local/bin
 COPY --from=prod-build /build/inertia-async-server/db /app/db
-CMD inertia-async-server
+CMD ["inertia-async-server"]

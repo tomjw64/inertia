@@ -1,28 +1,24 @@
+name: inertia
+
 services:
   web:
     image: ${INERTIA_WEB_IMAGE}
     restart: unless-stopped
-    expose:
-      - 8080
+    networks:
+      proxy:
+        aliases:
+          - inertia-web
 
   backend:
     image: ${INERTIA_BACKEND_IMAGE}
     restart: unless-stopped
-    expose:
-      - 8001
     environment:
       DB_URL: sqlite:/app/db/positions.db?mode=ro
+    networks:
+      proxy:
+        aliases:
+          - inertia-backend
 
+networks:
   proxy:
-    image: 'jc21/nginx-proxy-manager:latest'
-    restart: unless-stopped
-    ports:
-      - '80:80'
-      - '81:81'
-      - '443:443'
-    volumes:
-      - ./nginx-proxy-manager-data:/data
-      - ./letsencrypt:/etc/letsencrypt
-    depends_on:
-      - web
-      - backend
+    external: true

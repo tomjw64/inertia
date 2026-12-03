@@ -1,4 +1,3 @@
-const webpack = require('webpack');
 const path = require('path');
 
 const devOnlyConfig = {
@@ -31,11 +30,6 @@ module.exports = (env, argv) => ({
       },
     ],
   },
-  plugins: [
-    new webpack.EnvironmentPlugin({
-      BACKEND_PORT: 'auto'
-    })
-  ],
   resolve: {
     extensions: ['.tsx', '.ts', '.jsx', '.js', '.css'],
   },
@@ -45,6 +39,14 @@ module.exports = (env, argv) => ({
   },
   devServer: {
     historyApiFallback: true,
+    proxy: [
+      {
+        context: ['/backend'],
+        target: process.env.BACKEND_URL ?? 'http://localhost:8001',
+        pathRewrite: { '^/backend': '' },
+        ws: true,
+      },
+    ],
   },
   ...getModeConfig(argv.mode)
 });
