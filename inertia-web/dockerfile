@@ -27,7 +27,7 @@ RUN npm run build:prod
 FROM caddy:2.11.9-alpine AS prod-compress
 RUN apk add --no-cache zstd
 COPY --from=prod-build /app/public/ /app/dist/ /srv/
-RUN find /srv -type f \( -name '*.html' -o -name '*.css' -o -name '*.js' -o -name '*.wasm' -o -name '*.svg' -o -name '*.json' -o -name '*.txt' -o -name '*.ico' -o -name '*.woff' \) \
+RUN find /srv -type f \( -name '*.html' -o -name '*.css' -o -name '*.js' -o -name '*.wasm' -o -name '*.svg' -o -name '*.json' -o -name '*.txt' -o -name '*.ico' \) \
   -exec sh -c 'gzip -9 -c "$1" > "$1.gz" && zstd -q -19 "$1"' _ {} \;
 
 
