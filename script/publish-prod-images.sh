@@ -1,3 +1,4 @@
+#!/usr/bin/env bash
 set -euo pipefail
 
 set -a
@@ -16,7 +17,6 @@ docker build -f inertia-async-server/dockerfile -t ${INERTIA_BACKEND_IMAGE} --ta
 docker build -f inertia-web/dockerfile -t ${INERTIA_WEB_IMAGE} --target prod .
 
 aws sso login
-aws ecr get-login-password | docker login --username AWS --password-stdin ${REPOSITORY}
 
 docker push ${INERTIA_BACKEND_IMAGE}
 docker push ${INERTIA_WEB_IMAGE}
