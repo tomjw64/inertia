@@ -32,7 +32,8 @@ const STAR_GEOMETRY = new CylinderGeometry(
 ).rotateX(Math.PI / 2);
 const STAR_MATERIAL = new MeshBasicMaterial({ color: STAR_COLOR });
 const MAX_STAR_COUNT = 10_000;
-const SPEED_UNIT_MS = 1000 / 60;
+const REFERENCE_FPS = 60;
+const MS_PER_REFERENCE_FRAME = 1000 / REFERENCE_FPS;
 const MAX_FRAME_ELAPSED_MS = 100;
 
 class StarfieldAnimation {
@@ -212,7 +213,7 @@ class StarfieldAnimation {
         MAX_FRAME_ELAPSED_MS,
       );
       previousTimestamp = timestamp;
-      const distance = (this.speed * elapsedMs) / SPEED_UNIT_MS;
+      const distance = (this.speed * elapsedMs) / MS_PER_REFERENCE_FRAME;
 
       for (let index = 0; index < this.starRelativeCoords.length; index++) {
         this.beginScratchpadForStarAt(index);
