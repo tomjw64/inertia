@@ -3,13 +3,13 @@ import style from './style.module.scss';
 
 export const Popup = ({
   children,
-  elementRef,
+  ref,
 }: {
   children: ComponentChildren;
-  elementRef: Ref<HTMLDivElement>;
+  ref: Ref<HTMLDivElement>;
 }) => {
   return (
-    <div ref={elementRef} className={style.popup}>
+    <div ref={ref} className={style.popup}>
       {children}
     </div>
   );

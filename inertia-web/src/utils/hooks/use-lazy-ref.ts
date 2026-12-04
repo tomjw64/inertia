@@ -1,11 +1,12 @@
-import { MutableRef, useEffect, useRef } from 'preact/hooks';
+import { RefObject } from 'preact';
+import { useEffect, useRef } from 'preact/hooks';
 
 export const useLazyRef = <T>(supplier: () => T) => {
   const ref = useRef<T>(null);
   if (ref.current == null) {
     ref.current = supplier();
   }
-  return ref as MutableRef<T>;
+  return ref as RefObject<T>;
 };
 
 export const useLazyEffectRef = <T>(supplier: () => T) => {

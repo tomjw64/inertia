@@ -6,7 +6,7 @@ import {
 } from 'inertia-core';
 import { useState } from 'preact/hooks';
 import { StateSetter } from '../../utils/types';
-import { JSX } from 'preact';
+import { TargetedEvent } from 'preact';
 
 type ControlsProps = {
   setWalledBoard: StateSetter<WalledBoard>;
@@ -41,7 +41,7 @@ export const Controls = ({
   };
 
   const handleSimulateChange = async (
-    e: JSX.TargetedEvent<HTMLInputElement>,
+    e: TargetedEvent<HTMLInputElement>,
   ) => {
     setSimulate(e.currentTarget.value);
   };
@@ -58,11 +58,11 @@ export const Controls = ({
     setActorSquares(initialActorSquares);
   };
 
-  const handleStarSpeedChange = (e: JSX.TargetedEvent<HTMLInputElement>) => {
+  const handleStarSpeedChange = (e: TargetedEvent<HTMLInputElement>) => {
     setStarSpeed(parseInt(e.currentTarget.value));
   };
 
-  const handleNumStarsChange = (e: JSX.TargetedEvent<HTMLInputElement>) => {
+  const handleNumStarsChange = (e: TargetedEvent<HTMLInputElement>) => {
     setNumStars(parseInt(e.currentTarget.value));
   };
 

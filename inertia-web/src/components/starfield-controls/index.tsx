@@ -1,4 +1,4 @@
-import { JSX } from 'preact';
+import { TargetedEvent } from 'preact';
 import { StateSetter } from '../../utils/types';
 import { FlexCenter } from '../flex-center';
 
@@ -15,11 +15,11 @@ export const StarfieldControls = ({
   starSpeed,
   setStarSpeed,
 }: StarfieldControlsProps) => {
-  const handleStarSpeedChange = (e: JSX.TargetedEvent<HTMLInputElement>) => {
+  const handleStarSpeedChange = (e: TargetedEvent<HTMLInputElement>) => {
     setStarSpeed(parseInt(e.currentTarget.value));
   };
 
-  const handleNumStarsChange = (e: JSX.TargetedEvent<HTMLInputElement>) => {
+  const handleNumStarsChange = (e: TargetedEvent<HTMLInputElement>) => {
     setNumStars(parseInt(e.currentTarget.value));
   };
 

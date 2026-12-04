@@ -1,4 +1,9 @@
-import { ComponentChildren, JSX } from 'preact';
+import {
+  ComponentChildren,
+  InputHTMLAttributes,
+  MouseEventHandler,
+  SelectHTMLAttributes,
+} from 'preact';
 import style from './style.module.scss';
 
 export const ThemedFormLine = ({
@@ -17,7 +22,7 @@ export const ThemedLinkButton = ({
 }: {
   children?: ComponentChildren;
   disabled?: boolean;
-  onClick?: JSX.MouseEventHandler<HTMLAnchorElement>;
+  onClick?: MouseEventHandler<HTMLAnchorElement>;
   href?: string;
 }) => {
   if (disabled) {
@@ -36,7 +41,7 @@ export const ThemedButton = ({
   disabled = false,
 }: {
   children?: ComponentChildren;
-  onClick?: JSX.MouseEventHandler<HTMLButtonElement>;
+  onClick?: MouseEventHandler<HTMLButtonElement>;
   disabled?: boolean;
 }) => {
   return (
@@ -54,19 +59,15 @@ export const ThemedInput = ({
   autofocus = false,
   placeholder,
 }: {
-  value?:
-    | string
-    | number
-    | string[]
-    | JSX.SignalLike<string | number | string[] | undefined>;
-  onInput?: JSX.DOMAttributes<HTMLInputElement>['onInput'];
+  value?: InputHTMLAttributes['value'];
+  onInput?: InputHTMLAttributes['onInput'];
   numeric?: boolean;
   autofocus?: boolean;
   size?: 'short' | 'medium';
   placeholder?: string;
 }) => {
   const classNames = [style.input, style[size]];
-  const numericProps = numeric
+  const numericProps: InputHTMLAttributes = numeric
     ? {
         type: 'number',
         pattern: '[0-9]*',
@@ -95,9 +96,7 @@ export type SelectOption<T> = {
   text: string;
   value: T;
 };
-export const ThemedSelect = <
-  T extends JSX.HTMLAttributes<HTMLSelectElement>['value'],
->({
+export const ThemedSelect = <T extends SelectHTMLAttributes['value']>({
   options,
   value,
   onChange,
