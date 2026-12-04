@@ -32,6 +32,8 @@ const STAR_GEOMETRY = new CylinderGeometry(
 ).rotateX(Math.PI / 2);
 const STAR_MATERIAL = new MeshBasicMaterial({ color: STAR_COLOR });
 const MAX_STAR_COUNT = 10_000;
+const SPEED_UNIT_MS = 1000 / 60;
+const MAX_FRAME_ELAPSED_MS = 100;
 
 class StarfieldAnimation {
   private scratchpadMatrix = new Matrix4();
@@ -203,7 +205,15 @@ class StarfieldAnimation {
   }
 
   animate() {
-    const animateMotion = (_timestamp: number) => {
+    let previousTimestamp: number | undefined;
+    const animateMotion = (timestamp: number) => {
+      const elapsedMs = Math.min(
+        timestamp - (previousTimestamp ?? timestamp),
+        MAX_FRAME_ELAPSED_MS,
+      );
+      previousTimestamp = timestamp;
+      const distance = (this.speed * elapsedMs) / SPEED_UNIT_MS;
+
       for (let index = 0; index < this.starRelativeCoords.length; index++) {
         this.beginScratchpadForStarAt(index);
         if (
@@ -216,7 +226,7 @@ class StarfieldAnimation {
           this.setScratchpadXyForStarAt(index);
           this.scratchpadVector.setZ(-1 * Z_LIMIT);
         }
-        this.scratchpadVector.setZ(this.scratchpadVector.z + this.speed);
+        this.scratchpadVector.setZ(this.scratchpadVector.z + distance);
         this.commitScratchpadForStarAt(index);
       }
       this.starMesh.instanceMatrix.needsUpdate = true;
@@ -225,7 +235,7 @@ class StarfieldAnimation {
       requestAnimationFrame(animateMotion);
     };
 
-    animateMotion(0);
+    requestAnimationFrame(animateMotion);
   }
 }
 
