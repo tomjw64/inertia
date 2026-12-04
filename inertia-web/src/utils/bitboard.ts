@@ -1,5 +1,5 @@
 import { ExpandedBitBoard, Square } from 'inertia-core';
-import { zip } from 'lodash';
+import { zip } from 'es-toolkit';
 
 export const empty = () => {
   return Array(256).fill(false) as ExpandedBitBoard;

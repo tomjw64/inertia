@@ -1,6 +1,6 @@
 import { useRef, useEffect } from 'preact/hooks';
 import style from './style.module.scss';
-import { debounce } from 'lodash';
+import { debounce } from 'es-toolkit';
 import { RenderWhen } from '../utils/RenderWhen';
 import { useLazyRef } from '../../utils/hooks/use-lazy-ref';
 

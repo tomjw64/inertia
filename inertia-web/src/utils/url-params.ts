@@ -4,7 +4,7 @@ import {
   encode_position,
   encode_solution,
 } from 'inertia-core';
-import { debounce } from 'lodash';
+import { debounce } from 'es-toolkit';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { NamedPosition, NamedSolution } from '../types';
 

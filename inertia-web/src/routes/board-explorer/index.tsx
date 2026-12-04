@@ -1,5 +1,5 @@
 import { apply_solution, Position, SolutionStep } from 'inertia-core';
-import { range } from 'lodash';
+import { range } from 'es-toolkit';
 import { useMemo, useState } from 'preact/hooks';
 import { Divider } from '../../components/divider';
 import { ErrorPage } from '../../components/error-page';
