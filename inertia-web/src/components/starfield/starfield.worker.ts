@@ -1,27 +1,24 @@
 import {
   Color,
   CylinderGeometry,
-  FogExp2,
-  Frustum,
-  Matrix4,
+  DynamicDrawUsage,
+  InstancedBufferAttribute,
+  InstancedBufferGeometry,
   Mesh,
-  MeshBasicMaterial,
   PerspectiveCamera,
   Scene,
+  ShaderMaterial,
+  Vector2,
   Vector3,
   WebGLRenderer,
 } from 'three';
 
-const getColorString = (r: number, g: number, b: number) =>
-  `#${((r << 16) | (g << 8) | b).toString(16)}`;
-
 const Z_LIMIT = 1000;
+const CAMERA_NEAR = 50;
 
-const STAR_R = 0xff;
-const STAR_G = 0xff;
-const STAR_B = 0xff;
-
-const STAR_COLOR = getColorString(STAR_R, STAR_B, STAR_G);
+const STAR_COLOR = 0xffffff;
+const BACKGROUND_COLOR = 0x373b55;
+const FOG_DENSITY = 0.0025;
 
 const RADIAL_GEOMETRY_SEGMENTS = 16;
 const STAR_GEOMETRY = new CylinderGeometry(
@@ -30,21 +27,75 @@ const STAR_GEOMETRY = new CylinderGeometry(
   1,
   RADIAL_GEOMETRY_SEGMENTS,
 ).rotateX(Math.PI / 2);
-const STAR_MATERIAL = new MeshBasicMaterial({ color: STAR_COLOR });
+const MAX_STAR_COUNT = 10_000;
+const REBASE_DISTANCE = 10_000;
+const REFERENCE_FPS = 60;
+const MS_PER_REFERENCE_FRAME = 1000 / REFERENCE_FPS;
+const MAX_FRAME_ELAPSED_MS = 100;
+
+const STAR_SPAWN_ITEM_SIZE = 3;
+
+const STAR_VERTEX_SHADER = `
+attribute vec3 starSpawn;
+uniform vec2 starFarHalfExtent;
+uniform float starTravelled;
+uniform float starSpeed;
+varying float viewDepth;
+
+void main() {
+  vec3 starPosition = vec3(
+    position.xy + starSpawn.xy * starFarHalfExtent,
+    position.z * starSpeed + starTravelled - starSpawn.z - ${Z_LIMIT.toFixed(1)}
+  );
+  vec4 viewPosition = modelViewMatrix * vec4(starPosition, 1.0);
+  viewDepth = -viewPosition.z;
+  gl_Position = projectionMatrix * viewPosition;
+}
+`;
+
+const STAR_FRAGMENT_SHADER = `
+uniform vec3 starColor;
+uniform vec3 fogColor;
+uniform float fogDensity;
+varying float viewDepth;
+
+void main() {
+  float fogFactor = 1.0 - exp(-fogDensity * fogDensity * viewDepth * viewDepth);
+  gl_FragColor = vec4(mix(starColor, fogColor, fogFactor), 1.0);
+}
+`;
+
+const getSRGBColor = (color: number) => new Color(color).convertLinearToSRGB();
+
+const getStarLifetimeDistance = (
+  farPlaneFractionX: number,
+  farPlaneFractionY: number,
+) =>
+  Z_LIMIT *
+  (1 -
+    Math.max(
+      Math.abs(farPlaneFractionX),
+      Math.abs(farPlaneFractionY),
+      CAMERA_NEAR / Z_LIMIT,
+    ));
 
 class StarfieldAnimation {
-  private stars: {
-    mesh: Mesh;
-    relativeCoords: { x: number; y: number };
-  }[];
-  private speed: number;
+  private starCount = 0;
+  private travelled = 0;
+  private starSpawns = new InstancedBufferAttribute(
+    new Float32Array(MAX_STAR_COUNT * STAR_SPAWN_ITEM_SIZE),
+    STAR_SPAWN_ITEM_SIZE,
+  ).setUsage(DynamicDrawUsage);
+  private starDeathDistances = new Float64Array(MAX_STAR_COUNT);
+  private uniforms = {
+    starFarHalfExtent: { value: new Vector2() },
+    starTravelled: { value: 0 },
+    starSpeed: { value: 0 },
+  };
+
+  private starGeometry: InstancedBufferGeometry;
 
   private camera: PerspectiveCamera;
-  private frustum: Frustum;
-  private corners: {
-    topLeft: Vector3;
-    bottomRight: Vector3;
-  };
   private scene: Scene;
   private renderer: WebGLRenderer;
 
@@ -53,14 +104,37 @@ class StarfieldAnimation {
     private canvasWidth: number,
     private canvasHeight: number,
   ) {
-    this.stars = [];
-    this.speed = 0;
+    this.starGeometry = this.createStarGeometry();
 
     this.camera = this.createCamera();
-    this.frustum = this.getFrustumFromCurrentCamera();
-    this.corners = this.getCornersFromCurrentCamera();
     this.scene = this.createScene();
     this.renderer = this.createRenderer();
+
+    const starMesh = new Mesh(this.starGeometry, this.createStarMaterial());
+    starMesh.frustumCulled = false;
+    this.scene.add(starMesh);
+  }
+
+  private createStarGeometry() {
+    const geometry = new InstancedBufferGeometry();
+    geometry.setIndex(STAR_GEOMETRY.getIndex());
+    geometry.setAttribute('position', STAR_GEOMETRY.getAttribute('position'));
+    geometry.setAttribute('starSpawn', this.starSpawns);
+    geometry.instanceCount = 0;
+    return geometry;
+  }
+
+  private createStarMaterial() {
+    return new ShaderMaterial({
+      vertexShader: STAR_VERTEX_SHADER,
+      fragmentShader: STAR_FRAGMENT_SHADER,
+      uniforms: {
+        ...this.uniforms,
+        starColor: { value: getSRGBColor(STAR_COLOR) },
+        fogColor: { value: getSRGBColor(BACKGROUND_COLOR) },
+        fogDensity: { value: FOG_DENSITY },
+      },
+    });
   }
 
   private getCanvasAspectRatio() {
@@ -68,13 +142,17 @@ class StarfieldAnimation {
   }
 
   private createCamera() {
-    return new PerspectiveCamera(50, this.getCanvasAspectRatio(), 50, Z_LIMIT);
+    return new PerspectiveCamera(
+      50,
+      this.getCanvasAspectRatio(),
+      CAMERA_NEAR,
+      Z_LIMIT,
+    );
   }
 
   private createScene() {
     const scene = new Scene();
-    scene.background = new Color(0x373b55);
-    scene.fog = new FogExp2(0x373b55, 0.0025);
+    scene.background = new Color(BACKGROUND_COLOR);
     return scene;
   }
 
@@ -89,33 +167,37 @@ class StarfieldAnimation {
     this.renderer.render(this.scene, this.camera);
   }
 
-  private getFrustumFromCurrentCamera() {
-    const frustum = new Frustum();
-    frustum.setFromProjectionMatrix(
-      new Matrix4().multiplyMatrices(
-        this.camera.projectionMatrix,
-        this.camera.matrixWorldInverse,
-      ),
+  private spawnStarAt(index: number, spawnDistance: number) {
+    const farPlaneFractionX = Math.random() * 2 - 1;
+    const farPlaneFractionY = Math.random() * 2 - 1;
+    this.starSpawns.setXYZ(
+      index,
+      farPlaneFractionX,
+      farPlaneFractionY,
+      spawnDistance,
     );
-    return frustum;
+    this.starDeathDistances[index] =
+      spawnDistance +
+      getStarLifetimeDistance(farPlaneFractionX, farPlaneFractionY);
   }
 
-  private getCornersFromCurrentCamera() {
-    return {
-      topLeft: new Vector3().set(-1, 1, 1).unproject(this.camera),
-      bottomRight: new Vector3().set(1, -1, 1).unproject(this.camera),
-    };
+  private markStarsForUpload(start: number, count: number) {
+    this.starSpawns.addUpdateRange(
+      start * STAR_SPAWN_ITEM_SIZE,
+      count * STAR_SPAWN_ITEM_SIZE,
+    );
+    this.starSpawns.needsUpdate = true;
   }
 
-  private recalculateMeshXY(
-    mesh: Mesh,
-    relativeCoords: { x: number; y: number },
-  ) {
-    const { topLeft, bottomRight } = this.corners;
-    mesh.position.x =
-      relativeCoords.x * (bottomRight.x - topLeft.x) + topLeft.x;
-    mesh.position.y =
-      relativeCoords.y * (bottomRight.y - topLeft.y) + topLeft.y;
+  private rebaseDistances() {
+    const offset = this.travelled;
+    this.travelled = 0;
+    for (let index = 0; index < this.starCount; index++) {
+      this.starSpawns.setZ(index, this.starSpawns.getZ(index) - offset);
+      this.starDeathDistances[index]! -= offset;
+    }
+    this.starSpawns.clearUpdateRanges();
+    this.markStarsForUpload(0, this.starCount);
   }
 
   handleResize(width: number, height: number) {
@@ -125,64 +207,54 @@ class StarfieldAnimation {
     this.camera.aspect = this.getCanvasAspectRatio();
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(width, height, false);
-    this.frustum = this.getFrustumFromCurrentCamera();
-    this.corners = this.getCornersFromCurrentCamera();
 
-    for (const { mesh, relativeCoords } of this.stars) {
-      this.recalculateMeshXY(mesh, relativeCoords);
-    }
+    const farCorner = new Vector3(1, 1, 1).unproject(this.camera);
+    this.uniforms.starFarHalfExtent.value.set(farCorner.x, farCorner.y);
   }
 
   setSpeed(speed: number) {
-    this.speed = speed;
-    for (const { mesh } of this.stars) {
-      mesh.scale.z = speed;
-    }
+    this.uniforms.starSpeed.value = speed;
   }
 
   setNumStars(numStars: number) {
-    if (this.stars.length > numStars) {
-      for (let i = numStars; i < this.stars.length; i++) {
-        this.scene.remove(this.stars[i]!.mesh);
-      }
-      this.stars.length = numStars;
-    } else if (this.stars.length < numStars) {
-      for (let i = this.stars.length; i < numStars; i++) {
-        const mesh = new Mesh(STAR_GEOMETRY, STAR_MATERIAL);
-        const relativeCoords = {
-          x: Math.random(),
-          y: Math.random(),
-        };
-        this.recalculateMeshXY(mesh, relativeCoords);
-        mesh.scale.z = this.speed;
-        mesh.position.z = -1 * Z_LIMIT * Math.random();
-        this.stars.push({
-          mesh,
-          relativeCoords,
-        });
-        this.scene.add(mesh);
-      }
+    const resultingCount = Math.min(numStars, MAX_STAR_COUNT);
+    for (let index = this.starCount; index < resultingCount; index++) {
+      this.spawnStarAt(index, this.travelled - Z_LIMIT * Math.random());
     }
+    if (resultingCount > this.starCount) {
+      this.markStarsForUpload(this.starCount, resultingCount - this.starCount);
+    }
+    this.starCount = resultingCount;
+    this.starGeometry.instanceCount = resultingCount;
   }
 
   animate() {
-    const animateMotion = (_timestamp: number) => {
-      for (const { mesh, relativeCoords } of this.stars) {
-        mesh.position.z += this.speed;
-
-        if (mesh.position.z > 0 || !this.frustum.containsPoint(mesh.position)) {
-          relativeCoords.x = Math.random();
-          relativeCoords.y = Math.random();
-          this.recalculateMeshXY(mesh, relativeCoords);
-          mesh.position.z = -1 * Z_LIMIT;
+    let previousTimestamp: number | undefined;
+    const animateMotion = (timestamp: number) => {
+      const elapsedMs = Math.min(
+        timestamp - (previousTimestamp ?? timestamp),
+        MAX_FRAME_ELAPSED_MS,
+      );
+      previousTimestamp = timestamp;
+      this.travelled +=
+        (this.uniforms.starSpeed.value * elapsedMs) / MS_PER_REFERENCE_FRAME;
+      for (let index = 0; index < this.starCount; index++) {
+        if (this.starDeathDistances[index]! > this.travelled) {
+          continue;
         }
+        this.spawnStarAt(index, this.travelled);
+        this.markStarsForUpload(index, 1);
       }
+      if (this.travelled >= REBASE_DISTANCE) {
+        this.rebaseDistances();
+      }
+      this.uniforms.starTravelled.value = this.travelled;
       this.render();
 
       requestAnimationFrame(animateMotion);
     };
 
-    animateMotion(0);
+    requestAnimationFrame(animateMotion);
   }
 }
 
