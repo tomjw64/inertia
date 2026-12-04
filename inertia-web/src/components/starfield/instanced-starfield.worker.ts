@@ -2,13 +2,12 @@ import {
   Color,
   CylinderGeometry,
   DynamicDrawUsage,
-  FogExp2,
   InstancedBufferAttribute,
   InstancedBufferGeometry,
   Mesh,
-  MeshBasicMaterial,
   PerspectiveCamera,
   Scene,
+  ShaderMaterial,
   Vector2,
   Vector3,
   WebGLRenderer,
@@ -25,6 +24,8 @@ const STAR_G = 0xff;
 const STAR_B = 0xff;
 
 const STAR_COLOR = getColorString(STAR_R, STAR_B, STAR_G);
+const BACKGROUND_COLOR = 0x373b55;
+const FOG_DENSITY = 0.0025;
 
 const RADIAL_GEOMETRY_SEGMENTS = 16;
 const STAR_GEOMETRY = new CylinderGeometry(
@@ -41,19 +42,40 @@ const MAX_FRAME_ELAPSED_MS = 100;
 
 const STAR_SPAWN_ITEM_SIZE = 3;
 
-const STAR_VERTEX_DECLARATIONS = `
+const STAR_VERTEX_SHADER = `
 attribute vec3 starSpawn;
 uniform vec2 starFarHalfExtent;
 uniform float starTravelled;
 uniform float starSpeed;
+varying float viewDepth;
+
+void main() {
+  vec3 starPosition = vec3(
+    position.xy + starSpawn.xy * starFarHalfExtent,
+    position.z * starSpeed + starTravelled - starSpawn.z - ${Z_LIMIT.toFixed(1)}
+  );
+  vec4 viewPosition = modelViewMatrix * vec4(starPosition, 1.0);
+  viewDepth = -viewPosition.z;
+  gl_Position = projectionMatrix * viewPosition;
+}
 `;
 
-const STAR_BEGIN_VERTEX = `
-vec3 transformed = vec3(
-  position.xy + starSpawn.xy * starFarHalfExtent,
-  position.z * starSpeed + starTravelled - starSpawn.z - ${Z_LIMIT.toFixed(1)}
-);
+const STAR_FRAGMENT_SHADER = `
+uniform vec3 starColor;
+uniform vec3 fogColor;
+uniform float fogDensity;
+varying float viewDepth;
+
+void main() {
+  float fogFactor = 1.0 - exp(-fogDensity * fogDensity * viewDepth * viewDepth);
+  gl_FragColor = vec4(mix(starColor, fogColor, fogFactor), 1.0);
+}
 `;
+
+// Colors are blended and output in sRGB to match how WebGLRenderer fogs unlit
+// materials. Blending in linear space would brighten partially fogged stars.
+const getSRGBColor = (color: Color | string | number) =>
+  new Color(color).convertLinearToSRGB();
 
 const getStarLifetimeDistance = (u: number, v: number) =>
   Z_LIMIT * (1 - Math.max(Math.abs(u), Math.abs(v), CAMERA_NEAR / Z_LIMIT));
@@ -106,17 +128,16 @@ class StarfieldAnimation {
   }
 
   private createStarMaterial() {
-    const material = new MeshBasicMaterial({ color: STAR_COLOR });
-    material.onBeforeCompile = (shader) => {
-      Object.assign(shader.uniforms, this.uniforms);
-      shader.vertexShader = shader.vertexShader
-        .replace(
-          '#include <common>',
-          `#include <common>\n${STAR_VERTEX_DECLARATIONS}`,
-        )
-        .replace('#include <begin_vertex>', STAR_BEGIN_VERTEX);
-    };
-    return material;
+    return new ShaderMaterial({
+      vertexShader: STAR_VERTEX_SHADER,
+      fragmentShader: STAR_FRAGMENT_SHADER,
+      uniforms: {
+        ...this.uniforms,
+        starColor: { value: getSRGBColor(STAR_COLOR) },
+        fogColor: { value: getSRGBColor(BACKGROUND_COLOR) },
+        fogDensity: { value: FOG_DENSITY },
+      },
+    });
   }
 
   private getCanvasAspectRatio() {
@@ -134,8 +155,7 @@ class StarfieldAnimation {
 
   private createScene() {
     const scene = new Scene();
-    scene.background = new Color(0x373b55);
-    scene.fog = new FogExp2(0x373b55, 0.0025);
+    scene.background = new Color(BACKGROUND_COLOR);
     return scene;
   }
 
