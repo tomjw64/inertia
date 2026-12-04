@@ -13,17 +13,10 @@ import {
   WebGLRenderer,
 } from 'three';
 
-const getColorString = (r: number, g: number, b: number) =>
-  `#${((r << 16) | (g << 8) | b).toString(16)}`;
-
 const Z_LIMIT = 1000;
 const CAMERA_NEAR = 50;
 
-const STAR_R = 0xff;
-const STAR_G = 0xff;
-const STAR_B = 0xff;
-
-const STAR_COLOR = getColorString(STAR_R, STAR_B, STAR_G);
+const STAR_COLOR = 0xffffff;
 const BACKGROUND_COLOR = 0x373b55;
 const FOG_DENSITY = 0.0025;
 
@@ -72,13 +65,19 @@ void main() {
 }
 `;
 
-// Colors are blended and output in sRGB to match how WebGLRenderer fogs unlit
-// materials. Blending in linear space would brighten partially fogged stars.
-const getSRGBColor = (color: Color | string | number) =>
-  new Color(color).convertLinearToSRGB();
+const getSRGBColor = (color: number) => new Color(color).convertLinearToSRGB();
 
-const getStarLifetimeDistance = (u: number, v: number) =>
-  Z_LIMIT * (1 - Math.max(Math.abs(u), Math.abs(v), CAMERA_NEAR / Z_LIMIT));
+const getStarLifetimeDistance = (
+  farPlaneFractionX: number,
+  farPlaneFractionY: number,
+) =>
+  Z_LIMIT *
+  (1 -
+    Math.max(
+      Math.abs(farPlaneFractionX),
+      Math.abs(farPlaneFractionY),
+      CAMERA_NEAR / Z_LIMIT,
+    ));
 
 class StarfieldAnimation {
   private starCount = 0;
@@ -94,7 +93,6 @@ class StarfieldAnimation {
     starSpeed: { value: 0 },
   };
 
-  private speed: number;
   private starGeometry: InstancedBufferGeometry;
 
   private camera: PerspectiveCamera;
@@ -106,7 +104,6 @@ class StarfieldAnimation {
     private canvasWidth: number,
     private canvasHeight: number,
   ) {
-    this.speed = 0;
     this.starGeometry = this.createStarGeometry();
 
     this.camera = this.createCamera();
@@ -167,16 +164,21 @@ class StarfieldAnimation {
   }
 
   private render() {
-    this.uniforms.starTravelled.value = this.travelled;
     this.renderer.render(this.scene, this.camera);
   }
 
   private spawnStarAt(index: number, spawnDistance: number) {
-    const u = Math.random() * 2 - 1;
-    const v = Math.random() * 2 - 1;
-    this.starSpawns.setXYZ(index, u, v, spawnDistance);
+    const farPlaneFractionX = Math.random() * 2 - 1;
+    const farPlaneFractionY = Math.random() * 2 - 1;
+    this.starSpawns.setXYZ(
+      index,
+      farPlaneFractionX,
+      farPlaneFractionY,
+      spawnDistance,
+    );
     this.starDeathDistances[index] =
-      spawnDistance + getStarLifetimeDistance(u, v);
+      spawnDistance +
+      getStarLifetimeDistance(farPlaneFractionX, farPlaneFractionY);
   }
 
   private markStarsForUpload(start: number, count: number) {
@@ -211,7 +213,6 @@ class StarfieldAnimation {
   }
 
   setSpeed(speed: number) {
-    this.speed = speed;
     this.uniforms.starSpeed.value = speed;
   }
 
@@ -235,7 +236,8 @@ class StarfieldAnimation {
         MAX_FRAME_ELAPSED_MS,
       );
       previousTimestamp = timestamp;
-      this.travelled += (this.speed * elapsedMs) / MS_PER_REFERENCE_FRAME;
+      this.travelled +=
+        (this.uniforms.starSpeed.value * elapsedMs) / MS_PER_REFERENCE_FRAME;
       for (let index = 0; index < this.starCount; index++) {
         if (this.starDeathDistances[index]! > this.travelled) {
           continue;
@@ -246,6 +248,7 @@ class StarfieldAnimation {
       if (this.travelled >= REBASE_DISTANCE) {
         this.rebaseDistances();
       }
+      this.uniforms.starTravelled.value = this.travelled;
       this.render();
 
       requestAnimationFrame(animateMotion);
