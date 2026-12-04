@@ -25,7 +25,7 @@ export const AppControls = () => {
             }}
           >
             <img className={style.control} src="/link.svg" />
-            <Popup ref={sharePopupElement}>
+            <Popup elementRef={sharePopupElement}>
               Shareable link copied to clipboard!
             </Popup>
           </a>
