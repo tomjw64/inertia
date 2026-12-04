@@ -6,6 +6,7 @@ import {
   WalledBoard,
 } from 'inertia-core';
 import { animate } from 'motion';
+import { range } from 'es-toolkit';
 import { useLayoutEffect, useRef } from 'preact/hooks';
 import { getActorColor } from '../../utils/actor-colors';
 import style from './style.module.scss';
@@ -214,7 +215,7 @@ export const SimpleBoard = ({
       tabIndex={0}
       onMouseLeave={onMouseLeaveBoard}
     >
-      {[...Array(16).keys()].map((row) => (
+      {range(16).map((row) => (
         <BoardRow
           {...{
             row,
@@ -248,7 +249,7 @@ const BoardRow = ({
 }: BoardRowProps) => {
   return (
     <>
-      {[...Array(16).keys()].map((column) => (
+      {range(16).map((column) => (
         <BoardSquare
           {...{
             row,

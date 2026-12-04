@@ -1,5 +1,5 @@
 import { animate, AnimationControls } from 'motion';
-import { sleep } from './sleep';
+import { delay } from 'es-toolkit';
 import { useMemo } from 'preact/hooks';
 import { Nullable } from './types';
 
@@ -27,7 +27,7 @@ const createPopup = () => {
       },
     );
     await animation.finished;
-    await sleep(2000);
+    await delay(2000);
     if (!isCanceled()) {
       animation = animate(
         element,

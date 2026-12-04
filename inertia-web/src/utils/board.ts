@@ -1,12 +1,9 @@
 import { WallGrid, WalledBoard, Position } from 'inertia-core';
+import { range } from 'es-toolkit';
 
 export const emptyBoard = (): WalledBoard => {
-  const vertical = [...Array(16)].map((_row) =>
-    Array(15).fill(false),
-  ) as WallGrid;
-  const horizontal = [...Array(16)].map((_column) =>
-    Array(15).fill(false),
-  ) as WallGrid;
+  const vertical = range(16).map(() => Array(15).fill(false)) as WallGrid;
+  const horizontal = range(16).map(() => Array(15).fill(false)) as WallGrid;
   return {
     vertical,
     horizontal,

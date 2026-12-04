@@ -1,3 +1,5 @@
+import { randomInt, sample } from 'es-toolkit';
+
 const addCross = (result: string[], namePairing: NamePairing) => {
   const { names, descriptors } = namePairing;
   for (const name of names) {
@@ -195,16 +197,15 @@ const COLLECTED_NAMES = collectNames(NAME_PAIRINGS);
 console.log('Possible names:', COLLECTED_NAMES.length);
 
 export const generatePlayerName = () => {
-  const index = Math.floor(Math.random() * COLLECTED_NAMES.length);
-  return COLLECTED_NAMES[index]!;
+  return sample(COLLECTED_NAMES);
 };
 
 const MAX_U32 = 4_294_967_295;
 
 export const generatePlayerId = () => {
-  return Math.floor(Math.random() * MAX_U32);
+  return randomInt(MAX_U32);
 };
 
 export const generatePlayerReconnectKey = () => {
-  return Math.floor(Math.random() * MAX_U32);
+  return randomInt(MAX_U32);
 };

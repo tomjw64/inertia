@@ -1,11 +1,8 @@
 import {
-  Direction,
-  ExpandedBitBoard,
   get_movement_for_actor,
   get_movement_ray_for_actor,
   Position,
   SolutionStep,
-  Square,
 } from 'inertia-core';
 import {
   SimpleBoard,
@@ -13,6 +10,7 @@ import {
   SquareRegionType,
 } from '../simple-board';
 import { useMemo, useState } from 'preact/hooks';
+import { mapValues } from 'es-toolkit';
 import { DIRECTIONS } from '../../utils/direction';
 import { BoardSelection, useClickAwayDeselect } from '../../utils/selection';
 import { fromSquares, removeSquares, union } from '../../utils/bitboard';
@@ -30,16 +28,12 @@ export const PlayableBoard = ({
   useClickAwayDeselect(setSelection);
 
   const movementRaySquares = useMemo(() => {
-    return Object.values(DIRECTIONS)
-      .map((direction) => {
-        return {
-          [direction]: removeSquares(
-            get_movement_ray_for_actor(position, selection, direction),
-            position.actor_squares,
-          ),
-        } as Record<Direction, ExpandedBitBoard>;
-      })
-      .reduce((prev, acc) => ({ ...acc, ...prev }));
+    return mapValues(DIRECTIONS, (direction) =>
+      removeSquares(
+        get_movement_ray_for_actor(position, selection, direction),
+        position.actor_squares,
+      ),
+    );
   }, [position, selection]);
   const indicatorSquares = useMemo(
     () => union(Object.values(movementRaySquares)),
@@ -47,13 +41,9 @@ export const PlayableBoard = ({
   );
 
   const movementSquares = useMemo(() => {
-    return Object.values(DIRECTIONS)
-      .map((direction) => {
-        return {
-          [direction]: get_movement_for_actor(position, selection, direction),
-        } as Record<Direction, Square>;
-      })
-      .reduce((prev, acc) => ({ ...acc, ...prev }));
+    return mapValues(DIRECTIONS, (direction) =>
+      get_movement_for_actor(position, selection, direction),
+    );
   }, [position, selection]);
   const emphasizedIndicatorSquares = useMemo(
     () =>
