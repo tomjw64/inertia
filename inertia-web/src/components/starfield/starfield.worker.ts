@@ -87,6 +87,9 @@ class StarfieldAnimation {
     STAR_SPAWN_ITEM_SIZE,
   ).setUsage(DynamicDrawUsage);
   private starDeathDistances = new Float64Array(MAX_STAR_COUNT);
+  private isVisible = true;
+  private frameRequest: number | undefined;
+  private previousTimestamp: number | undefined;
   private uniforms = {
     starFarHalfExtent: { value: new Vector2() },
     starTravelled: { value: 0 },
@@ -216,6 +219,10 @@ class StarfieldAnimation {
     this.uniforms.starSpeed.value = speed;
   }
 
+  setVisible(isVisible: boolean) {
+    this.isVisible = isVisible;
+  }
+
   setNumStars(numStars: number) {
     const resultingCount = Math.min(numStars, MAX_STAR_COUNT);
     for (let index = this.starCount; index < resultingCount; index++) {
@@ -228,33 +235,46 @@ class StarfieldAnimation {
     this.starGeometry.instanceCount = resultingCount;
   }
 
-  animate() {
-    let previousTimestamp: number | undefined;
-    const animateMotion = (timestamp: number) => {
+  requestFrame() {
+    if (this.frameRequest !== undefined) {
+      return;
+    }
+    this.frameRequest = requestAnimationFrame(this.drawFrame);
+  }
+
+  private drawFrame = (timestamp: number) => {
+    this.frameRequest = undefined;
+    const previousTimestamp = this.previousTimestamp;
+    this.previousTimestamp = undefined;
+    if (!this.isVisible) {
+      return;
+    }
+    const speed = this.uniforms.starSpeed.value;
+    if (speed > 0) {
       const elapsedMs = Math.min(
         timestamp - (previousTimestamp ?? timestamp),
         MAX_FRAME_ELAPSED_MS,
       );
-      previousTimestamp = timestamp;
-      this.travelled +=
-        (this.uniforms.starSpeed.value * elapsedMs) / MS_PER_REFERENCE_FRAME;
-      for (let index = 0; index < this.starCount; index++) {
-        if (this.starDeathDistances[index]! > this.travelled) {
-          continue;
-        }
-        this.spawnStarAt(index, this.travelled);
-        this.markStarsForUpload(index, 1);
-      }
-      if (this.travelled >= REBASE_DISTANCE) {
-        this.rebaseDistances();
-      }
-      this.uniforms.starTravelled.value = this.travelled;
-      this.render();
+      this.moveStars((speed * elapsedMs) / MS_PER_REFERENCE_FRAME);
+      this.previousTimestamp = timestamp;
+      this.requestFrame();
+    }
+    this.render();
+  };
 
-      requestAnimationFrame(animateMotion);
-    };
-
-    requestAnimationFrame(animateMotion);
+  private moveStars(distance: number) {
+    this.travelled += distance;
+    for (let index = 0; index < this.starCount; index++) {
+      if (this.starDeathDistances[index]! > this.travelled) {
+        continue;
+      }
+      this.spawnStarAt(index, this.travelled);
+      this.markStarsForUpload(index, 1);
+    }
+    if (this.travelled >= REBASE_DISTANCE) {
+      this.rebaseDistances();
+    }
+    this.uniforms.starTravelled.value = this.travelled;
   }
 }
 
@@ -264,16 +284,16 @@ type MessageData = {
   canvasHeight: number;
   numStars?: number;
   speed?: number;
+  isVisible?: boolean;
 };
 
 let starfield: StarfieldAnimation | undefined;
 addEventListener('message', (msg) => {
-  const { canvas, canvasWidth, canvasHeight, numStars, speed } =
+  const { canvas, canvasWidth, canvasHeight, numStars, speed, isVisible } =
     msg.data as MessageData;
 
   if (canvas && canvasWidth != null && canvasHeight != null) {
     starfield = new StarfieldAnimation(canvas, canvasWidth, canvasHeight);
-    starfield.animate();
   }
   if (canvasWidth != null && canvasHeight != null) {
     starfield?.handleResize(canvasWidth, canvasHeight);
@@ -284,4 +304,8 @@ addEventListener('message', (msg) => {
   if (numStars != null) {
     starfield?.setNumStars(numStars);
   }
+  if (isVisible != null) {
+    starfield?.setVisible(isVisible);
+  }
+  starfield?.requestFrame();
 });

@@ -70,6 +70,20 @@ export const NonEmptyStarfield = ({
 
   useEffect(() => {
     const worker = workerRef.current;
+    const postVisibility = () => {
+      worker.postMessage({
+        isVisible: document.visibilityState === 'visible',
+      });
+    };
+    postVisibility();
+    document.addEventListener('visibilitychange', postVisibility);
+    return () => {
+      document.removeEventListener('visibilitychange', postVisibility);
+    };
+  }, [workerRef]);
+
+  useEffect(() => {
+    const worker = workerRef.current;
     worker.postMessage({ numStars, speed });
   }, [numStars, speed, workerRef]);
 
