@@ -1,0 +1,125 @@
+name: Deploy
+run-name: Deploy ${{ github.event_name == 'push' && 'from deploy/prod.env' || inputs.ref }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Commit, short SHA, or branch to deploy.
+        default: master
+  push:
+    branches: [master]
+    paths:
+      - deploy/prod.env
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  id-token: write
+
+env:
+  SITE_URL: https://inertia.bytwill.dev
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: production
+      url: ${{ env.SITE_URL }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: master
+          fetch-depth: 0
+
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - id: ecr
+        uses: aws-actions/amazon-ecr-login@7290e214a610b32bc0eef81748948b6d466a8783 # v2.2.0
+
+      - name: Resolve tag
+        id: tag
+        env:
+          EVENT: ${{ github.event_name }}
+          INPUT_REF: ${{ inputs.ref }}
+        run: |
+          ref="${INPUT_REF:-master}"
+          [ "$EVENT" != push ] || ref="$(grep -oP '^TAG=\K.+' deploy/prod.env)"
+          ref="${ref//[[:space:]]/}"
+          commit="$(git rev-parse --verify --quiet "$ref^{commit}")" \
+            || { echo "::error::$ref is not a commit"; exit 1; }
+          tag="$(git log -1 --first-parent --format=%H "$commit" -- . ':(exclude)deploy')"
+          for image in inertia-backend inertia-web; do
+            aws ecr describe-images --repository-name "$image" --image-ids "imageTag=$tag" > /dev/null \
+              || { echo "::error::$image:$tag does not exist in ECR. Is Build still running?"; exit 1; }
+          done
+          echo "value=$tag" >> "$GITHUB_OUTPUT"
+
+      - name: Configure docker context
+        env:
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ vars.DEPLOY_KNOWN_HOSTS }}
+          HOST: ${{ vars.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ vars.DEPLOY_USER }}
+        run: |
+          umask 077
+          mkdir -p ~/.ssh
+          echo "$SSH_KEY" > ~/.ssh/id_ed25519
+          echo "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          docker context create prod --docker "host=ssh://$DEPLOY_USER@$HOST"
+
+      - name: Deploy
+        id: deploy
+        env:
+          DOCKER_CONTEXT: prod
+          INERTIA_BACKEND_IMAGE: ${{ steps.ecr.outputs.registry }}/inertia-backend:${{ steps.tag.outputs.value }}
+          INERTIA_WEB_IMAGE: ${{ steps.ecr.outputs.registry }}/inertia-web:${{ steps.tag.outputs.value }}
+        run: |
+          previous="$(docker compose -f docker-compose.prod.yml ps --format '{{.Image}}' backend)"
+          echo "previous=${previous##*:}" >> "$GITHUB_OUTPUT"
+          docker compose -f docker-compose.prod.yml pull
+          docker compose -f docker-compose.prod.yml up -d --remove-orphans
+          docker image prune -af
+
+      - name: Record tag
+        env:
+          TAG: ${{ steps.tag.outputs.value }}
+        run: |
+          echo "TAG=$TAG" > deploy/prod.env
+          git add deploy/prod.env
+          git diff --cached --quiet && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Deploy $TAG"
+          git pull --rebase
+          git push
+
+      - name: Summarize
+        env:
+          TAG: ${{ steps.tag.outputs.value }}
+          PREVIOUS: ${{ steps.deploy.outputs.previous }}
+          REPO_URL: ${{ github.server_url }}/${{ github.repository }}
+        run: |
+          is_sha() { [[ "$1" =~ ^[0-9a-f]{40}$ ]]; }
+          link() { is_sha "$1" && echo "[\`$1\`]($REPO_URL/commit/$1)" || echo "\`$1\`"; }
+          {
+            echo "### Deployed $(link "$TAG")"
+            [ -z "$PREVIOUS" ] || echo "Previously running: $(link "$PREVIOUS")"
+            if [ "$PREVIOUS" != "$TAG" ] && is_sha "$PREVIOUS"; then
+              echo "[Changes]($REPO_URL/compare/$PREVIOUS...$TAG)"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Check health
+        run: |
+          for url in "$SITE_URL" "$SITE_URL/backend/healthcheck"; do
+            curl -fsS -o /dev/null --max-time 10 --retry 10 --retry-delay 3 --retry-all-errors "$url" \
+              || { echo "::error::$url is not healthy"; exit 1; }
+          done
