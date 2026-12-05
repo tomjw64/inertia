@@ -1,0 +1,91 @@
+name: Deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Image tag to deploy. Defaults to the most recently built image.
+        required: false
+  push:
+    branches: [master]
+    paths:
+      - deploy/prod.env
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  id-token: write
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: master
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Resolve tag
+        id: tag
+        env:
+          EVENT: ${{ github.event_name }}
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          if [ "$EVENT" = push ]; then
+            tag="$(grep -oP '^TAG=\K.+' deploy/prod.env)"
+          elif [ -n "$INPUT_TAG" ]; then
+            tag="$INPUT_TAG"
+          else
+            tag="$(aws ecr describe-images --repository-name inertia-backend \
+              --query 'sort_by(imageDetails[?imageTags], &imagePushedAt)[-1].imageTags[0]' --output text)"
+          fi
+          for image in inertia-backend inertia-web; do
+            aws ecr describe-images --repository-name "$image" --image-ids "imageTag=$tag" > /dev/null \
+              || { echo "::error::$image:$tag does not exist in ECR"; exit 1; }
+          done
+          echo "value=$tag" >> "$GITHUB_OUTPUT"
+
+      - name: Record tag
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          TAG: ${{ steps.tag.outputs.value }}
+        run: |
+          echo "TAG=$TAG" > deploy/prod.env
+          git diff --quiet && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "Deploy $TAG"
+          git push
+
+      - name: Configure docker context
+        env:
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          HOST: ${{ vars.DEPLOY_HOST }}
+        run: |
+          install -m 700 -d ~/.ssh
+          echo "$SSH_KEY" > ~/.ssh/id_ed25519
+          echo "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/id_ed25519
+          docker context create prod --docker "host=ssh://ubuntu@$HOST"
+
+      - name: Deploy
+        env:
+          DOCKER_CONTEXT: prod
+          INERTIA_BACKEND_IMAGE: ${{ steps.ecr.outputs.registry }}/inertia-backend:${{ steps.tag.outputs.value }}
+          INERTIA_WEB_IMAGE: ${{ steps.ecr.outputs.registry }}/inertia-web:${{ steps.tag.outputs.value }}
+        run: |
+          docker compose -f docker-compose.prod.yml pull
+          docker compose -f docker-compose.prod.yml up -d --remove-orphans
+          docker image prune -f
