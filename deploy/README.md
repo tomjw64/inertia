@@ -59,5 +59,5 @@ Create a `production` environment with yourself as a required reviewer, then add
 | Variable | `AWS_ROLE_ARN` | ARN of the role above |
 | Variable | `AWS_REGION` | Region of the ECR repositories |
 | Variable | `DEPLOY_HOST` | Server hostname or IP |
+| Variable | `DEPLOY_KNOWN_HOSTS` | Output of `ssh-keyscan <host>` |
 | Secret | `DEPLOY_SSH_KEY` | Contents of `inertia-deploy` |
-| Secret | `DEPLOY_KNOWN_HOSTS` | Output of `ssh-keyscan <host>` |
