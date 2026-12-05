@@ -1,11 +1,11 @@
 name: Deploy
-run-name: Deploy ${{ github.event_name == 'push' && 'from deploy/prod.env' || inputs.tag }}
+run-name: Deploy ${{ github.event_name == 'push' && 'from deploy/prod.env' || inputs.ref }}
 
 on:
   workflow_dispatch:
     inputs:
-      tag:
-        description: Commit, short SHA, or branch to deploy. Append -dirty for a dirty image.
+      ref:
+        description: Commit, short SHA, or branch to deploy.
         default: master
   push:
     branches: [master]
@@ -48,17 +48,14 @@ jobs:
         id: tag
         env:
           EVENT: ${{ github.event_name }}
-          INPUT_TAG: ${{ inputs.tag }}
+          INPUT_REF: ${{ inputs.ref }}
         run: |
-          ref="${INPUT_TAG:-master}"
+          ref="${INPUT_REF:-master}"
           [ "$EVENT" != push ] || ref="$(grep -oP '^TAG=\K.+' deploy/prod.env)"
           ref="${ref//[[:space:]]/}"
-          base="${ref%-dirty}"
-          suffix="${ref#"$base"}"
-          commit="$(git rev-parse --verify --quiet "$base^{commit}")" \
-            || { echo "::error::$base is not a commit"; exit 1; }
-          built="$(git log -1 --first-parent --format=%H "$commit" -- . ':(exclude)deploy')"
-          tag="$built$suffix"
+          commit="$(git rev-parse --verify --quiet "$ref^{commit}")" \
+            || { echo "::error::$ref is not a commit"; exit 1; }
+          tag="$(git log -1 --first-parent --format=%H "$commit" -- . ':(exclude)deploy')"
           for image in inertia-backend inertia-web; do
             aws ecr describe-images --repository-name "$image" --image-ids "imageTag=$tag" > /dev/null \
               || { echo "::error::$image:$tag does not exist in ECR. Is Build still running?"; exit 1; }
@@ -110,13 +107,13 @@ jobs:
           PREVIOUS: ${{ steps.deploy.outputs.previous }}
           REPO_URL: ${{ github.server_url }}/${{ github.repository }}
         run: |
-          commit() { [[ "${1%-dirty}" =~ ^[0-9a-f]{40}$ ]] && echo "${1%-dirty}"; }
-          link() { commit "$1" > /dev/null && echo "[\`$1\`]($REPO_URL/commit/$(commit "$1"))" || echo "\`$1\`"; }
+          is_sha() { [[ "$1" =~ ^[0-9a-f]{40}$ ]]; }
+          link() { is_sha "$1" && echo "[\`$1\`]($REPO_URL/commit/$1)" || echo "\`$1\`"; }
           {
             echo "### Deployed $(link "$TAG")"
             [ -z "$PREVIOUS" ] || echo "Previously running: $(link "$PREVIOUS")"
-            if [ "$PREVIOUS" != "$TAG" ] && commit "$PREVIOUS" > /dev/null && commit "$TAG" > /dev/null; then
-              echo "[Changes]($REPO_URL/compare/$(commit "$PREVIOUS")...$(commit "$TAG"))"
+            if [ "$PREVIOUS" != "$TAG" ] && is_sha "$PREVIOUS"; then
+              echo "[Changes]($REPO_URL/compare/$PREVIOUS...$TAG)"
             fi
           } >> "$GITHUB_STEP_SUMMARY"
 
