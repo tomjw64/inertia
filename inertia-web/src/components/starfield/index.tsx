@@ -1,26 +1,37 @@
 import { useRef, useEffect } from 'preact/hooks';
 import style from './style.module.scss';
-import { debounce } from 'es-toolkit';
 import { RenderWhen } from '../utils/RenderWhen';
 import { useLazyRef } from '../../utils/hooks/use-lazy-ref';
+import { useIsDocumentVisible } from '../../utils/hooks/use-is-document-visible';
+import { PixelSize, postStarfieldMessage } from './starfield-message';
 
-const getCanvasWidth = () =>
-  Math.floor(window.innerWidth * window.devicePixelRatio);
+const getElementPixelSize = (element: Element): PixelSize => {
+  const { width, height } = element.getBoundingClientRect();
+  return {
+    width: Math.round(width * window.devicePixelRatio),
+    height: Math.round(height * window.devicePixelRatio),
+  };
+};
 
-const getCanvasHeight = () =>
-  Math.floor(window.innerHeight * window.devicePixelRatio);
+type StarfieldProps = {
+  numStars: number;
+  speed: number;
+  isPaused?: boolean;
+};
 
 export const Starfield = ({
   numStars,
   speed,
-}: {
-  numStars: number;
-  speed: number;
-}) => {
+  isPaused = false,
+}: StarfieldProps) => {
   return (
     <div className={style.background}>
       <RenderWhen when={numStars > 0}>
-        <NonEmptyStarfield numStars={numStars} speed={speed} />
+        <NonEmptyStarfield
+          numStars={numStars}
+          speed={speed}
+          isPaused={isPaused}
+        />
       </RenderWhen>
     </div>
   );
@@ -29,24 +40,21 @@ export const Starfield = ({
 export const NonEmptyStarfield = ({
   numStars,
   speed,
-}: {
-  numStars: number;
-  speed: number;
-}) => {
+  isPaused,
+}: Required<StarfieldProps>) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const workerRef = useLazyRef(
     () => new Worker(new URL('./starfield.worker.ts', import.meta.url)),
   );
+  const isDocumentVisible = useIsDocumentVisible();
 
   useEffect(() => {
-    const canvas = canvasRef.current!.transferControlToOffscreen();
+    const canvasElement = canvasRef.current!;
+    const canvas = canvasElement.transferControlToOffscreen();
     const worker = workerRef.current;
-    worker.postMessage(
-      {
-        canvas,
-        canvasWidth: getCanvasWidth(),
-        canvasHeight: getCanvasHeight(),
-      },
+    postStarfieldMessage(
+      worker,
+      { type: 'init', canvas, size: getElementPixelSize(canvasElement) },
       [canvas],
     );
 
@@ -56,22 +64,29 @@ export const NonEmptyStarfield = ({
   }, [workerRef]);
 
   useEffect(() => {
-    const handleResize = debounce(() => {
-      workerRef.current.postMessage({
-        canvasWidth: getCanvasWidth(),
-        canvasHeight: getCanvasHeight(),
+    const canvasElement = canvasRef.current!;
+    const worker = workerRef.current;
+    const resizeObserver = new ResizeObserver(() => {
+      postStarfieldMessage(worker, {
+        type: 'resize',
+        size: getElementPixelSize(canvasElement),
       });
-    }, 200);
-    window.addEventListener('resize', handleResize);
+    });
+    resizeObserver.observe(canvasElement);
+
     return () => {
-      window.removeEventListener('resize', handleResize);
+      resizeObserver.disconnect();
     };
   }, [workerRef]);
 
   useEffect(() => {
-    const worker = workerRef.current;
-    worker.postMessage({ numStars, speed });
-  }, [numStars, speed, workerRef]);
+    postStarfieldMessage(workerRef.current, {
+      type: 'configure',
+      numStars,
+      speed,
+      isPaused: isPaused || !isDocumentVisible,
+    });
+  }, [numStars, speed, isPaused, isDocumentVisible, workerRef]);
 
   return <canvas className={style.canvas} ref={canvasRef} />;
 };

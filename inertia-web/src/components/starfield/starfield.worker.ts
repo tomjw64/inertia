@@ -12,6 +12,7 @@ import {
   Vector3,
   WebGLRenderer,
 } from 'three';
+import { PixelSize, StarfieldMessage } from './starfield-message';
 
 const Z_LIMIT = 1000;
 const CAMERA_NEAR = 50;
@@ -87,6 +88,9 @@ class StarfieldAnimation {
     STAR_SPAWN_ITEM_SIZE,
   ).setUsage(DynamicDrawUsage);
   private starDeathDistances = new Float64Array(MAX_STAR_COUNT);
+  private isPaused = false;
+  private frameRequest: number | undefined;
+  private previousTimestamp: number | undefined;
   private uniforms = {
     starFarHalfExtent: { value: new Vector2() },
     starTravelled: { value: 0 },
@@ -100,9 +104,8 @@ class StarfieldAnimation {
   private renderer: WebGLRenderer;
 
   constructor(
-    private canvas: HTMLCanvasElement,
-    private canvasWidth: number,
-    private canvasHeight: number,
+    private canvas: OffscreenCanvas,
+    size: PixelSize,
   ) {
     this.starGeometry = this.createStarGeometry();
 
@@ -113,6 +116,8 @@ class StarfieldAnimation {
     const starMesh = new Mesh(this.starGeometry, this.createStarMaterial());
     starMesh.frustumCulled = false;
     this.scene.add(starMesh);
+
+    this.handleResize(size);
   }
 
   private createStarGeometry() {
@@ -138,7 +143,7 @@ class StarfieldAnimation {
   }
 
   private getCanvasAspectRatio() {
-    return this.canvasWidth / this.canvasHeight;
+    return this.canvas.width / this.canvas.height;
   }
 
   private createCamera() {
@@ -200,13 +205,10 @@ class StarfieldAnimation {
     this.markStarsForUpload(0, this.starCount);
   }
 
-  handleResize(width: number, height: number) {
-    this.canvasWidth = width;
-    this.canvasHeight = height;
-
+  handleResize({ width, height }: PixelSize) {
+    this.renderer.setSize(width, height, false);
     this.camera.aspect = this.getCanvasAspectRatio();
     this.camera.updateProjectionMatrix();
-    this.renderer.setSize(width, height, false);
 
     const farCorner = new Vector3(1, 1, 1).unproject(this.camera);
     this.uniforms.starFarHalfExtent.value.set(farCorner.x, farCorner.y);
@@ -214,6 +216,10 @@ class StarfieldAnimation {
 
   setSpeed(speed: number) {
     this.uniforms.starSpeed.value = speed;
+  }
+
+  setPaused(isPaused: boolean) {
+    this.isPaused = isPaused;
   }
 
   setNumStars(numStars: number) {
@@ -228,60 +234,66 @@ class StarfieldAnimation {
     this.starGeometry.instanceCount = resultingCount;
   }
 
-  animate() {
-    let previousTimestamp: number | undefined;
-    const animateMotion = (timestamp: number) => {
-      const elapsedMs = Math.min(
-        timestamp - (previousTimestamp ?? timestamp),
-        MAX_FRAME_ELAPSED_MS,
-      );
-      previousTimestamp = timestamp;
-      this.travelled +=
-        (this.uniforms.starSpeed.value * elapsedMs) / MS_PER_REFERENCE_FRAME;
-      for (let index = 0; index < this.starCount; index++) {
-        if (this.starDeathDistances[index]! > this.travelled) {
-          continue;
-        }
-        this.spawnStarAt(index, this.travelled);
-        this.markStarsForUpload(index, 1);
-      }
-      if (this.travelled >= REBASE_DISTANCE) {
-        this.rebaseDistances();
-      }
-      this.uniforms.starTravelled.value = this.travelled;
+  requestFrame() {
+    if (this.frameRequest !== undefined) {
+      return;
+    }
+    this.frameRequest = requestAnimationFrame(this.drawFrame);
+  }
+
+  private drawFrame = (timestamp: number) => {
+    this.frameRequest = undefined;
+    const speed = this.uniforms.starSpeed.value;
+    if (this.isPaused || speed <= 0) {
+      this.previousTimestamp = undefined;
       this.render();
+      return;
+    }
+    const elapsedMs = Math.min(
+      timestamp - (this.previousTimestamp ?? timestamp),
+      MAX_FRAME_ELAPSED_MS,
+    );
+    this.moveStars((speed * elapsedMs) / MS_PER_REFERENCE_FRAME);
+    this.previousTimestamp = timestamp;
+    this.requestFrame();
+    this.render();
+  };
 
-      requestAnimationFrame(animateMotion);
-    };
-
-    requestAnimationFrame(animateMotion);
+  private moveStars(distance: number) {
+    this.travelled += distance;
+    for (let index = 0; index < this.starCount; index++) {
+      if (this.starDeathDistances[index]! > this.travelled) {
+        continue;
+      }
+      this.spawnStarAt(index, this.travelled);
+      this.markStarsForUpload(index, 1);
+    }
+    if (this.travelled >= REBASE_DISTANCE) {
+      this.rebaseDistances();
+    }
+    this.uniforms.starTravelled.value = this.travelled;
   }
 }
 
-type MessageData = {
-  canvas?: HTMLCanvasElement;
-  canvasWidth: number;
-  canvasHeight: number;
-  numStars?: number;
-  speed?: number;
+let starfield: StarfieldAnimation | undefined;
+
+const handleMessage = (message: StarfieldMessage) => {
+  switch (message.type) {
+    case 'init':
+      starfield = new StarfieldAnimation(message.canvas, message.size);
+      break;
+    case 'resize':
+      starfield?.handleResize(message.size);
+      break;
+    case 'configure':
+      starfield?.setSpeed(message.speed);
+      starfield?.setNumStars(message.numStars);
+      starfield?.setPaused(message.isPaused);
+      break;
+  }
+  starfield?.requestFrame();
 };
 
-let starfield: StarfieldAnimation | undefined;
-addEventListener('message', (msg) => {
-  const { canvas, canvasWidth, canvasHeight, numStars, speed } =
-    msg.data as MessageData;
-
-  if (canvas && canvasWidth != null && canvasHeight != null) {
-    starfield = new StarfieldAnimation(canvas, canvasWidth, canvasHeight);
-    starfield.animate();
-  }
-  if (canvasWidth != null && canvasHeight != null) {
-    starfield?.handleResize(canvasWidth, canvasHeight);
-  }
-  if (speed != null) {
-    starfield?.setSpeed(speed);
-  }
-  if (numStars != null) {
-    starfield?.setNumStars(numStars);
-  }
+addEventListener('message', (event: MessageEvent<StarfieldMessage>) => {
+  handleMessage(event.data);
 });
