@@ -73,12 +73,13 @@ jobs:
           SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
           KNOWN_HOSTS: ${{ vars.DEPLOY_KNOWN_HOSTS }}
           HOST: ${{ vars.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ vars.DEPLOY_USER }}
         run: |
           umask 077
           mkdir -p ~/.ssh
           echo "$SSH_KEY" > ~/.ssh/id_ed25519
           echo "$KNOWN_HOSTS" > ~/.ssh/known_hosts
-          docker context create prod --docker "host=ssh://ubuntu@$HOST"
+          docker context create prod --docker "host=ssh://$DEPLOY_USER@$HOST"
 
       - name: Deploy
         env:
@@ -88,4 +89,4 @@ jobs:
         run: |
           docker compose -f docker-compose.prod.yml pull
           docker compose -f docker-compose.prod.yml up -d --remove-orphans
-          docker image prune -f
+          docker image prune -af
