@@ -87,7 +87,7 @@ class StarfieldAnimation {
     STAR_SPAWN_ITEM_SIZE,
   ).setUsage(DynamicDrawUsage);
   private starDeathDistances = new Float64Array(MAX_STAR_COUNT);
-  private isVisible = true;
+  private isPaused = false;
   private frameRequest: number | undefined;
   private previousTimestamp: number | undefined;
   private uniforms = {
@@ -219,8 +219,8 @@ class StarfieldAnimation {
     this.uniforms.starSpeed.value = speed;
   }
 
-  setVisible(isVisible: boolean) {
-    this.isVisible = isVisible;
+  setPaused(isPaused: boolean) {
+    this.isPaused = isPaused;
   }
 
   setNumStars(numStars: number) {
@@ -244,12 +244,8 @@ class StarfieldAnimation {
 
   private drawFrame = (timestamp: number) => {
     this.frameRequest = undefined;
-    if (!this.isVisible) {
-      this.previousTimestamp = undefined;
-      return;
-    }
     const speed = this.uniforms.starSpeed.value;
-    if (speed <= 0) {
+    if (this.isPaused || speed <= 0) {
       this.previousTimestamp = undefined;
       this.render();
       return;
@@ -286,12 +282,12 @@ type MessageData = {
   canvasHeight: number;
   numStars?: number;
   speed?: number;
-  isVisible?: boolean;
+  isPaused?: boolean;
 };
 
 let starfield: StarfieldAnimation | undefined;
 addEventListener('message', (msg) => {
-  const { canvas, canvasWidth, canvasHeight, numStars, speed, isVisible } =
+  const { canvas, canvasWidth, canvasHeight, numStars, speed, isPaused } =
     msg.data as MessageData;
 
   if (canvas && canvasWidth != null && canvasHeight != null) {
@@ -306,8 +302,8 @@ addEventListener('message', (msg) => {
   if (numStars != null) {
     starfield?.setNumStars(numStars);
   }
-  if (isVisible != null) {
-    starfield?.setVisible(isVisible);
+  if (isPaused != null) {
+    starfield?.setPaused(isPaused);
   }
   starfield?.requestFrame();
 });

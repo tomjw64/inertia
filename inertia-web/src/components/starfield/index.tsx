@@ -3,6 +3,7 @@ import style from './style.module.scss';
 import { debounce } from 'es-toolkit';
 import { RenderWhen } from '../utils/RenderWhen';
 import { useLazyRef } from '../../utils/hooks/use-lazy-ref';
+import { useIsDocumentVisible } from '../../utils/hooks/use-is-document-visible';
 
 const getCanvasWidth = () =>
   Math.floor(window.innerWidth * window.devicePixelRatio);
@@ -10,17 +11,25 @@ const getCanvasWidth = () =>
 const getCanvasHeight = () =>
   Math.floor(window.innerHeight * window.devicePixelRatio);
 
+type StarfieldProps = {
+  numStars: number;
+  speed: number;
+  isPaused?: boolean;
+};
+
 export const Starfield = ({
   numStars,
   speed,
-}: {
-  numStars: number;
-  speed: number;
-}) => {
+  isPaused = false,
+}: StarfieldProps) => {
   return (
     <div className={style.background}>
       <RenderWhen when={numStars > 0}>
-        <NonEmptyStarfield numStars={numStars} speed={speed} />
+        <NonEmptyStarfield
+          numStars={numStars}
+          speed={speed}
+          isPaused={isPaused}
+        />
       </RenderWhen>
     </div>
   );
@@ -29,10 +38,8 @@ export const Starfield = ({
 export const NonEmptyStarfield = ({
   numStars,
   speed,
-}: {
-  numStars: number;
-  speed: number;
-}) => {
+  isPaused,
+}: Required<StarfieldProps>) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const workerRef = useLazyRef(
     () => new Worker(new URL('./starfield.worker.ts', import.meta.url)),
@@ -68,24 +75,15 @@ export const NonEmptyStarfield = ({
     };
   }, [workerRef]);
 
-  useEffect(() => {
-    const worker = workerRef.current;
-    const postVisibility = () => {
-      worker.postMessage({
-        isVisible: document.visibilityState === 'visible',
-      });
-    };
-    postVisibility();
-    document.addEventListener('visibilitychange', postVisibility);
-    return () => {
-      document.removeEventListener('visibilitychange', postVisibility);
-    };
-  }, [workerRef]);
+  const isDocumentVisible = useIsDocumentVisible();
 
   useEffect(() => {
-    const worker = workerRef.current;
-    worker.postMessage({ numStars, speed });
-  }, [numStars, speed, workerRef]);
+    workerRef.current.postMessage({
+      numStars,
+      speed,
+      isPaused: isPaused || !isDocumentVisible,
+    });
+  }, [numStars, speed, isPaused, isDocumentVisible, workerRef]);
 
   return <canvas className={style.canvas} ref={canvasRef} />;
 };

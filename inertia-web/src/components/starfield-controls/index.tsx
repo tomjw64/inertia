@@ -7,6 +7,8 @@ type StarfieldControlsProps = {
   setNumStars: StateSetter<number>;
   starSpeed: number;
   setStarSpeed: StateSetter<number>;
+  isPaused: boolean;
+  setIsPaused: StateSetter<boolean>;
 };
 
 export const StarfieldControls = ({
@@ -14,6 +16,8 @@ export const StarfieldControls = ({
   setNumStars,
   starSpeed,
   setStarSpeed,
+  isPaused,
+  setIsPaused,
 }: StarfieldControlsProps) => {
   const handleStarSpeedChange = (e: TargetedEvent<HTMLInputElement>) => {
     setStarSpeed(parseInt(e.currentTarget.value));
@@ -21,6 +25,10 @@ export const StarfieldControls = ({
 
   const handleNumStarsChange = (e: TargetedEvent<HTMLInputElement>) => {
     setNumStars(parseInt(e.currentTarget.value));
+  };
+
+  const handlePauseToggle = () => {
+    setIsPaused((wasPaused) => !wasPaused);
   };
 
   return (
@@ -48,6 +56,11 @@ export const StarfieldControls = ({
           onChange={handleNumStarsChange}
         />
         <div>[{numStars}]</div>
+      </FlexCenter>
+      <FlexCenter>
+        <button onClick={handlePauseToggle}>
+          {isPaused ? 'Resume' : 'Pause'}
+        </button>
       </FlexCenter>
     </div>
   );
