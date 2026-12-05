@@ -244,21 +244,23 @@ class StarfieldAnimation {
 
   private drawFrame = (timestamp: number) => {
     this.frameRequest = undefined;
-    const previousTimestamp = this.previousTimestamp;
-    this.previousTimestamp = undefined;
     if (!this.isVisible) {
+      this.previousTimestamp = undefined;
       return;
     }
     const speed = this.uniforms.starSpeed.value;
-    if (speed > 0) {
-      const elapsedMs = Math.min(
-        timestamp - (previousTimestamp ?? timestamp),
-        MAX_FRAME_ELAPSED_MS,
-      );
-      this.moveStars((speed * elapsedMs) / MS_PER_REFERENCE_FRAME);
-      this.previousTimestamp = timestamp;
-      this.requestFrame();
+    if (speed <= 0) {
+      this.previousTimestamp = undefined;
+      this.render();
+      return;
     }
+    const elapsedMs = Math.min(
+      timestamp - (this.previousTimestamp ?? timestamp),
+      MAX_FRAME_ELAPSED_MS,
+    );
+    this.moveStars((speed * elapsedMs) / MS_PER_REFERENCE_FRAME);
+    this.previousTimestamp = timestamp;
+    this.requestFrame();
     this.render();
   };
 
