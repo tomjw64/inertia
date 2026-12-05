@@ -1,11 +1,12 @@
 name: Deploy
+run-name: Deploy ${{ github.event_name == 'push' && 'from deploy/prod.env' || inputs.tag }}
 
 on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Image tag to deploy. Defaults to the most recently built image.
-        required: false
+        description: Commit, short SHA, or branch to deploy. Append -dirty for a dirty image.
+        default: master
   push:
     branches: [master]
     paths:
@@ -33,6 +34,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: master
+          fetch-depth: 0
 
       - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
         with:
@@ -48,31 +50,20 @@ jobs:
           EVENT: ${{ github.event_name }}
           INPUT_TAG: ${{ inputs.tag }}
         run: |
-          if [ "$EVENT" = push ]; then
-            tag="$(grep -oP '^TAG=\K.+' deploy/prod.env)"
-          elif [ -n "$INPUT_TAG" ]; then
-            tag="$INPUT_TAG"
-          else
-            tag="$(aws ecr describe-images --repository-name inertia-backend \
-              --query 'sort_by(imageDetails[?imageTags && !ends_with(imageTags[0], `"-dirty"`)], &imagePushedAt)[-1].imageTags[0]' --output text)"
-          fi
+          ref="${INPUT_TAG:-master}"
+          [ "$EVENT" != push ] || ref="$(grep -oP '^TAG=\K.+' deploy/prod.env)"
+          ref="${ref//[[:space:]]/}"
+          base="${ref%-dirty}"
+          suffix="${ref#"$base"}"
+          commit="$(git rev-parse --verify --quiet "$base^{commit}")" \
+            || { echo "::error::$base is not a commit"; exit 1; }
+          built="$(git log -1 --first-parent --format=%H "$commit" -- . ':(exclude)deploy')"
+          tag="$built$suffix"
           for image in inertia-backend inertia-web; do
             aws ecr describe-images --repository-name "$image" --image-ids "imageTag=$tag" > /dev/null \
-              || { echo "::error::$image:$tag does not exist in ECR"; exit 1; }
+              || { echo "::error::$image:$tag does not exist in ECR. Is Build still running?"; exit 1; }
           done
           echo "value=$tag" >> "$GITHUB_OUTPUT"
-
-      - name: Record tag
-        if: github.event_name == 'workflow_dispatch'
-        env:
-          TAG: ${{ steps.tag.outputs.value }}
-        run: |
-          echo "TAG=$TAG" > deploy/prod.env
-          git diff --quiet && exit 0
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -am "Deploy $TAG"
-          git push
 
       - name: Configure docker context
         env:
@@ -99,6 +90,19 @@ jobs:
           docker compose -f docker-compose.prod.yml pull
           docker compose -f docker-compose.prod.yml up -d --remove-orphans
           docker image prune -af
+
+      - name: Record tag
+        env:
+          TAG: ${{ steps.tag.outputs.value }}
+        run: |
+          echo "TAG=$TAG" > deploy/prod.env
+          git add deploy/prod.env
+          git diff --cached --quiet && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Deploy $TAG"
+          git pull --rebase
+          git push
 
       - name: Summarize
         env:
