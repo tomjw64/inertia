@@ -1,15 +1,17 @@
 import { useRef, useEffect } from 'preact/hooks';
 import style from './style.module.scss';
-import { debounce } from 'es-toolkit';
 import { RenderWhen } from '../utils/RenderWhen';
 import { useLazyRef } from '../../utils/hooks/use-lazy-ref';
 import { useIsDocumentVisible } from '../../utils/hooks/use-is-document-visible';
+import { PixelSize, postStarfieldMessage } from './starfield-message';
 
-const getCanvasWidth = () =>
-  Math.floor(window.innerWidth * window.devicePixelRatio);
-
-const getCanvasHeight = () =>
-  Math.floor(window.innerHeight * window.devicePixelRatio);
+const getElementPixelSize = (element: Element): PixelSize => {
+  const { width, height } = element.getBoundingClientRect();
+  return {
+    width: Math.round(width * window.devicePixelRatio),
+    height: Math.round(height * window.devicePixelRatio),
+  };
+};
 
 type StarfieldProps = {
   numStars: number;
@@ -44,41 +46,35 @@ export const NonEmptyStarfield = ({
   const workerRef = useLazyRef(
     () => new Worker(new URL('./starfield.worker.ts', import.meta.url)),
   );
+  const isDocumentVisible = useIsDocumentVisible();
 
   useEffect(() => {
-    const canvas = canvasRef.current!.transferControlToOffscreen();
+    const canvasElement = canvasRef.current!;
+    const canvas = canvasElement.transferControlToOffscreen();
     const worker = workerRef.current;
-    worker.postMessage(
-      {
-        canvas,
-        canvasWidth: getCanvasWidth(),
-        canvasHeight: getCanvasHeight(),
-      },
+    postStarfieldMessage(
+      worker,
+      { type: 'init', canvas, size: getElementPixelSize(canvasElement) },
       [canvas],
     );
 
+    const resizeObserver = new ResizeObserver(() => {
+      postStarfieldMessage(worker, {
+        type: 'resize',
+        size: getElementPixelSize(canvasElement),
+      });
+    });
+    resizeObserver.observe(canvasElement);
+
     return () => {
+      resizeObserver.disconnect();
       worker.terminate();
     };
   }, [workerRef]);
 
   useEffect(() => {
-    const handleResize = debounce(() => {
-      workerRef.current.postMessage({
-        canvasWidth: getCanvasWidth(),
-        canvasHeight: getCanvasHeight(),
-      });
-    }, 200);
-    window.addEventListener('resize', handleResize);
-    return () => {
-      window.removeEventListener('resize', handleResize);
-    };
-  }, [workerRef]);
-
-  const isDocumentVisible = useIsDocumentVisible();
-
-  useEffect(() => {
-    workerRef.current.postMessage({
+    postStarfieldMessage(workerRef.current, {
+      type: 'configure',
       numStars,
       speed,
       isPaused: isPaused || !isDocumentVisible,

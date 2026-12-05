@@ -12,6 +12,7 @@ import {
   Vector3,
   WebGLRenderer,
 } from 'three';
+import { PixelSize, StarfieldMessage } from './starfield-message';
 
 const Z_LIMIT = 1000;
 const CAMERA_NEAR = 50;
@@ -103,9 +104,8 @@ class StarfieldAnimation {
   private renderer: WebGLRenderer;
 
   constructor(
-    private canvas: HTMLCanvasElement,
-    private canvasWidth: number,
-    private canvasHeight: number,
+    private canvas: OffscreenCanvas,
+    size: PixelSize,
   ) {
     this.starGeometry = this.createStarGeometry();
 
@@ -116,6 +116,8 @@ class StarfieldAnimation {
     const starMesh = new Mesh(this.starGeometry, this.createStarMaterial());
     starMesh.frustumCulled = false;
     this.scene.add(starMesh);
+
+    this.handleResize(size);
   }
 
   private createStarGeometry() {
@@ -141,7 +143,7 @@ class StarfieldAnimation {
   }
 
   private getCanvasAspectRatio() {
-    return this.canvasWidth / this.canvasHeight;
+    return this.canvas.width / this.canvas.height;
   }
 
   private createCamera() {
@@ -203,13 +205,10 @@ class StarfieldAnimation {
     this.markStarsForUpload(0, this.starCount);
   }
 
-  handleResize(width: number, height: number) {
-    this.canvasWidth = width;
-    this.canvasHeight = height;
-
+  handleResize({ width, height }: PixelSize) {
+    this.renderer.setSize(width, height, false);
     this.camera.aspect = this.getCanvasAspectRatio();
     this.camera.updateProjectionMatrix();
-    this.renderer.setSize(width, height, false);
 
     const farCorner = new Vector3(1, 1, 1).unproject(this.camera);
     this.uniforms.starFarHalfExtent.value.set(farCorner.x, farCorner.y);
@@ -276,34 +275,25 @@ class StarfieldAnimation {
   }
 }
 
-type MessageData = {
-  canvas?: HTMLCanvasElement;
-  canvasWidth: number;
-  canvasHeight: number;
-  numStars?: number;
-  speed?: number;
-  isPaused?: boolean;
-};
-
 let starfield: StarfieldAnimation | undefined;
-addEventListener('message', (msg) => {
-  const { canvas, canvasWidth, canvasHeight, numStars, speed, isPaused } =
-    msg.data as MessageData;
 
-  if (canvas && canvasWidth != null && canvasHeight != null) {
-    starfield = new StarfieldAnimation(canvas, canvasWidth, canvasHeight);
-  }
-  if (canvasWidth != null && canvasHeight != null) {
-    starfield?.handleResize(canvasWidth, canvasHeight);
-  }
-  if (speed != null) {
-    starfield?.setSpeed(speed);
-  }
-  if (numStars != null) {
-    starfield?.setNumStars(numStars);
-  }
-  if (isPaused != null) {
-    starfield?.setPaused(isPaused);
+const handleMessage = (message: StarfieldMessage) => {
+  switch (message.type) {
+    case 'init':
+      starfield = new StarfieldAnimation(message.canvas, message.size);
+      break;
+    case 'resize':
+      starfield?.handleResize(message.size);
+      break;
+    case 'configure':
+      starfield?.setSpeed(message.speed);
+      starfield?.setNumStars(message.numStars);
+      starfield?.setPaused(message.isPaused);
+      break;
   }
   starfield?.requestFrame();
+};
+
+addEventListener('message', (event: MessageEvent<StarfieldMessage>) => {
+  handleMessage(event.data);
 });

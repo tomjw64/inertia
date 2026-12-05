@@ -1,6 +1,7 @@
 import { TargetedEvent } from 'preact';
 import { StateSetter } from '../../utils/types';
 import { FlexCenter } from '../flex-center';
+import { ThemedButton } from '../themed-form';
 
 type StarfieldControlsProps = {
   numStars: number;
@@ -58,9 +59,9 @@ export const StarfieldControls = ({
         <div>[{numStars}]</div>
       </FlexCenter>
       <FlexCenter>
-        <button onClick={handlePauseToggle}>
+        <ThemedButton onClick={handlePauseToggle}>
           {isPaused ? 'Resume' : 'Pause'}
-        </button>
+        </ThemedButton>
       </FlexCenter>
     </div>
   );
