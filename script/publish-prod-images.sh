@@ -9,7 +9,7 @@ set +a
 
 unset DOCKER_CONTEXT
 
-TAG=${TAG:-latest}
+TAG="$(git rev-parse HEAD)$([ -z "$(git status --porcelain)" ] || echo -dirty)"
 INERTIA_BACKEND_IMAGE="${REPOSITORY}/inertia-backend:${TAG}"
 INERTIA_WEB_IMAGE="${REPOSITORY}/inertia-web:${TAG}"
 

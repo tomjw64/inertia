@@ -48,7 +48,7 @@ jobs:
             tag="$INPUT_TAG"
           else
             tag="$(aws ecr describe-images --repository-name inertia-backend \
-              --query 'sort_by(imageDetails[?imageTags], &imagePushedAt)[-1].imageTags[0]' --output text)"
+              --query 'sort_by(imageDetails[?imageTags && !ends_with(imageTags[0], `"-dirty"`)], &imagePushedAt)[-1].imageTags[0]' --output text)"
           fi
           for image in inertia-backend inertia-web; do
             aws ecr describe-images --repository-name "$image" --image-ids "imageTag=$tag" > /dev/null \
