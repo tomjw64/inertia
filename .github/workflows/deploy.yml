@@ -19,10 +19,16 @@ permissions:
   contents: write
   id-token: write
 
+env:
+  SITE_URL: https://inertia.bytwill.dev
+
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    environment: production
+    timeout-minutes: 15
+    environment:
+      name: production
+      url: ${{ env.SITE_URL }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -82,11 +88,37 @@ jobs:
           docker context create prod --docker "host=ssh://$DEPLOY_USER@$HOST"
 
       - name: Deploy
+        id: deploy
         env:
           DOCKER_CONTEXT: prod
           INERTIA_BACKEND_IMAGE: ${{ steps.ecr.outputs.registry }}/inertia-backend:${{ steps.tag.outputs.value }}
           INERTIA_WEB_IMAGE: ${{ steps.ecr.outputs.registry }}/inertia-web:${{ steps.tag.outputs.value }}
         run: |
+          previous="$(docker compose -f docker-compose.prod.yml ps --format '{{.Image}}' backend)"
+          echo "previous=${previous##*:}" >> "$GITHUB_OUTPUT"
           docker compose -f docker-compose.prod.yml pull
           docker compose -f docker-compose.prod.yml up -d --remove-orphans
           docker image prune -af
+
+      - name: Summarize
+        env:
+          TAG: ${{ steps.tag.outputs.value }}
+          PREVIOUS: ${{ steps.deploy.outputs.previous }}
+          REPO_URL: ${{ github.server_url }}/${{ github.repository }}
+        run: |
+          commit() { [[ "${1%-dirty}" =~ ^[0-9a-f]{40}$ ]] && echo "${1%-dirty}"; }
+          link() { commit "$1" > /dev/null && echo "[\`$1\`]($REPO_URL/commit/$(commit "$1"))" || echo "\`$1\`"; }
+          {
+            echo "### Deployed $(link "$TAG")"
+            [ -z "$PREVIOUS" ] || echo "Previously running: $(link "$PREVIOUS")"
+            if [ "$PREVIOUS" != "$TAG" ] && commit "$PREVIOUS" > /dev/null && commit "$TAG" > /dev/null; then
+              echo "[Changes]($REPO_URL/compare/$(commit "$PREVIOUS")...$(commit "$TAG"))"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Check health
+        run: |
+          for url in "$SITE_URL" "$SITE_URL/backend/healthcheck"; do
+            curl -fsS -o /dev/null --max-time 10 --retry 10 --retry-delay 3 --retry-all-errors "$url" \
+              || { echo "::error::$url is not healthy"; exit 1; }
+          done
