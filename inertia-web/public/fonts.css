@@ -1,16 +1,16 @@
 @font-face {
-  font-family: "Plexifont";
-  src: url("/plexifont.woff") format("woff");
+  font-family: 'Plexifont';
+  src: url('/plexifont.woff') format('woff');
 }
 
 @font-face {
-  font-family: "Chakra Petch";
-  src: url("/chakra-petch.woff2") format("woff2");
+  font-family: 'Chakra Petch';
+  src: url('/chakra-petch.woff2') format('woff2');
 }
 
 @font-face {
-  font-family: "Chivo Mono";
-  src: url("/chivo-mono.woff2") format("woff2");
+  font-family: 'Chivo Mono';
+  src: url('/chivo-mono.woff2') format('woff2');
 }
 
 * {

@@ -10,7 +10,8 @@
     width: 50%;
   }
 
-  &::before, &.withText::after {
+  &::before,
+  &.withText::after {
     flex: 1;
     content: '';
     height: 2px;

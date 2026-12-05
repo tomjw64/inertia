@@ -53,7 +53,7 @@
     &.wall-#{$direction}-indicator {
       border-#{$direction}: var(--square-border-size) solid #555;
     }
-    
+
     &.wall-#{$direction} {
       border-#{$direction}: var(--square-border-size) solid #222;
     }
@@ -73,7 +73,8 @@ $top-right-inner: var(--region-depth-complement) var(--region-depth);
 $bottom-left: 0% 100%;
 $bottom-left-inner: var(--region-depth) var(--region-depth-complement);
 $bottom-right: 100% 100%;
-$bottom-right-inner: var(--region-depth-complement) var(--region-depth-complement);
+$bottom-right-inner: var(--region-depth-complement)
+  var(--region-depth-complement);
 :root {
   --region-depth: #{$region-depth};
   --region-depth-complement: #{$region-depth-complement};
@@ -86,12 +87,7 @@ $bottom-right-inner: var(--region-depth-complement) var(--region-depth-complemen
   }
 }
 .region-top {
-  clip-path: polygon(
-    $top-left,
-    $top-right,
-    $top-right-inner,
-    $top-left-inner
-  );
+  clip-path: polygon($top-left, $top-right, $top-right-inner, $top-left-inner);
 }
 .region-bottom {
   clip-path: polygon(
@@ -150,16 +146,13 @@ $region-debug: false;
 }
 
 .goal {
-  background: linear-gradient(
-      45deg,
-      common.$canonical-red,
-      common.$transparent 50%
-    ),
+  background:
+    linear-gradient(45deg, common.$canonical-red, common.$transparent 50%),
     linear-gradient(135deg, common.$canonical-green, common.$transparent 50%),
     linear-gradient(225deg, common.$canonical-yellow, common.$transparent 50%),
     linear-gradient(315deg, common.$canonical-blue, common.$transparent 50%),
     common.$square-color;
-  
+
   &.selected {
     border: calc(var(--actor-border-size) * 2) solid #eee;
   }

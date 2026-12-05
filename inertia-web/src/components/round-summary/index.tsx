@@ -37,7 +37,7 @@ export const RoundSummary = ({
   const lastRoundSolutionMoves = state.last_round_solution?.length ?? -1;
   const lastRoundSolverName =
     state.last_solver != null
-      ? state.meta.player_info[state.last_solver]?.player_name ?? 'unknown'
+      ? (state.meta.player_info[state.last_solver]?.player_name ?? 'unknown')
       : 'unknown';
   const lastRoundOptimalSolutionMoves =
     state.last_round_optimal_solution?.length ?? -1;

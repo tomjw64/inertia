@@ -53,7 +53,9 @@ picture {
 }
 
 /* Make buttons and links change the cursor */
-button, a, select {
+button,
+a,
+select {
   cursor: pointer;
 }
 

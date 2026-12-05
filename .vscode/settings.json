@@ -1,0 +1,10 @@
+{
+  "[javascript][javascriptreact][typescript][typescriptreact][scss][css][json][jsonc][html]": {
+    "editor.defaultFormatter": "esbenp.prettier-vscode",
+    "editor.formatOnSave": true
+  },
+  "[rust]": {
+    "editor.defaultFormatter": "rust-lang.rust-analyzer",
+    "editor.formatOnSave": true
+  }
+}

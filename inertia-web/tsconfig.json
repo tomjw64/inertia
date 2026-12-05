@@ -6,10 +6,7 @@
     "sourceMap": true,
     "module": "es2020",
     "target": "es6",
-    "lib": [
-      "DOM",
-      "ESNext"
-    ],
+    "lib": ["DOM", "ESNext"],
     "jsx": "react-jsx",
     "jsxImportSource": "preact",
     "moduleResolution": "bundler",
@@ -18,7 +15,9 @@
     "noUncheckedIndexedAccess": true,
     "allowJs": true,
     "paths": {
-      "three/addons/controls/*": ["./node_modules/@types/three/examples/jsm/controls/*"],
-    },
+      "three/addons/controls/*": [
+        "./node_modules/@types/three/examples/jsm/controls/*"
+      ]
+    }
   }
 }

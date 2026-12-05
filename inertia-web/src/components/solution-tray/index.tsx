@@ -38,7 +38,7 @@ export const SolutionTray = ({
               [style.selected]: selectedStep === -1,
             })}
             onClick={() => {
-              onSelectStep && onSelectStep(-1);
+              onSelectStep?.(-1);
             }}
           >
             <FlagCircle />
@@ -56,7 +56,7 @@ export const SolutionTray = ({
                 )}
                 key={idx}
                 onClick={() => {
-                  onSelectStep && onSelectStep(idx);
+                  onSelectStep?.(idx);
                 }}
               >
                 {DIRECTION_TO_COMPONENT[step.direction]}

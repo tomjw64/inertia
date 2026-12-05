@@ -7,11 +7,8 @@ $themed-margin-width: 0.5em;
   margin: $themed-margin-width;
   padding: $themed-padding-width;
   border-radius: 10px;
-  background: linear-gradient(
-      45deg,
-      common.$canonical-red,
-      common.$transparent 50%
-    ),
+  background:
+    linear-gradient(45deg, common.$canonical-red, common.$transparent 50%),
     linear-gradient(135deg, common.$canonical-green, common.$transparent 50%),
     linear-gradient(225deg, common.$canonical-yellow, common.$transparent 50%),
     linear-gradient(315deg, common.$canonical-blue, common.$transparent 50%),

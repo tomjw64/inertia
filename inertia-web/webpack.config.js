@@ -2,20 +2,20 @@ const path = require('path');
 
 const devOnlyConfig = {
   devtool: 'source-map',
-}
+};
 
-const isDevelopment = (mode) => mode === 'development'
+const isDevelopment = (mode) => mode === 'development';
 
 const getModeConfig = (mode) => {
-  return isDevelopment(mode) ? devOnlyConfig : {}
-}
+  return isDevelopment(mode) ? devOnlyConfig : {};
+};
 
 module.exports = (env, argv) => ({
   entry: './src/index.tsx',
   output: {
     path: path.resolve(__dirname, 'dist'),
     filename: './bundle.js',
-    publicPath: '/'
+    publicPath: '/',
   },
   module: {
     rules: [
@@ -26,7 +26,7 @@ module.exports = (env, argv) => ({
       },
       {
         test: /\.(sa|sc|c)ss$/i,
-        use: ["style-loader", "css-loader", "sass-loader"],
+        use: ['style-loader', 'css-loader', 'sass-loader'],
       },
     ],
   },
@@ -48,5 +48,5 @@ module.exports = (env, argv) => ({
       },
     ],
   },
-  ...getModeConfig(argv.mode)
+  ...getModeConfig(argv.mode),
 });
