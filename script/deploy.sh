@@ -5,6 +5,7 @@ set -a
 if [ -f .env ]; then
   source .env
 fi
+source deploy/prod.env
 set +a
 
 if [ -z "${DOCKER_CONTEXT:-}" ]; then
@@ -12,7 +13,6 @@ if [ -z "${DOCKER_CONTEXT:-}" ]; then
   exit 1
 fi
 
-TAG=${TAG:-latest}
 export INERTIA_BACKEND_IMAGE="${REPOSITORY}/inertia-backend:${TAG}"
 export INERTIA_WEB_IMAGE="${REPOSITORY}/inertia-web:${TAG}"
 
