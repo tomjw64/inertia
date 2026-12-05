@@ -58,6 +58,14 @@ export const NonEmptyStarfield = ({
       [canvas],
     );
 
+    return () => {
+      worker.terminate();
+    };
+  }, [workerRef]);
+
+  useEffect(() => {
+    const canvasElement = canvasRef.current!;
+    const worker = workerRef.current;
     const resizeObserver = new ResizeObserver(() => {
       postStarfieldMessage(worker, {
         type: 'resize',
@@ -68,7 +76,6 @@ export const NonEmptyStarfield = ({
 
     return () => {
       resizeObserver.disconnect();
-      worker.terminate();
     };
   }, [workerRef]);
 
