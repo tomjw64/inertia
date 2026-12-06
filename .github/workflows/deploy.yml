@@ -50,8 +50,11 @@ jobs:
           EVENT: ${{ github.event_name }}
           INPUT_COMMIT: ${{ inputs.commit }}
         run: |
-          sha="$INPUT_COMMIT"
-          [ "$EVENT" != push ] || sha="$(sed -n 's/^TAG=//p' deploy/prod.env)"
+          if [ "$EVENT" = push ]; then
+            sha="$(sed -n 's/^TAG=//p' deploy/prod.env)"
+          else
+            sha="$INPUT_COMMIT"
+          fi
           sha="${sha//[[:space:]]/}"
           [[ "$sha" =~ ^[0-9a-f]{7,40}$ ]] \
             || { echo "::error::'$sha' is not a commit SHA"; exit 1; }
