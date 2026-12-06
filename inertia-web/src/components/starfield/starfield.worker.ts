@@ -108,6 +108,7 @@ class StarfieldAnimation {
   constructor(
     private canvas: OffscreenCanvas,
     size: PixelSize,
+    private random: () => number = Math.random,
   ) {
     this.starGeometry = this.createStarGeometry();
 
@@ -175,8 +176,8 @@ class StarfieldAnimation {
   }
 
   private spawnStarAt(index: number, spawnDistance: number) {
-    const farPlaneFractionX = Math.random() * 2 - 1;
-    const farPlaneFractionY = Math.random() * 2 - 1;
+    const farPlaneFractionX = this.random() * 2 - 1;
+    const farPlaneFractionY = this.random() * 2 - 1;
     this.starSpawns.setXYZ(
       index,
       farPlaneFractionX,
@@ -227,7 +228,7 @@ class StarfieldAnimation {
   setNumStars(numStars: number) {
     const resultingCount = Math.min(numStars, MAX_STAR_COUNT);
     for (let index = this.starCount; index < resultingCount; index++) {
-      this.spawnStarAt(index, this.travelled - Z_LIMIT * Math.random());
+      this.spawnStarAt(index, this.travelled - Z_LIMIT * this.random());
     }
     if (resultingCount > this.starCount) {
       this.markStarsForUpload(this.starCount, resultingCount - this.starCount);
