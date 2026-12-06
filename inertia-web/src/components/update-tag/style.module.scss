@@ -1,0 +1,75 @@
+$tag-height: 2em;
+$sine-in-out: cubic-bezier(0.37, 0, 0.63, 1);
+
+@property --drift-x {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --drift-y {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+.updateTag {
+  position: absolute;
+  top: calc(-0.75 * $tag-height);
+  right: -3.5em;
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+  background-color: #d9d900;
+  filter: drop-shadow(0px 2px 0px #c2c200)
+    drop-shadow(0px 4px 6px rgba(0, 0, 0, 0.4));
+  padding: 0.5em 1em;
+  text-decoration: none;
+  font-size: 0.75em;
+  font-weight: bold;
+  border: 0;
+  border-radius: 2em;
+  margin: max(4px, 0.25em);
+  height: $tag-height;
+  gap: 0.4em;
+
+  translate: var(--drift-x) var(--drift-y);
+  animation:
+    drift-x 2s $sine-in-out infinite alternate,
+    drift-y 1.35s $sine-in-out infinite alternate;
+}
+
+.star {
+  display: flex;
+  animation: twinkle 2s ease-in-out infinite;
+}
+
+@keyframes drift-x {
+  from {
+    --drift-x: -4px;
+  }
+  to {
+    --drift-x: 4px;
+  }
+}
+
+@keyframes drift-y {
+  from {
+    --drift-y: -2px;
+  }
+  to {
+    --drift-y: 2px;
+  }
+}
+
+@keyframes twinkle {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(0.9);
+    opacity: 0.8;
+  }
+}

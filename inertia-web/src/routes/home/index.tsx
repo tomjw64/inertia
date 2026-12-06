@@ -22,6 +22,7 @@ import {
 } from '../../utils/difficulty';
 import { FullScreen } from '../../components/full-screen';
 import { useRandom } from '../../utils/hooks/use-random';
+import { UpdateTag } from '../../components/update-tag';
 
 const SingleplayerSection = () => {
   return (
@@ -146,6 +147,7 @@ export const Home = () => {
       <FullScreen>
         <FlexCenter expand>
           <ThemedPanel>
+            <UpdateTag>The "Leave My Battery Alone" Update</UpdateTag>
             <FlexCenter column>
               <div className={style.title}>Inertia</div>
               <SingleplayerSection />

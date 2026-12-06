@@ -4,6 +4,7 @@ $themed-padding-width: 0.25em;
 $themed-margin-width: 0.5em;
 
 .wrapper {
+  position: relative;
   margin: $themed-margin-width;
   padding: $themed-padding-width;
   border-radius: 10px;
