@@ -1,12 +1,11 @@
 name: Deploy
-run-name: Deploy ${{ github.event_name == 'push' && 'from deploy/prod.env' || inputs.commit }}
+run-name: Deploy ${{ github.event_name == 'push' && 'from deploy/prod.env' || inputs.commit || 'latest master' }}
 
 on:
   workflow_dispatch:
     inputs:
       commit:
-        description: Full or short SHA of the commit to deploy.
-        required: true
+        description: Full or short SHA of the commit to deploy. Leave blank for the latest master build.
   push:
     branches: [master]
     paths:
@@ -52,8 +51,10 @@ jobs:
         run: |
           if [ "$EVENT" = push ]; then
             sha="$(sed -n 's/^TAG=//p' deploy/prod.env)"
-          else
+          elif [ -n "$INPUT_COMMIT" ]; then
             sha="$INPUT_COMMIT"
+          else
+            sha="$(git rev-parse master)"
           fi
           sha="${sha//[[:space:]]/}"
           [[ "$sha" =~ ^[0-9a-f]{7,40}$ ]] \
