@@ -10,6 +10,7 @@
     "format:check": "prettier --check ."
   },
   "dependencies": {
+    "@material-symbols/svg-400": "^0.50.0",
     "@preact/signals": "^2.11.4",
     "classnames": "^2.5.1",
     "es-toolkit": "^1.53.2",

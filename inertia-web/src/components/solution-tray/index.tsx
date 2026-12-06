@@ -3,19 +3,19 @@ import classnames from 'classnames';
 import { FlexCenter } from '../flex-center';
 import { Tray } from '../tray';
 import style from './style.module.scss';
-import { FlagCircle } from '../svg/flag-circle';
+import FlagCircleIcon from '@material-symbols/svg-400/outlined/flag_circle.svg';
 import { getActorColor } from '../../utils/actor-colors';
-import { ArrowCircleUp } from '../svg/arrow-circle-up';
+import ArrowCircleUpIcon from '@material-symbols/svg-400/outlined/arrow_circle_up.svg';
 import { DIRECTIONS } from '../../utils/direction';
-import { ArrowCircleDown } from '../svg/arrow-circle-down';
-import { ArrowCircleLeft } from '../svg/arrow-circle-left';
-import { ArrowCircleRight } from '../svg/arrow-circle-right';
+import ArrowCircleDownIcon from '@material-symbols/svg-400/outlined/arrow_circle_down.svg';
+import ArrowCircleLeftIcon from '@material-symbols/svg-400/outlined/arrow_circle_left.svg';
+import ArrowCircleRightIcon from '@material-symbols/svg-400/outlined/arrow_circle_right.svg';
 
 const DIRECTION_TO_COMPONENT = {
-  [DIRECTIONS.Up]: <ArrowCircleUp />,
-  [DIRECTIONS.Down]: <ArrowCircleDown />,
-  [DIRECTIONS.Left]: <ArrowCircleLeft />,
-  [DIRECTIONS.Right]: <ArrowCircleRight />,
+  [DIRECTIONS.Up]: <ArrowCircleUpIcon />,
+  [DIRECTIONS.Down]: <ArrowCircleDownIcon />,
+  [DIRECTIONS.Left]: <ArrowCircleLeftIcon />,
+  [DIRECTIONS.Right]: <ArrowCircleRightIcon />,
 };
 
 export const SolutionTray = ({
@@ -41,7 +41,7 @@ export const SolutionTray = ({
               onSelectStep?.(-1);
             }}
           >
-            <FlagCircle />
+            <FlagCircleIcon />
           </div>
           {solution.map((step, idx) => {
             return (

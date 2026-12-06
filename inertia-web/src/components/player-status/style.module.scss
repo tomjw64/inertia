@@ -30,10 +30,15 @@
   margin-left: 1em;
 }
 
-.connectedIcon {
-  fill: green;
+.connectedIcon,
+.disconnectedIcon {
+  font-size: 1.5rem;
 }
 
-.connectedIcon path {
-  fill: green;
+.connectedIcon {
+  color: rgb(0, 127, 0);
+}
+
+.disconnectedIcon {
+  color: rgb(127, 0, 0);
 }

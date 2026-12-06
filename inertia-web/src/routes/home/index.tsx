@@ -1,3 +1,6 @@
+import RefreshIcon from '@material-symbols/svg-400/outlined/refresh.svg';
+import KeyboardArrowDownIcon from '@material-symbols/svg-400/outlined/keyboard_arrow_down.svg';
+import KeyboardArrowUpIcon from '@material-symbols/svg-400/outlined/keyboard_arrow_up.svg';
 import { useState } from 'preact/hooks';
 import style from './style.module.scss';
 import { Starfield } from '../../components/starfield';
@@ -43,9 +46,9 @@ const MultiplayerSection = () => {
     end: 999_999,
   });
 
-  const startOptionsIcon = isStartOptionsExpanded
-    ? '/contract-arrow.svg'
-    : '/expand-arrow.svg';
+  const StartOptionsIcon = isStartOptionsExpanded
+    ? KeyboardArrowUpIcon
+    : KeyboardArrowDownIcon;
 
   return (
     <>
@@ -62,7 +65,7 @@ const MultiplayerSection = () => {
             setIsStartOptionsExpanded(!isStartOptionsExpanded);
           }}
         >
-          <img src={startOptionsIcon} />
+          <StartOptionsIcon className={style.icon} />
         </ThemedButton>
       </ThemedFormLine>
       <FullWidth>
@@ -132,7 +135,7 @@ const SettingsSection = () => {
             }}
           />
           <ThemedButton onClick={generateNewName}>
-            <img src="/refresh.svg" />
+            <RefreshIcon className={style.icon} />
           </ThemedButton>
         </ThemedFormLine>
       </FlexCenter>

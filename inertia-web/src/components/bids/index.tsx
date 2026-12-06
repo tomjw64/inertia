@@ -10,6 +10,10 @@ import { PlayerListItem } from '../player-status';
 import { useState } from 'preact/hooks';
 import { BlockText } from '../block-text';
 import { FullWidth } from '../full-width';
+import CheckBoxIcon from '@material-symbols/svg-400/outlined/check_box.svg';
+import CheckBoxOutlineBlankIcon from '@material-symbols/svg-400/outlined/check_box_outline_blank.svg';
+import CancelIcon from '@material-symbols/svg-400/outlined/cancel.svg';
+import StarsIcon from '@material-symbols/svg-400/outlined/stars.svg';
 
 export const Bids = ({
   players,
@@ -88,9 +92,7 @@ const PlayerItem = ({
       : playerBid.content.value;
   const isBidReady = bidType === 'ProspectiveReady' || bidType === 'NoneReady';
   const isFailed = bidType === 'Failed';
-  const readyBoxImgSrc = isBidReady
-    ? '/check-box-checked.svg'
-    : '/check-box-empty.svg';
+  const ReadyBoxIcon = isBidReady ? CheckBoxIcon : CheckBoxOutlineBlankIcon;
 
   const playerBidClassNames = [style.playerBid];
   if (isFailed) {
@@ -104,13 +106,13 @@ const PlayerItem = ({
       modifier={
         <>
           <RenderWhen when={!solving}>
-            <img src={readyBoxImgSrc} />
+            <ReadyBoxIcon className={style.icon} />
           </RenderWhen>
           <RenderWhen when={isFailed}>
-            <img src="/fail.svg" />
+            <CancelIcon className={style.icon} />
           </RenderWhen>
           <RenderWhen when={isLeader}>
-            <img src="/star.svg" />
+            <StarsIcon className={style.icon} />
           </RenderWhen>
         </>
       }
