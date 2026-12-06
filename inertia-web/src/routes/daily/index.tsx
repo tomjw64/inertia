@@ -1,5 +1,5 @@
-import KeyboardArrowDownIcon from '@material-symbols/svg-400/outlined/keyboard_arrow_down.svg';
-import KeyboardArrowUpIcon from '@material-symbols/svg-400/outlined/keyboard_arrow_up.svg';
+import KeyboardArrowDownIcon from '@material-symbols/svg-600/outlined/keyboard_arrow_down.svg';
+import KeyboardArrowUpIcon from '@material-symbols/svg-600/outlined/keyboard_arrow_up.svg';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { FlexCenter } from '../../components/flex-center';
 import { PlayableBoard } from '../../components/playable-board';

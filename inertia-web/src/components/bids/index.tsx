@@ -10,10 +10,10 @@ import { PlayerListItem } from '../player-status';
 import { useState } from 'preact/hooks';
 import { BlockText } from '../block-text';
 import { FullWidth } from '../full-width';
-import CheckBoxIcon from '@material-symbols/svg-400/outlined/check_box.svg';
-import CheckBoxOutlineBlankIcon from '@material-symbols/svg-400/outlined/check_box_outline_blank.svg';
-import CancelIcon from '@material-symbols/svg-400/outlined/cancel.svg';
-import StarsIcon from '@material-symbols/svg-400/outlined/stars.svg';
+import CheckBoxIcon from '@material-symbols/svg-600/outlined/check_box.svg';
+import CheckBoxOutlineBlankIcon from '@material-symbols/svg-600/outlined/check_box_outline_blank.svg';
+import CancelIcon from '@material-symbols/svg-600/outlined/cancel.svg';
+import StarsIcon from '@material-symbols/svg-600/outlined/stars.svg';
 
 export const Bids = ({
   players,

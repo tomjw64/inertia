@@ -3,13 +3,13 @@ import classnames from 'classnames';
 import { FlexCenter } from '../flex-center';
 import { Tray } from '../tray';
 import style from './style.module.scss';
-import FlagCircleIcon from '@material-symbols/svg-400/outlined/flag_circle.svg';
+import FlagCircleIcon from '@material-symbols/svg-600/outlined/flag_circle.svg';
 import { getActorColor } from '../../utils/actor-colors';
-import ArrowCircleUpIcon from '@material-symbols/svg-400/outlined/arrow_circle_up.svg';
+import ArrowCircleUpIcon from '@material-symbols/svg-600/outlined/arrow_circle_up.svg';
 import { DIRECTIONS } from '../../utils/direction';
-import ArrowCircleDownIcon from '@material-symbols/svg-400/outlined/arrow_circle_down.svg';
-import ArrowCircleLeftIcon from '@material-symbols/svg-400/outlined/arrow_circle_left.svg';
-import ArrowCircleRightIcon from '@material-symbols/svg-400/outlined/arrow_circle_right.svg';
+import ArrowCircleDownIcon from '@material-symbols/svg-600/outlined/arrow_circle_down.svg';
+import ArrowCircleLeftIcon from '@material-symbols/svg-600/outlined/arrow_circle_left.svg';
+import ArrowCircleRightIcon from '@material-symbols/svg-600/outlined/arrow_circle_right.svg';
 
 const DIRECTION_TO_COMPONENT = {
   [DIRECTIONS.Up]: <ArrowCircleUpIcon />,

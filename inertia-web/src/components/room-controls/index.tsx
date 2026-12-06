@@ -2,8 +2,8 @@ import { useRef } from 'preact/hooks';
 import style from './style.module.scss';
 import { usePopup } from '../../utils/popup';
 import { Popup } from '../popup';
-import HomeIcon from '@material-symbols/svg-400/outlined/home.svg';
-import LinkIcon from '@material-symbols/svg-400/outlined/link.svg';
+import HomeIcon from '@material-symbols/svg-600/outlined/home.svg';
+import LinkIcon from '@material-symbols/svg-600/outlined/link.svg';
 
 export const AppControls = () => {
   const sharePopupElement = useRef<HTMLDivElement>(null);

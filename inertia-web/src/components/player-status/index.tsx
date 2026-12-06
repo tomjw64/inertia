@@ -2,8 +2,8 @@ import { PlayerId, PlayerInfo } from 'inertia-core';
 import style from './style.module.scss';
 import { ComponentChild, ComponentChildren } from 'preact';
 import { RenderWhen } from '../utils/RenderWhen';
-import WifiIcon from '@material-symbols/svg-400/outlined/wifi.svg';
-import WifiOffIcon from '@material-symbols/svg-400/outlined/wifi_off.svg';
+import WifiIcon from '@material-symbols/svg-600/outlined/wifi.svg';
+import WifiOffIcon from '@material-symbols/svg-600/outlined/wifi_off.svg';
 
 export const PlayerListItem = ({
   userPlayerId,
