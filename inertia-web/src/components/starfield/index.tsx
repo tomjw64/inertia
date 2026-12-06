@@ -13,7 +13,7 @@ const getElementPixelSize = (element: Element): PixelSize => {
   };
 };
 
-type StarfieldProps = {
+export type StarfieldProps = {
   numStars: number;
   speed: number;
   isPaused?: boolean;

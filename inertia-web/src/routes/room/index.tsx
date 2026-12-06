@@ -12,7 +12,6 @@ import { RoundBidding } from '../../components/round-bidding';
 import { RoundSolving } from '../../components/round-solving';
 import { RoundSummary } from '../../components/round-summary';
 import { ACTOR_FLIP_ANIMATE_DURATION } from '../../components/simple-board';
-import { Starfield } from '../../components/starfield';
 import { parseDifficulty } from '../../utils/difficulty';
 import { defaultPosition } from '../../utils/board';
 import { RoomWebSocket } from '../../utils/room-websocket';
@@ -292,7 +291,6 @@ export const Room = ({ roomId: roomIdString }: { roomId: string }) => {
 
   return (
     <>
-      <Starfield numStars={500} speed={0.5} />
       <AppControls />
       {roundState}
     </>

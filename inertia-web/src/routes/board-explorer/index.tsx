@@ -8,7 +8,6 @@ import { PanelTitle } from '../../components/panel-title';
 import { PlayableBoard } from '../../components/playable-board';
 import { AppControls } from '../../components/room-controls';
 import { ACTOR_FLIP_ANIMATE_DURATION } from '../../components/simple-board';
-import { Starfield } from '../../components/starfield';
 import {
   ThemedButton,
   ThemedFormLine,
@@ -78,12 +77,7 @@ export const BoardExplorer = () => {
   const position = positions[0]?.position;
 
   if (!position) {
-    return (
-      <>
-        <Starfield numStars={500} speed={0.5} />
-        <ErrorPage>Could not parse position from url.</ErrorPage>
-      </>
-    );
+    return <ErrorPage>Could not parse position from url.</ErrorPage>;
   }
 
   return <NonEmptyBoardExplorer initialPosition={position} />;
@@ -149,7 +143,6 @@ const NonEmptyBoardExplorer = ({
 
   return (
     <>
-      <Starfield numStars={500} speed={0.5} />
       <AppControls />
       <FlexCenter wrap>
         <ThemedPanel>

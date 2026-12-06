@@ -1,6 +1,5 @@
 import { useState } from 'preact/hooks';
 import style from './style.module.scss';
-import { Starfield } from '../../components/starfield';
 import { savePlayerName, getPlayerName } from '../../utils/storage';
 import { generatePlayerName } from '../../utils/player-gen';
 import { Divider } from '../../components/divider';
@@ -142,21 +141,18 @@ const SettingsSection = () => {
 
 export const Home = () => {
   return (
-    <>
-      <Starfield numStars={500} speed={0.5} />
-      <FullScreen>
-        <FlexCenter expand>
-          <ThemedPanel>
-            <UpdateTag>The "Leave My Battery Alone" Update</UpdateTag>
-            <FlexCenter column>
-              <div className={style.title}>Inertia</div>
-              <SingleplayerSection />
-              <MultiplayerSection />
-              <SettingsSection />
-            </FlexCenter>
-          </ThemedPanel>
-        </FlexCenter>
-      </FullScreen>
-    </>
+    <FullScreen>
+      <FlexCenter expand>
+        <ThemedPanel>
+          <UpdateTag>The "Leave My Battery Alone" Update</UpdateTag>
+          <FlexCenter column>
+            <div className={style.title}>Inertia</div>
+            <SingleplayerSection />
+            <MultiplayerSection />
+            <SettingsSection />
+          </FlexCenter>
+        </ThemedPanel>
+      </FlexCenter>
+    </FullScreen>
   );
 };

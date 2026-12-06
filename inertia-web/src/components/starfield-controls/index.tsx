@@ -1,35 +1,30 @@
 import { TargetedEvent } from 'preact';
-import { StateSetter } from '../../utils/types';
+import { Signal } from '@preact/signals';
+import { StarfieldProps } from '../starfield';
 import { FlexCenter } from '../flex-center';
 import { ThemedButton } from '../themed-form';
 
 type StarfieldControlsProps = {
-  numStars: number;
-  setNumStars: StateSetter<number>;
-  starSpeed: number;
-  setStarSpeed: StateSetter<number>;
-  isPaused: boolean;
-  setIsPaused: StateSetter<boolean>;
+  settings: Signal<Required<StarfieldProps>>;
 };
 
-export const StarfieldControls = ({
-  numStars,
-  setNumStars,
-  starSpeed,
-  setStarSpeed,
-  isPaused,
-  setIsPaused,
-}: StarfieldControlsProps) => {
+export const StarfieldControls = ({ settings }: StarfieldControlsProps) => {
+  const { numStars, speed: starSpeed, isPaused } = settings.value;
+
+  const updateSettings = (update: Partial<StarfieldProps>) => {
+    settings.value = { ...settings.value, ...update };
+  };
+
   const handleStarSpeedChange = (e: TargetedEvent<HTMLInputElement>) => {
-    setStarSpeed(parseInt(e.currentTarget.value));
+    updateSettings({ speed: parseInt(e.currentTarget.value) });
   };
 
   const handleNumStarsChange = (e: TargetedEvent<HTMLInputElement>) => {
-    setNumStars(parseInt(e.currentTarget.value));
+    updateSettings({ numStars: parseInt(e.currentTarget.value) });
   };
 
   const handlePauseToggle = () => {
-    setIsPaused((wasPaused) => !wasPaused);
+    updateSettings({ isPaused: !isPaused });
   };
 
   return (

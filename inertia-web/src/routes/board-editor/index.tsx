@@ -19,7 +19,6 @@ import {
   SquareMouseEvent,
   SquareRegionType,
 } from '../../components/simple-board';
-import { Starfield } from '../../components/starfield';
 import { ThemedButton, ThemedFormLine } from '../../components/themed-form';
 import { ThemedPanel } from '../../components/themed-panel';
 import { emptyBoard } from '../../utils/board';
@@ -71,12 +70,7 @@ export const BoardEditor = () => {
 
   const position = positions[0]?.position;
   if (!position) {
-    return (
-      <>
-        <Starfield numStars={500} speed={0.5} />
-        <ErrorPage>Could not parse position from url.</ErrorPage>
-      </>
-    );
+    return <ErrorPage>Could not parse position from url.</ErrorPage>;
   }
 
   const openBoardExplorer = () => {
@@ -204,7 +198,6 @@ export const BoardEditor = () => {
 
   return (
     <>
-      <Starfield numStars={500} speed={0.5} />
       <AppControls />
       <FlexCenter wrap>
         <ThemedPanel>
