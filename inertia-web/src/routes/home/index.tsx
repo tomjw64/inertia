@@ -65,7 +65,7 @@ const MultiplayerSection = () => {
             setIsStartOptionsExpanded(!isStartOptionsExpanded);
           }}
         >
-          <StartOptionsIcon className={style.icon} />
+          <StartOptionsIcon />
         </ThemedButton>
       </ThemedFormLine>
       <FullWidth>
@@ -135,7 +135,7 @@ const SettingsSection = () => {
             }}
           />
           <ThemedButton onClick={generateNewName}>
-            <RefreshIcon className={style.icon} />
+            <RefreshIcon />
           </ThemedButton>
         </ThemedFormLine>
       </FlexCenter>

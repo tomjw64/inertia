@@ -197,7 +197,7 @@ export const Daily = () => {
                     onClick={() => setIsLegendExpanded(!isLegendExpanded)}
                   >
                     Legend
-                    <LegendExpandIcon className={style.icon} />
+                    <LegendExpandIcon />
                   </ThemedButton>
                   <Tray inset expanded={isLegendExpanded}>
                     <BlockText>{RED_CIRCLE}: No solution found</BlockText>
