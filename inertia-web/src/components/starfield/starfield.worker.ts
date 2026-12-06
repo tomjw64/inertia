@@ -1,4 +1,5 @@
 import {
+  CircleGeometry,
   Color,
   CylinderGeometry,
   DynamicDrawUsage,
@@ -12,6 +13,7 @@ import {
   Vector3,
   WebGLRenderer,
 } from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { PixelSize, StarfieldMessage } from './starfield-message';
 
 const Z_LIMIT = 1000;
@@ -22,12 +24,12 @@ const BACKGROUND_COLOR = 0x373b55;
 const FOG_DENSITY = 0.0025;
 
 const RADIAL_GEOMETRY_SEGMENTS = 16;
-const STAR_GEOMETRY = new CylinderGeometry(
-  1,
-  1,
-  1,
-  RADIAL_GEOMETRY_SEGMENTS,
-).rotateX(Math.PI / 2);
+const STAR_GEOMETRY = mergeGeometries([
+  new CylinderGeometry(1, 1, 1, RADIAL_GEOMETRY_SEGMENTS, 1, true).rotateX(
+    Math.PI / 2,
+  ),
+  new CircleGeometry(1, RADIAL_GEOMETRY_SEGMENTS).translate(0, 0, 0.5),
+]);
 const MAX_STAR_COUNT = 10_000;
 const REBASE_DISTANCE = 10_000;
 const REFERENCE_FPS = 60;
