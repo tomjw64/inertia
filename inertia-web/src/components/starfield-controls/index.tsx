@@ -1,22 +1,18 @@
 import { TargetedEvent } from 'preact';
-import { Signal } from '@preact/signals';
-import { StarfieldProps } from '../starfield';
+import { StarfieldSettings, useStarfieldSettings } from '../starfield/settings';
 import { FlexCenter } from '../flex-center';
 import { ThemedButton } from '../themed-form';
 
-type StarfieldControlsProps = {
-  settings: Signal<Required<StarfieldProps>>;
-};
-
-export const StarfieldControls = ({ settings }: StarfieldControlsProps) => {
+export const StarfieldControls = () => {
+  const settings = useStarfieldSettings();
   const { numStars, speed: starSpeed, isPaused } = settings.value;
 
-  const updateSettings = (update: Partial<StarfieldProps>) => {
+  const updateSettings = (update: Partial<StarfieldSettings>) => {
     settings.value = { ...settings.value, ...update };
   };
 
   const handleStarSpeedChange = (e: TargetedEvent<HTMLInputElement>) => {
-    updateSettings({ speed: parseInt(e.currentTarget.value) });
+    updateSettings({ speed: parseFloat(e.currentTarget.value) });
   };
 
   const handleNumStarsChange = (e: TargetedEvent<HTMLInputElement>) => {
@@ -36,7 +32,7 @@ export const StarfieldControls = ({ settings }: StarfieldControlsProps) => {
           min="0"
           max="20"
           value={starSpeed}
-          step="1"
+          step="0.1"
           onChange={handleStarSpeedChange}
         />
         <div>[{starSpeed}]</div>
