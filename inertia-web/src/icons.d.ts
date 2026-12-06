@@ -1,5 +1,5 @@
-declare module '@material-symbols/svg-600/*.svg' {
-  import type { FunctionComponent, SVGAttributes } from 'preact';
-  const Icon: FunctionComponent<SVGAttributes<SVGSVGElement>>;
+declare module '@material-symbols/*.svg' {
+  import type { SVGAttributes, VNode } from 'preact';
+  const Icon: (props: Omit<SVGAttributes<SVGSVGElement>, 'children'>) => VNode;
   export default Icon;
 }

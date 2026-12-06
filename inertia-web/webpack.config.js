@@ -31,7 +31,7 @@ module.exports = (env, argv) => ({
       {
         test: /\.svg$/,
         include: /@material-symbols/,
-        use: path.resolve(__dirname, 'svg-icon-loader.js'),
+        use: path.resolve(__dirname, 'svg-icon-loader.mjs'),
       },
     ],
   },
