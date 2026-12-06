@@ -46,3 +46,18 @@ jobs:
           tags: ${{ steps.ecr.outputs.registry }}/${{ matrix.image }}:${{ github.sha }}
           cache-from: type=gha,scope=${{ matrix.image }}
           cache-to: type=gha,mode=max,scope=${{ matrix.image }}
+
+  summarize:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Summarize
+        env:
+          TAG: ${{ github.sha }}
+          DEPLOY_URL: ${{ github.server_url }}/${{ github.repository }}/actions/workflows/deploy.yml
+        run: |
+          {
+            echo "### Pushed images tagged \`$TAG\`"
+            echo "[Run Deploy]($DEPLOY_URL) with this commit to release it."
+          } >> "$GITHUB_STEP_SUMMARY"
