@@ -17,11 +17,7 @@ import {
 } from '../../components/themed-form';
 import { Tray } from '../../components/tray';
 import { FullWidth } from '../../components/full-width';
-import {
-  DIFFICULTIES,
-  DIFFICULTY_OPTIONS,
-  useDifficultyRange,
-} from '../../utils/difficulty';
+import { DIFFICULTY_OPTIONS, useDifficultyRange } from '../../utils/difficulty';
 import { FullScreen } from '../../components/full-screen';
 import { useRandom } from '../../utils/hooks/use-random';
 import { UpdateTag } from '../../components/update-tag';
@@ -38,7 +34,7 @@ const SingleplayerSection = () => {
 const MultiplayerSection = () => {
   const [isStartOptionsExpanded, setIsStartOptionsExpanded] = useState(false);
   const { minDifficulty, setMinDifficulty, maxDifficulty, setMaxDifficulty } =
-    useDifficultyRange(DIFFICULTIES.Easiest, DIFFICULTIES.Hard);
+    useDifficultyRange('Easiest', 'Hard');
   const [joinGameInput, setJoinGameInput] = useState('');
   const { random: randomRoomId, reset: resetRandomRoomId } = useRandom({
     start: 0,
