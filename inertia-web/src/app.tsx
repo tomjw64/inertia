@@ -2,6 +2,10 @@ import { set_panic_hook } from 'inertia-core';
 import { ErrorBoundary, LocationProvider, Route, Router } from 'preact-iso';
 import { FlexCenter } from './components/flex-center';
 import { Starfield } from './components/starfield';
+import {
+  StarfieldSettingsProvider,
+  useStarfieldSettings,
+} from './components/starfield/settings';
 import { ThemedPanel } from './components/themed-panel';
 import { BoardEditor } from './routes/board-editor';
 import { BoardExplorer } from './routes/board-explorer';
@@ -14,31 +18,36 @@ set_panic_hook();
 
 const NotFound = () => {
   return (
-    <>
-      <Starfield numStars={500} speed={0.5} />
-      <div style={{ height: '100vh', width: '100vw' }}>
-        <FlexCenter expand>
-          <ThemedPanel>Nothing here.</ThemedPanel>
-        </FlexCenter>
-      </div>
-    </>
+    <div style={{ height: '100vh', width: '100vw' }}>
+      <FlexCenter expand>
+        <ThemedPanel>Nothing here.</ThemedPanel>
+      </FlexCenter>
+    </div>
   );
+};
+
+const AppStarfield = () => {
+  const settings = useStarfieldSettings();
+  return <Starfield {...settings.value} />;
 };
 
 const App = () => (
   <main style={{ minHeight: '100svh' }}>
     <LocationProvider>
-      <ErrorBoundary>
-        <Router>
-          <Route path="/" component={Home} />
-          <Route path="/room/:roomId" component={Room} />
-          <Route path="/explore" component={BoardExplorer} />
-          <Route path="/edit" component={BoardEditor} />
-          <Route path="/daily" component={Daily} />
-          <Route path="/starfield-sandbox" component={StarfieldSandbox} />
-          <Route default component={NotFound} />
-        </Router>
-      </ErrorBoundary>
+      <StarfieldSettingsProvider>
+        <AppStarfield />
+        <ErrorBoundary>
+          <Router>
+            <Route path="/" component={Home} />
+            <Route path="/room/:roomId" component={Room} />
+            <Route path="/explore" component={BoardExplorer} />
+            <Route path="/edit" component={BoardEditor} />
+            <Route path="/daily" component={Daily} />
+            <Route path="/starfield-sandbox" component={StarfieldSandbox} />
+            <Route default component={NotFound} />
+          </Router>
+        </ErrorBoundary>
+      </StarfieldSettingsProvider>
     </LocationProvider>
   </main>
 );
