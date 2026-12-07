@@ -14,9 +14,7 @@ const createPopup = () => {
     const isCanceled = () => {
       return currentAnimationId !== animationId;
     };
-    if (animation) {
-      animation.cancel();
-    }
+    animation?.cancel();
     element.style.display = 'block';
     animation = animate(
       element,
