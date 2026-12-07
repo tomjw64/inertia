@@ -28,6 +28,11 @@ module.exports = (env, argv) => ({
         test: /\.(sa|sc|c)ss$/i,
         use: ['style-loader', 'css-loader', 'sass-loader'],
       },
+      {
+        test: /\.svg$/,
+        include: /@material-symbols/,
+        use: path.resolve(__dirname, 'svg-icon-loader.mjs'),
+      },
     ],
   },
   resolve: {

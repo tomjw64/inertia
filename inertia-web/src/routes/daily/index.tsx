@@ -1,3 +1,5 @@
+import KeyboardArrowDownIcon from '@material-symbols/svg-600/outlined/keyboard_arrow_down.svg';
+import KeyboardArrowUpIcon from '@material-symbols/svg-600/outlined/keyboard_arrow_up.svg';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { FlexCenter } from '../../components/flex-center';
 import { PlayableBoard } from '../../components/playable-board';
@@ -66,9 +68,9 @@ export const Daily = () => {
   const { timeMillis } = useStopwatch({ paused: isOptimalSolutionFound });
 
   const [isLegendExpanded, setIsLegendExpanded] = useState(false);
-  const legendExpandIcon = isLegendExpanded
-    ? '/contract-arrow.svg'
-    : '/expand-arrow.svg';
+  const LegendExpandIcon = isLegendExpanded
+    ? KeyboardArrowUpIcon
+    : KeyboardArrowDownIcon;
 
   const sharePopupElement = useRef<HTMLDivElement>(null);
   const popup = usePopup();
@@ -193,7 +195,7 @@ export const Daily = () => {
                     onClick={() => setIsLegendExpanded(!isLegendExpanded)}
                   >
                     Legend
-                    <img src={legendExpandIcon} />
+                    <LegendExpandIcon />
                   </ThemedButton>
                   <Tray inset expanded={isLegendExpanded}>
                     <BlockText>{RED_CIRCLE}: No solution found</BlockText>

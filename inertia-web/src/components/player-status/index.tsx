@@ -2,6 +2,8 @@ import { PlayerId, PlayerInfo } from 'inertia-core';
 import style from './style.module.scss';
 import { ComponentChild, ComponentChildren } from 'preact';
 import { RenderWhen } from '../utils/RenderWhen';
+import WifiIcon from '@material-symbols/svg-600/outlined/wifi.svg';
+import WifiOffIcon from '@material-symbols/svg-600/outlined/wifi_off.svg';
 
 export const PlayerListItem = ({
   userPlayerId,
@@ -26,10 +28,10 @@ export const PlayerListItem = ({
       <div className={style.playerNameAndStatus}>
         <div className={style.playerMetaStatus}>
           <RenderWhen when={playerInfo.player_connected}>
-            <img className={style.connectedIcon} src="/connected.svg" />
+            <WifiIcon className={style.connectedIcon} />
           </RenderWhen>
           <RenderWhen when={!playerInfo.player_connected}>
-            <img src="/disconnected.svg" />
+            <WifiOffIcon className={style.disconnectedIcon} />
           </RenderWhen>
         </div>
         <span className={style.playerName}>{playerInfo.player_name}</span>

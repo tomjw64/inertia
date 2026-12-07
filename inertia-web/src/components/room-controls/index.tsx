@@ -2,6 +2,8 @@ import { useRef } from 'preact/hooks';
 import style from './style.module.scss';
 import { usePopup } from '../../utils/popup';
 import { Popup } from '../popup';
+import HomeIcon from '@material-symbols/svg-600/outlined/home.svg';
+import LinkIcon from '@material-symbols/svg-600/outlined/link.svg';
 
 export const AppControls = () => {
   const sharePopupElement = useRef<HTMLDivElement>(null);
@@ -12,7 +14,7 @@ export const AppControls = () => {
       <div className={style.controls}>
         <div className={style.controlGroup}>
           <a href="/">
-            <img className={style.control} src="/home.svg" />
+            <HomeIcon className={style.control} />
           </a>
           <a
             onClick={() => {
@@ -24,7 +26,7 @@ export const AppControls = () => {
                 });
             }}
           >
-            <img className={style.control} src="/link.svg" />
+            <LinkIcon className={style.control} />
             <Popup ref={sharePopupElement}>
               Shareable link copied to clipboard!
             </Popup>
@@ -32,7 +34,7 @@ export const AppControls = () => {
         </div>
         {/* <div className={style.controlGroup}>
           <a>
-            <img className={style.control} src="/settings.svg" />
+            <SettingsIcon className={style.control} />
           </a>
         </div> */}
       </div>
