@@ -1,14 +1,12 @@
 import { ExpandedBitBoard, Square } from 'inertia-core';
-import { zip } from 'es-toolkit';
 
 export const empty = () => {
   return Array(256).fill(false) as ExpandedBitBoard;
 };
 
 export const union = (bitboards: ExpandedBitBoard[]) => {
-  return bitboards.reduce(
-    (acc, bitboard) =>
-      zip(acc, bitboard).map(([a, b]) => a || b) as ExpandedBitBoard,
+  return bitboards.reduce((acc, bitboard) =>
+    acc.map((occupied, square) => occupied || bitboard[square]!),
   );
 };
 
@@ -24,9 +22,6 @@ export const removeSquares = (
   bitboard: ExpandedBitBoard,
   squares: Square[],
 ) => {
-  const clone = [...bitboard];
-  for (const square of squares) {
-    clone[square] = false;
-  }
-  return clone;
+  const removed = new Set(squares);
+  return bitboard.map((occupied, square) => occupied && !removed.has(square));
 };

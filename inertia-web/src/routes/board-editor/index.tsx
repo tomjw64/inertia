@@ -1,4 +1,10 @@
-import { ActorSquares, MetaBoardWrapper, WalledBoard } from 'inertia-core';
+import {
+  ActorSquares,
+  MetaBoardWrapper,
+  WalledBoard,
+  WallGrid,
+  WallGroup,
+} from 'inertia-core';
 import {
   encode_position,
   encode_solution,
@@ -33,24 +39,42 @@ import {
 } from '../../utils/selection';
 
 // TODO: use wasm and reuse logic from walled_board.rs (requires internet)?
+const toggleGridWall = (grid: WallGrid, line: number, index: number) => {
+  const group = grid[line]!;
+  return grid.with(
+    line,
+    group.with(index, !group[index]) as WallGroup,
+  ) as WallGrid;
+};
+
 const toggleWall = (
   walls: WalledBoard,
   row: number,
   column: number,
   region: SquareRegionType,
-) => {
-  if (region === SquareRegionType.CENTER) {
-    return;
-  }
+): WalledBoard => {
   if (region === SquareRegionType.LEFT && column !== 0) {
-    walls.vertical[row]![column - 1] = !walls.vertical[row]![column - 1];
-  } else if (region === SquareRegionType.RIGHT && column !== 15) {
-    walls.vertical[row]![column] = !walls.vertical[row]![column];
-  } else if (region === SquareRegionType.TOP && row !== 0) {
-    walls.horizontal[column]![row - 1] = !walls.horizontal[column]![row - 1];
-  } else if (region === SquareRegionType.BOTTOM && row !== 15) {
-    walls.horizontal[column]![row] = !walls.horizontal[column]![row];
+    return {
+      ...walls,
+      vertical: toggleGridWall(walls.vertical, row, column - 1),
+    };
   }
+  if (region === SquareRegionType.RIGHT && column !== 15) {
+    return { ...walls, vertical: toggleGridWall(walls.vertical, row, column) };
+  }
+  if (region === SquareRegionType.TOP && row !== 0) {
+    return {
+      ...walls,
+      horizontal: toggleGridWall(walls.horizontal, column, row - 1),
+    };
+  }
+  if (region === SquareRegionType.BOTTOM && row !== 15) {
+    return {
+      ...walls,
+      horizontal: toggleGridWall(walls.horizontal, column, row),
+    };
+  }
+  return walls;
 };
 
 export const BoardEditor = () => {
@@ -106,14 +130,17 @@ export const BoardEditor = () => {
       selection === BoardSelection.NONE &&
       region !== SquareRegionType.CENTER
     ) {
-      const currentWalls = structuredClone(position.walled_board);
-      toggleWall(currentWalls, row, column, region);
       setPositions([
         {
           name: '',
           position: {
             ...position,
-            walled_board: currentWalls,
+            walled_board: toggleWall(
+              position.walled_board,
+              row,
+              column,
+              region,
+            ),
           },
         },
       ]);
@@ -141,14 +168,15 @@ export const BoardEditor = () => {
     }
 
     if (isActorSelection(selection)) {
-      const newActorSquares = [...position.actor_squares] as ActorSquares;
-      newActorSquares[selection] = squareIndex;
       setPositions([
         {
           name: '',
           position: {
             ...position,
-            actor_squares: newActorSquares,
+            actor_squares: position.actor_squares.with(
+              selection,
+              squareIndex,
+            ) as ActorSquares,
           },
         },
       ]);
@@ -176,9 +204,7 @@ export const BoardEditor = () => {
       return;
     }
     const { row, column, region } = event;
-    const indicatorWall = emptyBoard();
-    toggleWall(indicatorWall, row, column, region);
-    setMouseOverIndicatorWall(indicatorWall);
+    setMouseOverIndicatorWall(toggleWall(emptyBoard(), row, column, region));
   };
 
   const handleMouseLeaveBoard = () => {
