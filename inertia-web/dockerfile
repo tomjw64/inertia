@@ -1,15 +1,14 @@
 FROM rust:1.99-slim-trixie AS rust-deps-build
-ARG BINARYEN_VERSION=version_130
-ADD https://github.com/WebAssembly/binaryen/releases/download/${BINARYEN_VERSION}/binaryen-${BINARYEN_VERSION}-x86_64-linux.tar.gz /tmp/binaryen.tar.gz
-RUN tar -xzf /tmp/binaryen.tar.gz -C /opt && rm /tmp/binaryen.tar.gz
-ENV PATH="/opt/binaryen-${BINARYEN_VERSION}/bin:${PATH}"
+RUN apt-get update && apt-get install -y --no-install-recommends curl && rm -rf /var/lib/apt/lists/*
 RUN cargo install wasm-pack --locked --version 0.15.1
+COPY inertia-core/script/install-binaryen.sh /build/inertia-core/script/
+RUN /build/inertia-core/script/install-binaryen.sh
 
 COPY inertia-fixtures /build/inertia-fixtures
 COPY inertia-core /build/inertia-core
 WORKDIR /build/inertia-core/
 RUN cargo build --release
-RUN wasm-pack build --release --features web
+RUN script/build-web-types.sh
 
 
 FROM node:26-trixie-slim AS node-common
