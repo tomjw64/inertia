@@ -1,14 +1,12 @@
 FROM rust:1.99-slim-trixie AS rust-deps-build
-RUN apt-get update && apt-get install -y --no-install-recommends curl && rm -rf /var/lib/apt/lists/*
+RUN apt-get update && apt-get install -y --no-install-recommends binaryen && rm -rf /var/lib/apt/lists/*
 RUN cargo install wasm-pack --locked --version 0.15.1
-COPY inertia-core/script/install-binaryen.sh /build/inertia-core/script/
-RUN /build/inertia-core/script/install-binaryen.sh
 
 COPY inertia-fixtures /build/inertia-fixtures
 COPY inertia-core /build/inertia-core
 WORKDIR /build/inertia-core/
 RUN cargo build --release
-RUN script/build-web-types.sh
+RUN wasm-pack build --release --features web
 
 
 FROM node:26-trixie-slim AS node-common
