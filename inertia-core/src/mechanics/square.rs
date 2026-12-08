@@ -9,7 +9,7 @@ use {tsify::Tsify, wasm_bindgen::prelude::wasm_bindgen};
 #[derive(
   Copy, Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize,
 )]
-#[cfg_attr(feature = "web", derive(Tsify), tsify(into_wasm_abi, from_wasm_abi))]
+#[cfg_attr(feature = "web", derive(Tsify))]
 pub struct Square(pub u8);
 
 impl From<u8> for Square {

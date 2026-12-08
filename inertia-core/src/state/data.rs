@@ -13,15 +13,15 @@ use crate::solvers::Solution;
 use {tsify::Tsify, wasm_bindgen::prelude::wasm_bindgen};
 
 #[derive(Serialize, Deserialize, Eq, PartialEq, Hash, Copy, Clone, Debug)]
-#[cfg_attr(feature = "web", derive(Tsify), tsify(into_wasm_abi, from_wasm_abi))]
+#[cfg_attr(feature = "web", derive(Tsify))]
 pub struct PlayerId(pub u32);
 
 #[derive(Serialize, Deserialize, Eq, PartialEq, Hash, Copy, Clone, Debug)]
-#[cfg_attr(feature = "web", derive(Tsify), tsify(into_wasm_abi, from_wasm_abi))]
+#[cfg_attr(feature = "web", derive(Tsify))]
 pub struct RoomId(pub u32);
 
 #[derive(Serialize, Deserialize, Eq, PartialEq, Clone, Debug)]
-#[cfg_attr(feature = "web", derive(Tsify), tsify(into_wasm_abi, from_wasm_abi))]
+#[cfg_attr(feature = "web", derive(Tsify))]
 pub struct PlayerName(pub String);
 
 impl<T> From<T> for PlayerName
@@ -34,11 +34,11 @@ where
 }
 
 #[derive(Serialize, Deserialize, Eq, PartialEq, Copy, Clone, Debug)]
-#[cfg_attr(feature = "web", derive(Tsify), tsify(into_wasm_abi, from_wasm_abi))]
+#[cfg_attr(feature = "web", derive(Tsify))]
 pub struct PlayerReconnectKey(pub u32);
 
 #[derive(Serialize, Deserialize, Eq, PartialEq, Copy, Clone, Debug)]
-#[cfg_attr(feature = "web", derive(Tsify), tsify(into_wasm_abi, from_wasm_abi))]
+#[cfg_attr(feature = "web", derive(Tsify))]
 #[serde(tag = "type", content = "content")]
 pub enum PlayerBid {
   None,
@@ -105,7 +105,7 @@ impl PlayerBid {
 }
 
 #[derive(Serialize, Debug, Clone, PartialEq, Eq)]
-#[cfg_attr(feature = "web", derive(Tsify), tsify(into_wasm_abi))]
+#[cfg_attr(feature = "web", derive(Tsify))]
 pub struct PlayerInfo {
   pub player_id: PlayerId,
   pub player_name: PlayerName,
@@ -118,7 +118,7 @@ pub struct PlayerInfo {
 }
 
 #[derive(Serialize, Debug, Clone, PartialEq, Eq)]
-#[cfg_attr(feature = "web", derive(Tsify), tsify(into_wasm_abi))]
+#[cfg_attr(feature = "web", derive(Tsify))]
 pub struct RoomMeta {
   pub room_id: RoomId,
   pub player_info: HashMap<PlayerId, PlayerInfo>,
@@ -126,7 +126,7 @@ pub struct RoomMeta {
 }
 
 #[derive(Serialize, Debug, Clone, PartialEq, Eq)]
-#[cfg_attr(feature = "web", derive(Tsify), tsify(into_wasm_abi))]
+#[cfg_attr(feature = "web", derive(Tsify))]
 pub struct RoundSummary {
   pub meta: RoomMeta,
   pub last_round_board: Option<Position>,
@@ -136,7 +136,7 @@ pub struct RoundSummary {
 }
 
 #[derive(Serialize, Debug, Clone, PartialEq, Eq)]
-#[cfg_attr(feature = "web", derive(Tsify), tsify(into_wasm_abi))]
+#[cfg_attr(feature = "web", derive(Tsify))]
 pub struct RoundStart {
   pub meta: RoomMeta,
   pub board: Position,
@@ -145,7 +145,7 @@ pub struct RoundStart {
 }
 
 #[derive(Serialize, Debug, Clone, PartialEq, Eq)]
-#[cfg_attr(feature = "web", derive(Tsify), tsify(into_wasm_abi))]
+#[cfg_attr(feature = "web", derive(Tsify))]
 pub struct RoundBidding {
   pub meta: RoomMeta,
   pub board: Position,
@@ -155,7 +155,7 @@ pub struct RoundBidding {
 }
 
 #[derive(Serialize, Debug, Clone, PartialEq, Eq)]
-#[cfg_attr(feature = "web", derive(Tsify), tsify(into_wasm_abi))]
+#[cfg_attr(feature = "web", derive(Tsify))]
 pub struct RoundSolving {
   pub meta: RoomMeta,
   pub board: Position,
@@ -167,7 +167,7 @@ pub struct RoundSolving {
 }
 
 #[derive(Serialize, Deserialize, Default, Debug, Clone, PartialEq, Eq)]
-#[cfg_attr(feature = "web", derive(Tsify), tsify(into_wasm_abi, from_wasm_abi))]
+#[cfg_attr(feature = "web", derive(Tsify))]
 pub struct PlayerBids {
   pub bids: HashMap<PlayerId, PlayerBid>,
   #[serde(skip)]
@@ -273,7 +273,7 @@ impl PlayerBids {
 }
 
 #[derive(Serialize, Display, Debug, Clone, PartialEq, Eq)]
-#[cfg_attr(feature = "web", derive(Tsify), tsify(into_wasm_abi))]
+#[cfg_attr(feature = "web", derive(Tsify))]
 #[serde(tag = "type", content = "content")]
 pub enum RoomState {
   None,

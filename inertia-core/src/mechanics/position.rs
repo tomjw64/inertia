@@ -23,7 +23,7 @@ const COMPRESSED_POSITION_BYTES_FOR_COMPRESSION_TYPE: usize = 1;
 use {tsify::Tsify, wasm_bindgen::prelude::wasm_bindgen};
 
 #[derive(Copy, Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
-#[cfg_attr(feature = "web", derive(Tsify), tsify(into_wasm_abi, from_wasm_abi))]
+#[cfg_attr(feature = "web", derive(Tsify))]
 pub struct Position {
   pub walled_board: WalledBoard,
   pub actor_squares: ActorSquares,
@@ -77,7 +77,7 @@ pub enum PositionCompressionType {
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
-#[cfg_attr(feature = "web", derive(Tsify), tsify(into_wasm_abi, from_wasm_abi))]
+#[cfg_attr(feature = "web", derive(Tsify))]
 pub struct B64EncodedCompressedPosition(pub String);
 
 #[derive(Error, Debug)]
@@ -257,7 +257,7 @@ pub struct SolvedPosition {
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
-#[cfg_attr(feature = "web", derive(Tsify), tsify(into_wasm_abi, from_wasm_abi))]
+#[cfg_attr(feature = "web", derive(Tsify))]
 pub enum CheckSolutionResult {
   NotASolution,
   InferiorSolution,

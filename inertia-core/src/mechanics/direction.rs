@@ -17,7 +17,7 @@ use {tsify::Tsify, wasm_bindgen::prelude::wasm_bindgen};
   IntoPrimitive,
   TryFromPrimitive,
 )]
-#[cfg_attr(feature = "web", derive(Tsify), tsify(into_wasm_abi, from_wasm_abi))]
+#[cfg_attr(feature = "web", derive(Tsify))]
 #[repr(u8)]
 pub enum Direction {
   Up = 0,

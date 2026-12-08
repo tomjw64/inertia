@@ -27,7 +27,7 @@ impl Walls {
 }
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
-#[cfg_attr(feature = "web", derive(Tsify), tsify(into_wasm_abi, from_wasm_abi))]
+#[cfg_attr(feature = "web", derive(Tsify))]
 pub struct WalledBoard {
   pub vertical: WallGrid,   // 16 ROWS of 15
   pub horizontal: WallGrid, // 16 COLUMNS of 15
