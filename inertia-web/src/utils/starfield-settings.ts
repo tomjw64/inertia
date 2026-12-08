@@ -1,3 +1,4 @@
+import { debounce } from 'es-toolkit';
 import * as v from 'valibot';
 
 export const STAR_SPEED_RANGE = { min: 0, max: 20, step: 0.1 };
@@ -51,9 +52,9 @@ const StoredStarfieldSettingsSchema = v.fallback(
 export const loadStarfieldSettings = (): StarfieldSettings =>
   v.parse(StoredStarfieldSettingsSchema, localStorage.getItem(STORAGE_KEY));
 
-export const saveStarfieldSettings = (settings: StarfieldSettings) => {
+export const saveStarfieldSettings = debounce((settings: StarfieldSettings) => {
   localStorage.setItem(
     STORAGE_KEY,
     JSON.stringify({ version: SCHEMA_VERSION, settings }),
   );
-};
+}, 200);

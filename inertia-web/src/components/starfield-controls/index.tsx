@@ -35,7 +35,7 @@ export const StarfieldControls = ({
           type="range"
           {...STAR_SPEED_RANGE}
           value={starSpeed}
-          onChange={handleStarSpeedChange}
+          onInput={handleStarSpeedChange}
         />
         <div>[{starSpeed}]</div>
       </FlexCenter>
@@ -45,7 +45,7 @@ export const StarfieldControls = ({
           type="range"
           {...NUM_STARS_RANGE}
           value={numStars}
-          onChange={handleNumStarsChange}
+          onInput={handleNumStarsChange}
         />
         <div>[{numStars}]</div>
       </FlexCenter>
