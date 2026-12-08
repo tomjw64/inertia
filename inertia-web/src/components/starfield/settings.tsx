@@ -1,6 +1,6 @@
 import { ComponentChildren, createContext } from 'preact';
-import { useContext, useState } from 'preact/hooks';
-import { ReadonlySignal, Signal, signal } from '@preact/signals';
+import { useContext, useMemo } from 'preact/hooks';
+import { ReadonlySignal, signal } from '@preact/signals';
 import {
   StarfieldSettings,
   loadStarfieldSettings,
@@ -15,24 +15,21 @@ type StarfieldSettingsContextValue = {
 const StarfieldSettingsContext =
   createContext<StarfieldSettingsContextValue | null>(null);
 
-const createContextValue = (
-  settings: Signal<StarfieldSettings>,
-): StarfieldSettingsContextValue => ({
-  settings,
-  updateSettings: (update) => {
-    settings.value = { ...settings.value, ...update };
-    saveStarfieldSettings(settings.value);
-  },
-});
-
 export const StarfieldSettingsProvider = ({
   children,
 }: {
   children: ComponentChildren;
 }) => {
-  const [contextValue] = useState(() =>
-    createContextValue(signal(loadStarfieldSettings())),
-  );
+  const contextValue = useMemo((): StarfieldSettingsContextValue => {
+    const settings = signal(loadStarfieldSettings());
+    return {
+      settings,
+      updateSettings: (update) => {
+        settings.value = { ...settings.value, ...update };
+        saveStarfieldSettings(settings.value);
+      },
+    };
+  }, []);
   return (
     <StarfieldSettingsContext.Provider value={contextValue}>
       {children}
