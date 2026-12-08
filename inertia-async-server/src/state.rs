@@ -212,7 +212,8 @@ impl AppState {
         let time_left = countdown_stop - now;
 
         let msg = ToClientMessage::CountdownUpdate(CountdownUpdateMessage {
-          server_time_left_millis: time_left.as_millis(),
+          server_time_left_millis: u64::try_from(time_left.as_millis())
+            .unwrap_or(u64::MAX),
         });
 
         room

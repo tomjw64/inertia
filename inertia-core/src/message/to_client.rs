@@ -16,5 +16,5 @@ pub enum ToClientMessage {
 #[derive(Serialize, Clone, Copy, Debug)]
 #[cfg_attr(feature = "web", derive(Tsify))]
 pub struct CountdownUpdateMessage {
-  pub server_time_left_millis: u128,
+  pub server_time_left_millis: u64,
 }
