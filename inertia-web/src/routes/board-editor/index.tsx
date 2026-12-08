@@ -2,7 +2,6 @@ import {
   ActorSquares,
   MetaBoardWrapper,
   WalledBoard,
-  WallGrid,
   WallGroup,
 } from 'inertia-core';
 import {
@@ -38,46 +37,48 @@ import {
   useClickAwayDeselect,
 } from '../../utils/selection';
 
-// TODO: use wasm and reuse logic from walled_board.rs (requires internet)?
-const toggleGridWall = (grid: WallGrid, line: number, index: number) => {
-  const group = grid[line]!;
-  return grid.with(
-    line,
-    group.with(index, !group[index]) as WallGroup,
-  ) as WallGrid;
+const getWallLocation = (
+  row: number,
+  column: number,
+  region: SquareRegionType,
+) => {
+  switch (region) {
+    case SquareRegionType.LEFT:
+      return { grid: 'vertical', line: row, index: column - 1 } as const;
+    case SquareRegionType.RIGHT:
+      return { grid: 'vertical', line: row, index: column } as const;
+    case SquareRegionType.TOP:
+      return { grid: 'horizontal', line: column, index: row - 1 } as const;
+    case SquareRegionType.BOTTOM:
+      return { grid: 'horizontal', line: column, index: row } as const;
+    case SquareRegionType.CENTER:
+      return undefined;
+  }
 };
 
+// TODO: use wasm and reuse logic from walled_board.rs (requires internet)?
 const toggleWall = (
   walls: WalledBoard,
   row: number,
   column: number,
   region: SquareRegionType,
 ): WalledBoard => {
-  if (region === SquareRegionType.CENTER) {
+  const location = getWallLocation(row, column, region);
+  if (!location) {
     return walls;
   }
-  if (region === SquareRegionType.LEFT && column !== 0) {
-    return {
-      ...walls,
-      vertical: toggleGridWall(walls.vertical, row, column - 1),
-    };
+  const { grid, line, index } = location;
+  const group = walls[grid][line]!;
+  if (index < 0 || index >= group.length) {
+    return walls;
   }
-  if (region === SquareRegionType.RIGHT && column !== 15) {
-    return { ...walls, vertical: toggleGridWall(walls.vertical, row, column) };
-  }
-  if (region === SquareRegionType.TOP && row !== 0) {
-    return {
-      ...walls,
-      horizontal: toggleGridWall(walls.horizontal, column, row - 1),
-    };
-  }
-  if (region === SquareRegionType.BOTTOM && row !== 15) {
-    return {
-      ...walls,
-      horizontal: toggleGridWall(walls.horizontal, column, row),
-    };
-  }
-  return walls;
+  return {
+    ...walls,
+    [grid]: walls[grid].with(
+      line,
+      group.with(index, !group[index]) as WallGroup,
+    ),
+  };
 };
 
 export const BoardEditor = () => {
