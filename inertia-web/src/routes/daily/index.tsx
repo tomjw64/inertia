@@ -168,7 +168,7 @@ export const Daily = () => {
     <>
       <AppControls />
       <RenderWhen when={fetchError}>
-        <ErrorPage>Server error. Try again later.</ErrorPage>;
+        <ErrorPage>Server error. Try again later.</ErrorPage>
       </RenderWhen>
       <RenderWhen when={!fetchError}>
         <FlexCenter wrap>
