@@ -128,7 +128,7 @@ const NonEmptyBoardExplorer = ({
       if (!activeSolution) {
         return [...solutions, { name: 'New solution', solution: [step] }];
       }
-      return solutions.toSpliced(activeSolutionIndex, 1, {
+      return solutions.with(activeSolutionIndex, {
         name: activeSolution.name,
         solution: appliedSolution ? [...appliedSolution, step] : [step],
       });
@@ -158,12 +158,7 @@ const NonEmptyBoardExplorer = ({
                     expanded={activeSolutionIndex === idx}
                     selectedStep={solutionStepIndex}
                     onChangeName={(name) => {
-                      setSolutions(
-                        solutions.toSpliced(idx, 1, {
-                          name,
-                          solution: solution.solution,
-                        }),
-                      );
+                      setSolutions(solutions.with(idx, { ...solution, name }));
                     }}
                     onDelete={() => {
                       const remainingSolutions = solutions.toSpliced(idx, 1);

@@ -1,25 +1,7 @@
 import { randomInt, sample } from 'es-toolkit';
 
-const addCross = (result: string[], namePairing: NamePairing) => {
-  const { names, descriptors } = namePairing;
-  for (const name of names) {
-    for (const descriptor of descriptors) {
-      result.push(descriptor + ' ' + name);
-    }
-  }
-};
-
-const collectNames = (namePairings: NamePairing[]) => {
-  const result: string[] = [];
-  for (const pairing of namePairings) {
-    addCross(result, pairing);
-  }
-  return result;
-};
-
 type NamePairing = { names: string[]; descriptors: string[] };
 const NAME_PAIRINGS: NamePairing[] = [
-  { names: [], descriptors: [] },
   {
     names: ['NOG', 'NAGATA', 'NAUSICAAN'],
     descriptors: ['NICE', 'NEARLY', 'NOBLE', 'NATURALLY'],
@@ -193,7 +175,11 @@ const NAME_PAIRINGS: NamePairing[] = [
   },
 ];
 
-const COLLECTED_NAMES = collectNames(NAME_PAIRINGS);
+const COLLECTED_NAMES = NAME_PAIRINGS.flatMap(({ names, descriptors }) =>
+  names.flatMap((name) =>
+    descriptors.map((descriptor) => `${descriptor} ${name}`),
+  ),
+);
 console.log('Possible names:', COLLECTED_NAMES.length);
 
 export const generatePlayerName = () => {
