@@ -1,41 +1,48 @@
 import { ComponentChildren, createContext } from 'preact';
-import { useContext } from 'preact/hooks';
-import { Signal, useSignal } from '@preact/signals';
+import { useContext, useMemo } from 'preact/hooks';
+import { ReadonlySignal, signal } from '@preact/signals';
+import {
+  StarfieldSettings,
+  loadStarfieldSettings,
+  saveStarfieldSettings,
+} from '../../utils/starfield-settings';
 
-export type StarfieldSettings = {
-  numStars: number;
-  speed: number;
-  isPaused: boolean;
-};
-
-const DEFAULT_STARFIELD_SETTINGS: StarfieldSettings = {
-  numStars: 500,
-  speed: 0.5,
-  isPaused: false,
+type StarfieldSettingsContextValue = {
+  settings: ReadonlySignal<StarfieldSettings>;
+  updateSettings: (update: Partial<StarfieldSettings>) => void;
 };
 
 const StarfieldSettingsContext =
-  createContext<Signal<StarfieldSettings> | null>(null);
+  createContext<StarfieldSettingsContextValue | null>(null);
 
 export const StarfieldSettingsProvider = ({
   children,
 }: {
   children: ComponentChildren;
 }) => {
-  const settings = useSignal(DEFAULT_STARFIELD_SETTINGS);
+  const contextValue = useMemo((): StarfieldSettingsContextValue => {
+    const settings = signal(loadStarfieldSettings());
+    return {
+      settings,
+      updateSettings: (update) => {
+        settings.value = { ...settings.value, ...update };
+        saveStarfieldSettings(settings.value);
+      },
+    };
+  }, []);
   return (
-    <StarfieldSettingsContext.Provider value={settings}>
+    <StarfieldSettingsContext.Provider value={contextValue}>
       {children}
     </StarfieldSettingsContext.Provider>
   );
 };
 
 export const useStarfieldSettings = () => {
-  const settings = useContext(StarfieldSettingsContext);
-  if (!settings) {
+  const contextValue = useContext(StarfieldSettingsContext);
+  if (!contextValue) {
     throw new Error(
       'useStarfieldSettings must be used within StarfieldSettingsProvider',
     );
   }
-  return settings;
+  return contextValue;
 };

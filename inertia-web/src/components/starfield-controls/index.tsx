@@ -1,15 +1,15 @@
 import { TargetedEvent } from 'preact';
-import { StarfieldSettings, useStarfieldSettings } from '../starfield/settings';
+import { useStarfieldSettings } from '../starfield/settings';
 import { FlexCenter } from '../flex-center';
 import { ThemedButton } from '../themed-form';
+import {
+  NUM_STARS_RANGE,
+  STAR_SPEED_RANGE,
+} from '../../utils/starfield-settings';
 
-export const StarfieldControls = () => {
-  const settings = useStarfieldSettings();
+export const StarfieldControls = ({ onBack }: { onBack: () => void }) => {
+  const { settings, updateSettings } = useStarfieldSettings();
   const { numStars, speed: starSpeed, isPaused } = settings.value;
-
-  const updateSettings = (update: Partial<StarfieldSettings>) => {
-    settings.value = { ...settings.value, ...update };
-  };
 
   const handleStarSpeedChange = (e: TargetedEvent<HTMLInputElement>) => {
     updateSettings({ speed: parseFloat(e.currentTarget.value) });
@@ -29,11 +29,9 @@ export const StarfieldControls = () => {
         <label>Star Speed</label>
         <input
           type="range"
-          min="0"
-          max="20"
+          {...STAR_SPEED_RANGE}
           value={starSpeed}
-          step="0.1"
-          onChange={handleStarSpeedChange}
+          onInput={handleStarSpeedChange}
         />
         <div>[{starSpeed}]</div>
       </FlexCenter>
@@ -41,11 +39,9 @@ export const StarfieldControls = () => {
         <label>Number of Stars</label>
         <input
           type="range"
-          min="0"
-          max="10000"
+          {...NUM_STARS_RANGE}
           value={numStars}
-          step="100"
-          onChange={handleNumStarsChange}
+          onInput={handleNumStarsChange}
         />
         <div>[{numStars}]</div>
       </FlexCenter>
@@ -53,6 +49,7 @@ export const StarfieldControls = () => {
         <ThemedButton onClick={handlePauseToggle}>
           {isPaused ? 'Resume' : 'Pause'}
         </ThemedButton>
+        <ThemedButton onClick={onBack}>Back</ThemedButton>
       </FlexCenter>
     </div>
   );

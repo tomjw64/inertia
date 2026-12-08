@@ -11,7 +11,7 @@ import { BoardEditor } from './routes/board-editor';
 import { BoardExplorer } from './routes/board-explorer';
 import { Home } from './routes/home';
 import { Room } from './routes/room';
-import { StarfieldSandbox } from './routes/starfield-sandbox';
+import { StarfieldSettingsPage } from './routes/starfield-settings';
 import { Daily } from './routes/daily';
 
 set_panic_hook();
@@ -27,7 +27,7 @@ const NotFound = () => {
 };
 
 const AppStarfield = () => {
-  const settings = useStarfieldSettings();
+  const { settings } = useStarfieldSettings();
   return <Starfield {...settings.value} />;
 };
 
@@ -43,7 +43,10 @@ const App = () => (
             <Route path="/explore" component={BoardExplorer} />
             <Route path="/edit" component={BoardEditor} />
             <Route path="/daily" component={Daily} />
-            <Route path="/starfield-sandbox" component={StarfieldSandbox} />
+            <Route
+              path="/starfield-settings"
+              component={StarfieldSettingsPage}
+            />
             <Route default component={NotFound} />
           </Router>
         </ErrorBoundary>

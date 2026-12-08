@@ -19,7 +19,8 @@
     "preact": "^11.2.0",
     "preact-iso": "^2.12.2",
     "reconnecting-websocket": "^4.4.0",
-    "three": "^0.176.0"
+    "three": "^0.176.0",
+    "valibot": "^1.6.0"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
