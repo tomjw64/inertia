@@ -53,6 +53,9 @@ const toggleWall = (
   column: number,
   region: SquareRegionType,
 ): WalledBoard => {
+  if (region === SquareRegionType.CENTER) {
+    return walls;
+  }
   if (region === SquareRegionType.LEFT && column !== 0) {
     return {
       ...walls,
