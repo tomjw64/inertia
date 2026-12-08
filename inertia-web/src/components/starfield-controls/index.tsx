@@ -2,6 +2,10 @@ import { ComponentChildren, TargetedEvent } from 'preact';
 import { useStarfieldSettings } from '../starfield/settings';
 import { FlexCenter } from '../flex-center';
 import { ThemedButton } from '../themed-form';
+import {
+  NUM_STARS_RANGE,
+  STAR_SPEED_RANGE,
+} from '../../utils/starfield-settings';
 
 export const StarfieldControls = ({
   actions,
@@ -29,10 +33,8 @@ export const StarfieldControls = ({
         <label>Star Speed</label>
         <input
           type="range"
-          min="0"
-          max="20"
+          {...STAR_SPEED_RANGE}
           value={starSpeed}
-          step="0.1"
           onChange={handleStarSpeedChange}
         />
         <div>[{starSpeed}]</div>
@@ -41,10 +43,8 @@ export const StarfieldControls = ({
         <label>Number of Stars</label>
         <input
           type="range"
-          min="0"
-          max="10000"
+          {...NUM_STARS_RANGE}
           value={numStars}
-          step="100"
           onChange={handleNumStarsChange}
         />
         <div>[{numStars}]</div>
