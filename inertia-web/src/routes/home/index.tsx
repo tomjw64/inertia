@@ -134,6 +134,9 @@ const SettingsSection = () => {
           </ThemedButton>
         </ThemedFormLine>
       </FlexCenter>
+      <ThemedLinkButton href="/starfield-settings">
+        Starfield Settings
+      </ThemedLinkButton>
     </>
   );
 };

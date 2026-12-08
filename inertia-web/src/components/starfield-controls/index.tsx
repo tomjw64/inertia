@@ -1,15 +1,11 @@
 import { TargetedEvent } from 'preact';
-import { StarfieldSettings, useStarfieldSettings } from '../starfield/settings';
+import { useStarfieldSettings } from '../starfield/settings';
 import { FlexCenter } from '../flex-center';
 import { ThemedButton } from '../themed-form';
 
 export const StarfieldControls = () => {
-  const settings = useStarfieldSettings();
+  const { settings, updateSettings } = useStarfieldSettings();
   const { numStars, speed: starSpeed, isPaused } = settings.value;
-
-  const updateSettings = (update: Partial<StarfieldSettings>) => {
-    settings.value = { ...settings.value, ...update };
-  };
 
   const handleStarSpeedChange = (e: TargetedEvent<HTMLInputElement>) => {
     updateSettings({ speed: parseFloat(e.currentTarget.value) });
