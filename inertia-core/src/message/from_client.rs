@@ -11,7 +11,7 @@ use strum::Display;
 use {tsify::Tsify, wasm_bindgen::prelude::wasm_bindgen};
 
 #[derive(Deserialize, Debug, Display)]
-#[cfg_attr(feature = "web", derive(Tsify), tsify(from_wasm_abi))]
+#[cfg_attr(feature = "web", derive(Tsify))]
 #[serde(tag = "type", content = "content")]
 pub enum FromClientMessage {
   ExplicitPing,
@@ -26,25 +26,25 @@ pub enum FromClientMessage {
 }
 
 #[derive(Deserialize, Debug)]
-#[cfg_attr(feature = "web", derive(Tsify), tsify(from_wasm_abi))]
+#[cfg_attr(feature = "web", derive(Tsify))]
 pub struct UpdateSolutionMessage {
   pub solution: Solution,
 }
 
 #[derive(Deserialize, Debug)]
-#[cfg_attr(feature = "web", derive(Tsify), tsify(from_wasm_abi))]
+#[cfg_attr(feature = "web", derive(Tsify))]
 pub struct BidMessage {
   pub bid_value: u32,
 }
 
 #[derive(Deserialize, Debug)]
-#[cfg_attr(feature = "web", derive(Tsify), tsify(from_wasm_abi))]
+#[cfg_attr(feature = "web", derive(Tsify))]
 pub struct RenameMessage {
   pub player_name: PlayerName,
 }
 
 #[derive(Deserialize, Debug)]
-#[cfg_attr(feature = "web", derive(Tsify), tsify(from_wasm_abi))]
+#[cfg_attr(feature = "web", derive(Tsify))]
 pub struct JoinMessage {
   pub player_name: PlayerName,
   pub player_id: PlayerId,

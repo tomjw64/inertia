@@ -12,15 +12,15 @@ const COMPRESSED_SOLUTION_BYTES_FOR_LENGTH: usize = 2;
 use {tsify::Tsify, wasm_bindgen::prelude::wasm_bindgen};
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
-#[cfg_attr(feature = "web", derive(Tsify), tsify(into_wasm_abi, from_wasm_abi))]
+#[cfg_attr(feature = "web", derive(Tsify))]
 pub struct Solution(pub Vec<SolutionStep>);
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
-#[cfg_attr(feature = "web", derive(Tsify), tsify(into_wasm_abi, from_wasm_abi))]
+#[cfg_attr(feature = "web", derive(Tsify))]
 pub struct CompressedSolution(pub Vec<u8>);
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
-#[cfg_attr(feature = "web", derive(Tsify), tsify(into_wasm_abi, from_wasm_abi))]
+#[cfg_attr(feature = "web", derive(Tsify))]
 pub struct B64EncodedCompressedSolution(pub String);
 
 #[derive(Error, Debug)]
@@ -143,7 +143,7 @@ impl From<&CompressedSolution> for B64EncodedCompressedSolution {
 }
 
 #[derive(Copy, Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[cfg_attr(feature = "web", derive(Tsify), tsify(into_wasm_abi, from_wasm_abi))]
+#[cfg_attr(feature = "web", derive(Tsify))]
 pub struct SolutionStep {
   pub actor: u8,
   pub direction: Direction,

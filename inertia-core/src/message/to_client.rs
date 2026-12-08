@@ -5,7 +5,7 @@ use serde::Serialize;
 use {tsify::Tsify, wasm_bindgen::prelude::wasm_bindgen};
 
 #[derive(Serialize, Clone, Debug)]
-#[cfg_attr(feature = "web", derive(Tsify), tsify(into_wasm_abi))]
+#[cfg_attr(feature = "web", derive(Tsify))]
 #[serde(tag = "type", content = "content")]
 pub enum ToClientMessage {
   RoomUpdate(Box<RoomState>),
@@ -14,7 +14,7 @@ pub enum ToClientMessage {
 }
 
 #[derive(Serialize, Clone, Copy, Debug)]
-#[cfg_attr(feature = "web", derive(Tsify), tsify(into_wasm_abi))]
+#[cfg_attr(feature = "web", derive(Tsify))]
 pub struct CountdownUpdateMessage {
   pub server_time_left_millis: u128,
 }
