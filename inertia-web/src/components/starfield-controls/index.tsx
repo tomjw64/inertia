@@ -1,9 +1,13 @@
-import { TargetedEvent } from 'preact';
+import { ComponentChildren, TargetedEvent } from 'preact';
 import { useStarfieldSettings } from '../starfield/settings';
 import { FlexCenter } from '../flex-center';
 import { ThemedButton } from '../themed-form';
 
-export const StarfieldControls = () => {
+export const StarfieldControls = ({
+  actions,
+}: {
+  actions?: ComponentChildren;
+}) => {
   const { settings, updateSettings } = useStarfieldSettings();
   const { numStars, speed: starSpeed, isPaused } = settings.value;
 
@@ -49,6 +53,7 @@ export const StarfieldControls = () => {
         <ThemedButton onClick={handlePauseToggle}>
           {isPaused ? 'Resume' : 'Pause'}
         </ThemedButton>
+        {actions}
       </FlexCenter>
     </div>
   );
