@@ -2,6 +2,7 @@ import {
   ActorSquares,
   MetaBoardWrapper,
   WalledBoard,
+  WallGrid,
   WallGroup,
 } from 'inertia-core';
 import {
@@ -37,23 +38,15 @@ import {
   useClickAwayDeselect,
 } from '../../utils/selection';
 
-const getWallLocation = (
-  row: number,
-  column: number,
-  region: SquareRegionType,
-) => {
-  switch (region) {
-    case SquareRegionType.LEFT:
-      return { grid: 'vertical', line: row, index: column - 1 } as const;
-    case SquareRegionType.RIGHT:
-      return { grid: 'vertical', line: row, index: column } as const;
-    case SquareRegionType.TOP:
-      return { grid: 'horizontal', line: column, index: row - 1 } as const;
-    case SquareRegionType.BOTTOM:
-      return { grid: 'horizontal', line: column, index: row } as const;
-    case SquareRegionType.CENTER:
-      return undefined;
+const toggleGridWall = (grid: WallGrid, line: number, index: number) => {
+  const group = grid[line]!;
+  if (index < 0 || index >= group.length) {
+    return grid;
   }
+  return grid.with(
+    line,
+    group.with(index, !group[index]) as WallGroup,
+  ) as WallGrid;
 };
 
 // TODO: use wasm and reuse logic from walled_board.rs (requires internet)?
@@ -63,22 +56,30 @@ const toggleWall = (
   column: number,
   region: SquareRegionType,
 ): WalledBoard => {
-  const location = getWallLocation(row, column, region);
-  if (!location) {
-    return walls;
+  switch (region) {
+    case SquareRegionType.LEFT:
+      return {
+        ...walls,
+        vertical: toggleGridWall(walls.vertical, row, column - 1),
+      };
+    case SquareRegionType.RIGHT:
+      return {
+        ...walls,
+        vertical: toggleGridWall(walls.vertical, row, column),
+      };
+    case SquareRegionType.TOP:
+      return {
+        ...walls,
+        horizontal: toggleGridWall(walls.horizontal, column, row - 1),
+      };
+    case SquareRegionType.BOTTOM:
+      return {
+        ...walls,
+        horizontal: toggleGridWall(walls.horizontal, column, row),
+      };
+    case SquareRegionType.CENTER:
+      return walls;
   }
-  const { grid, line, index } = location;
-  const group = walls[grid][line]!;
-  if (index < 0 || index >= group.length) {
-    return walls;
-  }
-  return {
-    ...walls,
-    [grid]: walls[grid].with(
-      line,
-      group.with(index, !group[index]) as WallGroup,
-    ),
-  };
 };
 
 export const BoardEditor = () => {
