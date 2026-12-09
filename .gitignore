@@ -1,5 +1,4 @@
 target/
-Cargo.lock
 pkg/
 
 solver-profile/flamegraph.svg

@@ -5,7 +5,7 @@ RUN cargo install wasm-pack --locked --version 0.15.1
 COPY inertia-fixtures /build/inertia-fixtures
 COPY inertia-core /build/inertia-core
 WORKDIR /build/inertia-core/
-RUN cargo build --release
+RUN cargo build --release --locked
 RUN wasm-pack build --release --features web
 
 
