@@ -11,7 +11,7 @@ import {
 
 export const StarfieldControls = ({ onBack }: { onBack: () => void }) => {
   const { settings, updateSettings } = useStarfieldSettings();
-  const { numStars, speed: starSpeed, isPaused } = settings.value;
+  const { numStars, speed: starSpeed, isPaused, isPartyTime } = settings.value;
 
   const handleStarSpeedChange = (e: TargetedEvent<HTMLInputElement>) => {
     updateSettings({ speed: parseFloat(e.currentTarget.value) });
@@ -23,6 +23,10 @@ export const StarfieldControls = ({ onBack }: { onBack: () => void }) => {
 
   const handlePauseToggle = () => {
     updateSettings({ isPaused: !isPaused });
+  };
+
+  const handlePartyTimeToggle = () => {
+    updateSettings({ isPartyTime: !isPartyTime });
   };
 
   const handleReset = () => {
@@ -52,6 +56,9 @@ export const StarfieldControls = ({ onBack }: { onBack: () => void }) => {
       <FlexCenter>
         <ThemedButton onClick={handlePauseToggle}>
           {isPaused ? 'Resume' : 'Pause'}
+        </ThemedButton>
+        <ThemedButton onClick={handlePartyTimeToggle}>
+          {isPartyTime ? 'End Party' : 'Party Time'}
         </ThemedButton>
         <ThemedButton onClick={handleReset}>Reset</ThemedButton>
         <ThemedButton onClick={onBack}>Back</ThemedButton>

@@ -19,6 +19,7 @@ export type ConfigureMessage = {
   numStars: number;
   speed: number;
   isPaused: boolean;
+  isPartyTime: boolean;
 };
 
 export type StarfieldMessage = InitMessage | ResizeMessage | ConfigureMessage;

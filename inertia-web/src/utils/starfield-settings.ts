@@ -8,6 +8,7 @@ export const DEFAULT_STARFIELD_SETTINGS = {
   numStars: 500,
   speed: 0.5,
   isPaused: false,
+  isPartyTime: false,
 };
 
 const StarfieldSettingsSchema = v.object({
@@ -29,6 +30,7 @@ const StarfieldSettingsSchema = v.object({
     DEFAULT_STARFIELD_SETTINGS.speed,
   ),
   isPaused: v.fallback(v.boolean(), DEFAULT_STARFIELD_SETTINGS.isPaused),
+  isPartyTime: v.fallback(v.boolean(), DEFAULT_STARFIELD_SETTINGS.isPartyTime),
 });
 
 export type StarfieldSettings = v.InferOutput<typeof StarfieldSettingsSchema>;

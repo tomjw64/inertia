@@ -17,12 +17,14 @@ type StarfieldProps = {
   numStars: number;
   speed: number;
   isPaused?: boolean;
+  isPartyTime?: boolean;
 };
 
 export const Starfield = ({
   numStars,
   speed,
   isPaused = false,
+  isPartyTime = false,
 }: StarfieldProps) => {
   return (
     <div className={style.background}>
@@ -31,6 +33,7 @@ export const Starfield = ({
           numStars={numStars}
           speed={speed}
           isPaused={isPaused}
+          isPartyTime={isPartyTime}
         />
       </RenderWhen>
     </div>
@@ -41,6 +44,7 @@ export const NonEmptyStarfield = ({
   numStars,
   speed,
   isPaused,
+  isPartyTime,
 }: Required<StarfieldProps>) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const workerRef = useLazyRef(
@@ -85,8 +89,9 @@ export const NonEmptyStarfield = ({
       numStars,
       speed,
       isPaused: isPaused || !isDocumentVisible,
+      isPartyTime,
     });
-  }, [numStars, speed, isPaused, isDocumentVisible, workerRef]);
+  }, [numStars, speed, isPaused, isPartyTime, isDocumentVisible, workerRef]);
 
   return <canvas className={style.canvas} ref={canvasRef} />;
 };
