@@ -9,6 +9,7 @@ import {
   PerspectiveCamera,
   Scene,
   ShaderMaterial,
+  SRGBColorSpace,
   Vector2,
   Vector3,
   WebGLRenderer,
@@ -16,14 +17,23 @@ import {
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { PixelSize, StarfieldMessage } from './starfield-message';
 
-const getSRGBColor = (color: number) => new Color(color).convertLinearToSRGB();
+const getSRGBColor = (color: Color) => color.clone().convertLinearToSRGB();
+
+const scaleLightness = (color: number, amount: number) => {
+  const { h, s, l } = new Color(color).getHSL(
+    { h: 0, s: 0, l: 0 },
+    SRGBColorSpace,
+  );
+  return new Color().setHSL(h, s, l + (1 - l) * amount, SRGBColorSpace);
+};
 
 const Z_LIMIT = 1000;
 const CAMERA_NEAR = 50;
 
 const STAR_COLOR = 0xffffff;
+const PARTY_STAR_LIGHTNESS_SCALE = 0.5;
 const PARTY_STAR_COLORS = [0xff0000, 0x00e600, 0x2828ff, 0xf0f000].map(
-  (color) => getSRGBColor(color),
+  (color) => getSRGBColor(scaleLightness(color, PARTY_STAR_LIGHTNESS_SCALE)),
 );
 const BACKGROUND_COLOR = 0x373b55;
 const FOG_DENSITY = 0.0025;
@@ -152,8 +162,8 @@ class StarfieldAnimation {
       fragmentShader: STAR_FRAGMENT_SHADER,
       uniforms: {
         ...this.uniforms,
-        starColor: { value: getSRGBColor(STAR_COLOR) },
-        fogColor: { value: getSRGBColor(BACKGROUND_COLOR) },
+        starColor: { value: getSRGBColor(new Color(STAR_COLOR)) },
+        fogColor: { value: getSRGBColor(new Color(BACKGROUND_COLOR)) },
         fogDensity: { value: FOG_DENSITY },
       },
     });
