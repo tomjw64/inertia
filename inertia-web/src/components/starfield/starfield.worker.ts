@@ -9,6 +9,7 @@ import {
   PerspectiveCamera,
   Scene,
   ShaderMaterial,
+  SRGBColorSpace,
   Vector2,
   Vector3,
   WebGLRenderer,
@@ -16,10 +17,24 @@ import {
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { PixelSize, StarfieldMessage } from './starfield-message';
 
+const getSRGBColor = (color: Color) => color.clone().convertLinearToSRGB();
+
+const scaleLightness = (color: number, amount: number) => {
+  const { h, s, l } = new Color(color).getHSL(
+    { h: 0, s: 0, l: 0 },
+    SRGBColorSpace,
+  );
+  return new Color().setHSL(h, s, l + (1 - l) * amount, SRGBColorSpace);
+};
+
 const Z_LIMIT = 1000;
 const CAMERA_NEAR = 50;
 
 const STAR_COLOR = 0xffffff;
+const PARTY_STAR_LIGHTNESS_SCALE = 0.5;
+const PARTY_STAR_COLORS = [0xff0000, 0x00e600, 0x2828ff, 0xf0f000].map(
+  (color) => getSRGBColor(scaleLightness(color, PARTY_STAR_LIGHTNESS_SCALE)),
+);
 const BACKGROUND_COLOR = 0x373b55;
 const FOG_DENSITY = 0.0025;
 
@@ -37,15 +52,21 @@ const MS_PER_REFERENCE_FRAME = 1000 / REFERENCE_FPS;
 const MAX_FRAME_ELAPSED_MS = 100;
 
 const STAR_SPAWN_ITEM_SIZE = 3;
+const STAR_PARTY_COLOR_ITEM_SIZE = 3;
 
 const STAR_VERTEX_SHADER = `
 attribute vec3 starSpawn;
+attribute vec3 starPartyColor;
 uniform vec2 starFarHalfExtent;
 uniform float starTravelled;
 uniform float starSpeed;
+uniform vec3 starColor;
+uniform bool isPartyTime;
 varying float viewDepth;
+varying vec3 starFragmentColor;
 
 void main() {
+  starFragmentColor = isPartyTime ? starPartyColor : starColor;
   vec3 starPosition = vec3(
     position.xy + starSpawn.xy * starFarHalfExtent,
     position.z * starSpeed + starTravelled - starSpawn.z - ${Z_LIMIT.toFixed(1)}
@@ -57,18 +78,16 @@ void main() {
 `;
 
 const STAR_FRAGMENT_SHADER = `
-uniform vec3 starColor;
 uniform vec3 fogColor;
 uniform float fogDensity;
 varying float viewDepth;
+varying vec3 starFragmentColor;
 
 void main() {
   float fogFactor = 1.0 - exp(-fogDensity * fogDensity * viewDepth * viewDepth);
-  gl_FragColor = vec4(mix(starColor, fogColor, fogFactor), 1.0);
+  gl_FragColor = vec4(mix(starFragmentColor, fogColor, fogFactor), 1.0);
 }
 `;
-
-const getSRGBColor = (color: number) => new Color(color).convertLinearToSRGB();
 
 const getStarLifetimeDistance = (
   farPlaneFractionX: number,
@@ -89,6 +108,10 @@ class StarfieldAnimation {
     new Float32Array(MAX_STAR_COUNT * STAR_SPAWN_ITEM_SIZE),
     STAR_SPAWN_ITEM_SIZE,
   ).setUsage(DynamicDrawUsage);
+  private starPartyColors = new InstancedBufferAttribute(
+    new Float32Array(MAX_STAR_COUNT * STAR_PARTY_COLOR_ITEM_SIZE),
+    STAR_PARTY_COLOR_ITEM_SIZE,
+  ).setUsage(DynamicDrawUsage);
   private starDeathDistances = new Float64Array(MAX_STAR_COUNT);
   private isPaused = false;
   private frameRequest: number | undefined;
@@ -97,6 +120,7 @@ class StarfieldAnimation {
     starFarHalfExtent: { value: new Vector2() },
     starTravelled: { value: 0 },
     starSpeed: { value: 0 },
+    isPartyTime: { value: false },
   };
 
   private starGeometry: InstancedBufferGeometry;
@@ -127,6 +151,7 @@ class StarfieldAnimation {
     geometry.setIndex(STAR_GEOMETRY.getIndex());
     geometry.setAttribute('position', STAR_GEOMETRY.getAttribute('position'));
     geometry.setAttribute('starSpawn', this.starSpawns);
+    geometry.setAttribute('starPartyColor', this.starPartyColors);
     geometry.instanceCount = 0;
     return geometry;
   }
@@ -137,8 +162,8 @@ class StarfieldAnimation {
       fragmentShader: STAR_FRAGMENT_SHADER,
       uniforms: {
         ...this.uniforms,
-        starColor: { value: getSRGBColor(STAR_COLOR) },
-        fogColor: { value: getSRGBColor(BACKGROUND_COLOR) },
+        starColor: { value: getSRGBColor(new Color(STAR_COLOR)) },
+        fogColor: { value: getSRGBColor(new Color(BACKGROUND_COLOR)) },
         fogDensity: { value: FOG_DENSITY },
       },
     });
@@ -183,6 +208,9 @@ class StarfieldAnimation {
       farPlaneFractionY,
       spawnDistance,
     );
+    const { r, g, b } =
+      PARTY_STAR_COLORS[Math.floor(Math.random() * PARTY_STAR_COLORS.length)]!;
+    this.starPartyColors.setXYZ(index, r, g, b);
     this.starDeathDistances[index] =
       spawnDistance +
       getStarLifetimeDistance(farPlaneFractionX, farPlaneFractionY);
@@ -194,6 +222,11 @@ class StarfieldAnimation {
       count * STAR_SPAWN_ITEM_SIZE,
     );
     this.starSpawns.needsUpdate = true;
+    this.starPartyColors.addUpdateRange(
+      start * STAR_PARTY_COLOR_ITEM_SIZE,
+      count * STAR_PARTY_COLOR_ITEM_SIZE,
+    );
+    this.starPartyColors.needsUpdate = true;
   }
 
   private rebaseDistances() {
@@ -218,6 +251,10 @@ class StarfieldAnimation {
 
   setSpeed(speed: number) {
     this.uniforms.starSpeed.value = speed;
+  }
+
+  setPartyTime(isPartyTime: boolean) {
+    this.uniforms.isPartyTime.value = isPartyTime;
   }
 
   setPaused(isPaused: boolean) {
@@ -291,6 +328,7 @@ const handleMessage = (message: StarfieldMessage) => {
       starfield?.setSpeed(message.speed);
       starfield?.setNumStars(message.numStars);
       starfield?.setPaused(message.isPaused);
+      starfield?.setPartyTime(message.isPartyTime);
       break;
   }
   starfield?.requestFrame();
