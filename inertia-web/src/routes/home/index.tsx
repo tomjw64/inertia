@@ -1,7 +1,9 @@
 import RefreshIcon from '@material-symbols/svg-600/outlined/refresh.svg';
 import KeyboardArrowDownIcon from '@material-symbols/svg-600/outlined/keyboard_arrow_down.svg';
 import KeyboardArrowUpIcon from '@material-symbols/svg-600/outlined/keyboard_arrow_up.svg';
+import { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
+import { Difficulty } from 'inertia-core';
 import style from './style.module.scss';
 import { savePlayerName, getPlayerName } from '../../utils/storage';
 import { generatePlayerName } from '../../utils/player-gen';
@@ -22,49 +24,38 @@ import { FullScreen } from '../../components/full-screen';
 import { useRandom } from '../../utils/hooks/use-random';
 import { UpdateTag } from '../../components/update-tag';
 
-const SingleplayerSection = () => {
-  return (
-    <>
-      <Divider text={'Singleplayer'} />
-      <ThemedLinkButton href="/daily">Daily Puzzle</ThemedLinkButton>
-    </>
-  );
-};
-
-const MultiplayerSection = () => {
-  const [isStartOptionsExpanded, setIsStartOptionsExpanded] = useState(false);
+const DifficultyRangeLinkButton = ({
+  children,
+  getHref,
+  onClick,
+}: {
+  children: ComponentChildren;
+  getHref: (minDifficulty: Difficulty, maxDifficulty: Difficulty) => string;
+  onClick?: () => void;
+}) => {
+  const [isOptionsExpanded, setIsOptionsExpanded] = useState(false);
   const { minDifficulty, setMinDifficulty, maxDifficulty, setMaxDifficulty } =
     useDifficultyRange('Easiest', 'Hard');
-  const [joinGameInput, setJoinGameInput] = useState('');
-  const { random: randomRoomId, reset: resetRandomRoomId } = useRandom({
-    start: 0,
-    end: 999_999,
-  });
 
-  const StartOptionsIcon = isStartOptionsExpanded
+  const OptionsIcon = isOptionsExpanded
     ? KeyboardArrowUpIcon
     : KeyboardArrowDownIcon;
 
   return (
     <>
-      <Divider text={'Multiplayer'} />
       <ThemedFormLine>
         <ThemedLinkButton
-          href={`/room/${randomRoomId}?minDifficulty=${minDifficulty}&maxDifficulty=${maxDifficulty}`}
-          onClick={() => setTimeout(resetRandomRoomId, 0)}
+          href={getHref(minDifficulty, maxDifficulty)}
+          onClick={onClick}
         >
-          Start Game
+          {children}
         </ThemedLinkButton>
-        <ThemedButton
-          onClick={() => {
-            setIsStartOptionsExpanded(!isStartOptionsExpanded);
-          }}
-        >
-          <StartOptionsIcon />
+        <ThemedButton onClick={() => setIsOptionsExpanded(!isOptionsExpanded)}>
+          <OptionsIcon />
         </ThemedButton>
       </ThemedFormLine>
       <FullWidth>
-        <Tray inset expanded={isStartOptionsExpanded}>
+        <Tray inset expanded={isOptionsExpanded}>
           <div className={style.difficultySelection}>
             <FlexCenter expand justify="space-between">
               <span>Min difficulty:</span>
@@ -87,6 +78,50 @@ const MultiplayerSection = () => {
           </div>
         </Tray>
       </FullWidth>
+    </>
+  );
+};
+
+const difficultyRangeParams = (
+  minDifficulty: Difficulty,
+  maxDifficulty: Difficulty,
+) => new URLSearchParams({ minDifficulty, maxDifficulty }).toString();
+
+const SingleplayerSection = () => {
+  return (
+    <>
+      <Divider text={'Singleplayer'} />
+      <ThemedLinkButton href="/daily">Daily Puzzle</ThemedLinkButton>
+      <Divider text={'or'} narrow />
+      <DifficultyRangeLinkButton
+        getHref={(minDifficulty, maxDifficulty) =>
+          `/practice?${difficultyRangeParams(minDifficulty, maxDifficulty)}`
+        }
+      >
+        Practice
+      </DifficultyRangeLinkButton>
+    </>
+  );
+};
+
+const MultiplayerSection = () => {
+  const [joinGameInput, setJoinGameInput] = useState('');
+  const { random: randomRoomId, reset: resetRandomRoomId } = useRandom({
+    start: 0,
+    end: 999_999,
+  });
+
+  return (
+    <>
+      <Divider text={'Multiplayer'} />
+      <DifficultyRangeLinkButton
+        getHref={(minDifficulty, maxDifficulty) =>
+          `/room/${randomRoomId}?${difficultyRangeParams(minDifficulty, maxDifficulty)}`
+        }
+        onClick={() => setTimeout(resetRandomRoomId, 0)}
+      >
+        Start Game
+      </DifficultyRangeLinkButton>
       <Divider text={'or'} narrow />
       <ThemedFormLine>
         <ThemedLinkButton

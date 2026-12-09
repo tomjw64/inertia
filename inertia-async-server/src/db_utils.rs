@@ -29,9 +29,19 @@ pub fn num_db_positions_for_difficulty(difficulty: Difficulty) -> usize {
   }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct PositionDbCoordinates {
-  difficulty: Difficulty,
-  ordinal: usize,
+  pub difficulty: Difficulty,
+  pub ordinal: usize,
+}
+
+impl PositionDbCoordinates {
+  pub fn parse(difficulty: Difficulty, ordinal: usize) -> Option<Self> {
+    (ordinal < num_db_positions_for_difficulty(difficulty)).then_some(Self {
+      difficulty,
+      ordinal,
+    })
+  }
 }
 
 pub fn get_random_db_position_coordinates_in_difficulty_range(
@@ -65,7 +75,7 @@ pub fn get_db_position_coordinates_in_difficulty_range_from_random<T: Rng>(
   max_difficulty: Difficulty,
 ) -> PositionDbCoordinates {
   let difficulty = Difficulty::try_from(
-    rand.gen_range(min_difficulty as u8..max_difficulty as u8),
+    rand.gen_range(min_difficulty as u8..=max_difficulty as u8),
   )
   .expect("guaranteed to be in range");
   let ordinal = rand.gen_range(0..num_db_positions_for_difficulty(difficulty));
