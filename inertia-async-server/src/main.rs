@@ -136,7 +136,7 @@ fn get_daily_db_coordinates() -> PositionDbCoordinates {
   get_reproducible_random_db_position_coordinates_in_difficulty_range(
     seed,
     Difficulty::Easy,
-    Difficulty::Medium,
+    Difficulty::Hard,
   )
 }
 
