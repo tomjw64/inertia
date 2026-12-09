@@ -2,7 +2,9 @@ import { TargetedEvent } from 'preact';
 import { useStarfieldSettings } from '../starfield/settings';
 import { FlexCenter } from '../flex-center';
 import { ThemedButton } from '../themed-form';
+import style from './style.module.scss';
 import {
+  DEFAULT_STARFIELD_SETTINGS,
   NUM_STARS_RANGE,
   STAR_SPEED_RANGE,
 } from '../../utils/starfield-settings';
@@ -23,9 +25,13 @@ export const StarfieldControls = ({ onBack }: { onBack: () => void }) => {
     updateSettings({ isPaused: !isPaused });
   };
 
+  const handleReset = () => {
+    updateSettings(DEFAULT_STARFIELD_SETTINGS);
+  };
+
   return (
     <div>
-      <FlexCenter>
+      <div class={style.sliders}>
         <label>Star Speed</label>
         <input
           type="range"
@@ -33,9 +39,7 @@ export const StarfieldControls = ({ onBack }: { onBack: () => void }) => {
           value={starSpeed}
           onInput={handleStarSpeedChange}
         />
-        <div>[{starSpeed}]</div>
-      </FlexCenter>
-      <FlexCenter>
+        <div class={style.sliderValue}>[{starSpeed.toFixed(1)}]</div>
         <label>Number of Stars</label>
         <input
           type="range"
@@ -43,12 +47,13 @@ export const StarfieldControls = ({ onBack }: { onBack: () => void }) => {
           value={numStars}
           onInput={handleNumStarsChange}
         />
-        <div>[{numStars}]</div>
-      </FlexCenter>
+        <div class={style.sliderValue}>[{numStars}]</div>
+      </div>
       <FlexCenter>
         <ThemedButton onClick={handlePauseToggle}>
           {isPaused ? 'Resume' : 'Pause'}
         </ThemedButton>
+        <ThemedButton onClick={handleReset}>Reset</ThemedButton>
         <ThemedButton onClick={onBack}>Back</ThemedButton>
       </FlexCenter>
     </div>

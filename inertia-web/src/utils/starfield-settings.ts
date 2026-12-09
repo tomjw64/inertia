@@ -4,7 +4,7 @@ import * as v from 'valibot';
 export const STAR_SPEED_RANGE = { min: 0, max: 20, step: 0.1 };
 export const NUM_STARS_RANGE = { min: 0, max: 10_000, step: 100 };
 
-const DEFAULT_STARFIELD_SETTINGS = {
+export const DEFAULT_STARFIELD_SETTINGS = {
   numStars: 500,
   speed: 0.5,
   isPaused: false,
