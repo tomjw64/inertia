@@ -26,7 +26,7 @@ const SingleplayerSection = () => {
   return (
     <>
       <Divider text={'Singleplayer'} />
-      <ThemedLinkButton href="/daily">Daily Puzzle</ThemedLinkButton>
+      <ThemedLinkButton path="/daily">Daily Puzzle</ThemedLinkButton>
     </>
   );
 };
@@ -50,7 +50,8 @@ const MultiplayerSection = () => {
       <Divider text={'Multiplayer'} />
       <ThemedFormLine>
         <ThemedLinkButton
-          href={`/room/${randomRoomId}?minDifficulty=${minDifficulty}&maxDifficulty=${maxDifficulty}`}
+          path={`/room/${randomRoomId}`}
+          search={{ minDifficulty, maxDifficulty }}
           onClick={() => setTimeout(resetRandomRoomId, 0)}
         >
           Start Game
@@ -71,7 +72,7 @@ const MultiplayerSection = () => {
       <Divider text={'or'} narrow />
       <ThemedFormLine>
         <ThemedLinkButton
-          href={`/room/${joinGameInput}`}
+          path={`/room/${joinGameInput}`}
           disabled={!joinGameInput}
         >
           Join Game
@@ -116,7 +117,7 @@ const SettingsSection = () => {
         </ThemedFormLine>
       </FlexCenter>
       <div className={style.starfieldSettings}>
-        <ThemedLinkButton href="/starfield-settings">
+        <ThemedLinkButton path="/starfield-settings">
           Starfield Settings
         </ThemedLinkButton>
       </div>
