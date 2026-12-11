@@ -13,14 +13,14 @@ import {
   ThemedFormLine,
   ThemedInput,
   ThemedLinkButton,
-  ThemedSelect,
 } from '../../components/themed-form';
 import { Tray } from '../../components/tray';
 import { FullWidth } from '../../components/full-width';
-import { DIFFICULTY_OPTIONS, useDifficultyRange } from '../../utils/difficulty';
+import { useDifficultyRange } from '../../utils/difficulty';
 import { FullScreen } from '../../components/full-screen';
 import { useRandom } from '../../utils/hooks/use-random';
 import { UpdateTag } from '../../components/update-tag';
+import { DifficultyRangeSelect } from '../../components/difficulty-select';
 
 const SingleplayerSection = () => {
   return (
@@ -33,8 +33,8 @@ const SingleplayerSection = () => {
 
 const MultiplayerSection = () => {
   const [isStartOptionsExpanded, setIsStartOptionsExpanded] = useState(false);
-  const { minDifficulty, setMinDifficulty, maxDifficulty, setMaxDifficulty } =
-    useDifficultyRange('Easiest', 'Hard');
+  const difficultyRange = useDifficultyRange('Easiest', 'Hard');
+  const { minDifficulty, maxDifficulty } = difficultyRange;
   const [joinGameInput, setJoinGameInput] = useState('');
   const { random: randomRoomId, reset: resetRandomRoomId } = useRandom({
     start: 0,
@@ -65,26 +65,7 @@ const MultiplayerSection = () => {
       </ThemedFormLine>
       <FullWidth>
         <Tray inset expanded={isStartOptionsExpanded}>
-          <div className={style.difficultySelection}>
-            <FlexCenter expand justify="space-between">
-              <span>Min difficulty:</span>
-              <ThemedSelect
-                options={DIFFICULTY_OPTIONS}
-                value={minDifficulty}
-                onChange={setMinDifficulty}
-              />
-            </FlexCenter>
-          </div>
-          <div className={style.difficultySelection}>
-            <FlexCenter expand justify="space-between">
-              <span>Max difficulty:</span>
-              <ThemedSelect
-                options={DIFFICULTY_OPTIONS}
-                value={maxDifficulty}
-                onChange={setMaxDifficulty}
-              />
-            </FlexCenter>
-          </div>
+          <DifficultyRangeSelect {...difficultyRange} />
         </Tray>
       </FullWidth>
       <Divider text={'or'} narrow />

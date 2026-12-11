@@ -1,18 +1,32 @@
 import { useCallback, useState } from 'preact/hooks';
 
-export const useRange = (initialMin: number, initialMax: number) => {
-  const [min, setInnerMin] = useState(initialMin);
-  const [max, setInnerMax] = useState(initialMax);
+type Range<T> = { min: T; max: T };
 
-  const setMin = useCallback((value: number) => {
-    setInnerMin(value);
-    setInnerMax((lastMax) => Math.max(value, lastMax));
-  }, []);
+export const createRangeHook =
+  <T>(getKey: (value: T) => number) =>
+  (initialMin: T, initialMax: T) => {
+    const [range, setRange] = useState<Range<T>>({
+      min: initialMin,
+      max: initialMax,
+    });
 
-  const setMax = useCallback((value: number) => {
-    setInnerMin((lastMin) => Math.min(value, lastMin));
-    setInnerMax(value);
-  }, []);
+    const setMin = useCallback(
+      (min: T) =>
+        setRange(({ max }) => ({
+          min,
+          max: getKey(min) > getKey(max) ? min : max,
+        })),
+      [],
+    );
 
-  return { min, setMin, max, setMax };
-};
+    const setMax = useCallback(
+      (max: T) =>
+        setRange(({ min }) => ({
+          min: getKey(max) < getKey(min) ? max : min,
+          max,
+        })),
+      [],
+    );
+
+    return { min: range.min, setMin, max: range.max, setMax };
+  };
