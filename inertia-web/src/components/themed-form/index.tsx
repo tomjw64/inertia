@@ -14,22 +14,29 @@ export const ThemedFormLine = ({
   return <div className={style.formLine}>{children}</div>;
 };
 
+const toHref = (path: string, search: Record<string, string>) => {
+  const query = new URLSearchParams(search).toString();
+  return query ? `${path}?${query}` : path;
+};
+
 export const ThemedLinkButton = ({
   children,
-  href,
+  path,
+  search = {},
   onClick,
   disabled = false,
 }: {
   children?: ComponentChildren;
   disabled?: boolean;
   onClick?: MouseEventHandler<HTMLAnchorElement>;
-  href?: string;
+  path: string;
+  search?: Record<string, string>;
 }) => {
   if (disabled) {
     return <ThemedButton disabled>{children}</ThemedButton>;
   }
   return (
-    <a className={style.button} onClick={onClick} href={href}>
+    <a className={style.button} onClick={onClick} href={toHref(path, search)}>
       {children}
     </a>
   );

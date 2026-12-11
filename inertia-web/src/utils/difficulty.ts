@@ -1,7 +1,6 @@
 import { Difficulty } from 'inertia-core';
 import { Nullable } from './types';
-import { useRange } from './hooks/use-range';
-import { useCallback } from 'preact/hooks';
+import { createRangeHook } from './hooks/use-range';
 
 export const DIFFICULTIES = [
   'Easiest',
@@ -19,34 +18,23 @@ export const DIFFICULTY_OPTIONS = DIFFICULTIES.map((difficulty) => ({
   value: difficulty,
 }));
 
+const useOrderedDifficultyRange = createRangeHook((difficulty: Difficulty) =>
+  DIFFICULTIES.indexOf(difficulty),
+);
+
 export const useDifficultyRange = (
   initialMin: Difficulty,
   initialMax: Difficulty,
 ) => {
-  const {
-    min: minValue,
-    setMin: setMinValue,
-    max: maxValue,
-    setMax: setMaxValue,
-  } = useRange(
-    DIFFICULTIES.indexOf(initialMin),
-    DIFFICULTIES.indexOf(initialMax),
-  );
-
-  const setMinDifficulty = useCallback(
-    (value: Difficulty) => setMinValue(DIFFICULTIES.indexOf(value)),
-    [setMinValue],
-  );
-
-  const setMaxDifficulty = useCallback(
-    (value: Difficulty) => setMaxValue(DIFFICULTIES.indexOf(value)),
-    [setMaxValue],
+  const { min, setMin, max, setMax } = useOrderedDifficultyRange(
+    initialMin,
+    initialMax,
   );
 
   return {
-    minDifficulty: DIFFICULTIES[minValue]!,
-    setMinDifficulty,
-    maxDifficulty: DIFFICULTIES[maxValue]!,
-    setMaxDifficulty,
+    minDifficulty: min,
+    setMinDifficulty: setMin,
+    maxDifficulty: max,
+    setMaxDifficulty: setMax,
   };
 };

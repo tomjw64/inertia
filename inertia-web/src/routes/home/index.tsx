@@ -3,7 +3,6 @@ import KeyboardArrowDownIcon from '@material-symbols/svg-600/outlined/keyboard_a
 import KeyboardArrowUpIcon from '@material-symbols/svg-600/outlined/keyboard_arrow_up.svg';
 import { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
-import { Difficulty } from 'inertia-core';
 import style from './style.module.scss';
 import { savePlayerName, getPlayerName } from '../../utils/storage';
 import { generatePlayerName } from '../../utils/player-gen';
@@ -15,27 +14,27 @@ import {
   ThemedFormLine,
   ThemedInput,
   ThemedLinkButton,
-  ThemedSelect,
 } from '../../components/themed-form';
 import { Tray } from '../../components/tray';
 import { FullWidth } from '../../components/full-width';
-import { DIFFICULTY_OPTIONS, useDifficultyRange } from '../../utils/difficulty';
+import { useDifficultyRange } from '../../utils/difficulty';
 import { FullScreen } from '../../components/full-screen';
 import { useRandom } from '../../utils/hooks/use-random';
 import { UpdateTag } from '../../components/update-tag';
+import { DifficultyRangeSelect } from '../../components/difficulty-select';
 
 const DifficultyRangeLinkButton = ({
   children,
-  getHref,
+  path,
   onClick,
 }: {
   children: ComponentChildren;
-  getHref: (minDifficulty: Difficulty, maxDifficulty: Difficulty) => string;
+  path: string;
   onClick?: () => void;
 }) => {
   const [isOptionsExpanded, setIsOptionsExpanded] = useState(false);
-  const { minDifficulty, setMinDifficulty, maxDifficulty, setMaxDifficulty } =
-    useDifficultyRange('Easiest', 'Hard');
+  const difficultyRange = useDifficultyRange('Easiest', 'Hard');
+  const { minDifficulty, maxDifficulty } = difficultyRange;
 
   const OptionsIcon = isOptionsExpanded
     ? KeyboardArrowUpIcon
@@ -45,7 +44,8 @@ const DifficultyRangeLinkButton = ({
     <>
       <ThemedFormLine>
         <ThemedLinkButton
-          href={getHref(minDifficulty, maxDifficulty)}
+          path={path}
+          search={{ minDifficulty, maxDifficulty }}
           onClick={onClick}
         >
           {children}
@@ -56,48 +56,20 @@ const DifficultyRangeLinkButton = ({
       </ThemedFormLine>
       <FullWidth>
         <Tray inset expanded={isOptionsExpanded}>
-          <div className={style.difficultySelection}>
-            <FlexCenter expand justify="space-between">
-              <span>Min difficulty:</span>
-              <ThemedSelect
-                options={DIFFICULTY_OPTIONS}
-                value={minDifficulty}
-                onChange={setMinDifficulty}
-              />
-            </FlexCenter>
-          </div>
-          <div className={style.difficultySelection}>
-            <FlexCenter expand justify="space-between">
-              <span>Max difficulty:</span>
-              <ThemedSelect
-                options={DIFFICULTY_OPTIONS}
-                value={maxDifficulty}
-                onChange={setMaxDifficulty}
-              />
-            </FlexCenter>
-          </div>
+          <DifficultyRangeSelect {...difficultyRange} />
         </Tray>
       </FullWidth>
     </>
   );
 };
 
-const difficultyRangeParams = (
-  minDifficulty: Difficulty,
-  maxDifficulty: Difficulty,
-) => new URLSearchParams({ minDifficulty, maxDifficulty }).toString();
-
 const SingleplayerSection = () => {
   return (
     <>
       <Divider text={'Singleplayer'} />
-      <ThemedLinkButton href="/daily">Daily Puzzle</ThemedLinkButton>
+      <ThemedLinkButton path="/daily">Daily Puzzle</ThemedLinkButton>
       <Divider text={'or'} narrow />
-      <DifficultyRangeLinkButton
-        getHref={(minDifficulty, maxDifficulty) =>
-          `/practice?${difficultyRangeParams(minDifficulty, maxDifficulty)}`
-        }
-      >
+      <DifficultyRangeLinkButton path="/practice">
         Practice
       </DifficultyRangeLinkButton>
     </>
@@ -115,9 +87,7 @@ const MultiplayerSection = () => {
     <>
       <Divider text={'Multiplayer'} />
       <DifficultyRangeLinkButton
-        getHref={(minDifficulty, maxDifficulty) =>
-          `/room/${randomRoomId}?${difficultyRangeParams(minDifficulty, maxDifficulty)}`
-        }
+        path={`/room/${randomRoomId}`}
         onClick={() => setTimeout(resetRandomRoomId, 0)}
       >
         Start Game
@@ -125,7 +95,7 @@ const MultiplayerSection = () => {
       <Divider text={'or'} narrow />
       <ThemedFormLine>
         <ThemedLinkButton
-          href={`/room/${joinGameInput}`}
+          path={`/room/${joinGameInput}`}
           disabled={!joinGameInput}
         >
           Join Game
@@ -170,7 +140,7 @@ const SettingsSection = () => {
         </ThemedFormLine>
       </FlexCenter>
       <div className={style.starfieldSettings}>
-        <ThemedLinkButton href="/starfield-settings">
+        <ThemedLinkButton path="/starfield-settings">
           Starfield Settings
         </ThemedLinkButton>
       </div>
