@@ -47,6 +47,31 @@ impl Difficulty {
   }
 }
 
+#[derive(Debug, PartialEq, Eq, Copy, Clone)]
+pub struct DifficultyRange {
+  min: Difficulty,
+  max: Difficulty,
+}
+
+impl DifficultyRange {
+  pub fn new(min: Option<Difficulty>, max: Option<Difficulty>) -> Self {
+    let min_or_default = min.unwrap_or(Difficulty::Easiest);
+    let max_or_default = max.unwrap_or(Difficulty::Hard.max(min_or_default));
+    Self {
+      min: min_or_default.min(max_or_default),
+      max: min_or_default.max(max_or_default),
+    }
+  }
+
+  pub fn min(&self) -> Difficulty {
+    self.min
+  }
+
+  pub fn max(&self) -> Difficulty {
+    self.max
+  }
+}
+
 impl Distribution<Difficulty> for Standard {
   fn sample<R: Rng + ?Sized>(&self, rng: &mut R) -> Difficulty {
     Difficulty::try_from(rng.gen_range(0..=4))
@@ -80,4 +105,35 @@ pub fn get_solution_internal_difficulty(solution: &Solution) -> usize {
     _ => 11,
   };
   result
+}
+
+#[cfg(test)]
+mod tests {
+  use super::*;
+  use Difficulty::*;
+  use pretty_assertions::assert_eq;
+
+  #[test]
+  fn test_difficulty_range_new() {
+    let cases = [
+      (None, None),
+      (Some(Easy), Some(Hardest)),
+      (Some(Hard), Some(Easy)),
+      (Some(Hardest), None),
+      (None, Some(Easy)),
+    ];
+    let ranges = cases
+      .map(|(min, max)| DifficultyRange::new(min, max))
+      .map(|range| (range.min(), range.max()));
+    assert_eq!(
+      ranges,
+      [
+        (Easiest, Hard),
+        (Easy, Hardest),
+        (Easy, Hard),
+        (Hardest, Hardest),
+        (Easiest, Easy),
+      ]
+    );
+  }
 }

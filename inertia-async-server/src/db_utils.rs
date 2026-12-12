@@ -5,6 +5,7 @@ use inertia_core::mechanics::PositionConvertError;
 use inertia_core::mechanics::SolvedPosition;
 use inertia_core::solvers::CompressedSolution;
 use inertia_core::solvers::Difficulty;
+use inertia_core::solvers::DifficultyRange;
 use inertia_core::solvers::Solution;
 use inertia_core::solvers::SolutionConvertError;
 use rand::Rng;
@@ -35,37 +36,32 @@ pub struct PositionDbCoordinates {
 }
 
 pub fn get_random_db_position_coordinates_in_difficulty_range(
-  min_difficulty: Difficulty,
-  max_difficulty: Difficulty,
+  difficulty_range: DifficultyRange,
 ) -> PositionDbCoordinates {
   let rand = rand::thread_rng();
   get_db_position_coordinates_in_difficulty_range_from_random(
     rand,
-    min_difficulty,
-    max_difficulty,
+    difficulty_range,
   )
 }
 
 pub fn get_reproducible_random_db_position_coordinates_in_difficulty_range(
   seed: u64,
-  min_difficulty: Difficulty,
-  max_difficulty: Difficulty,
+  difficulty_range: DifficultyRange,
 ) -> PositionDbCoordinates {
   let rand = StdRng::seed_from_u64(seed as u64);
   get_db_position_coordinates_in_difficulty_range_from_random(
     rand,
-    min_difficulty,
-    max_difficulty,
+    difficulty_range,
   )
 }
 
 pub fn get_db_position_coordinates_in_difficulty_range_from_random<T: Rng>(
   mut rand: T,
-  min_difficulty: Difficulty,
-  max_difficulty: Difficulty,
+  difficulty_range: DifficultyRange,
 ) -> PositionDbCoordinates {
   let difficulty = Difficulty::try_from(
-    rand.gen_range(min_difficulty as u8..=max_difficulty as u8),
+    rand.gen_range(difficulty_range.min() as u8..=difficulty_range.max() as u8),
   )
   .expect("guaranteed to be in range");
   let ordinal = rand.gen_range(0..num_db_positions_for_difficulty(difficulty));

@@ -36,6 +36,7 @@ use inertia_core::message::ToClientMessage;
 use inertia_core::solvers::B64EncodedCompressedSolution;
 use inertia_core::solvers::CompressedSolution;
 use inertia_core::solvers::Difficulty;
+use inertia_core::solvers::DifficultyRange;
 use inertia_core::solvers::Solution;
 use inertia_core::state::event::apply_event::RoomEvent;
 use inertia_core::state::event::disconnect::Disconnect;
@@ -130,8 +131,7 @@ async fn get_daily_solved_position(
     db_pool,
     get_reproducible_random_db_position_coordinates_in_difficulty_range(
       seed,
-      Difficulty::Easy,
-      Difficulty::Hard,
+      DifficultyRange::new(Some(Difficulty::Easy), Some(Difficulty::Hard)),
     ),
   )
   .await

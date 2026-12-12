@@ -7,7 +7,7 @@ use futures::stream::SplitStream;
 use inertia_core::message::FromClientMessage;
 use inertia_core::message::JoinMessage;
 use inertia_core::message::ToClientMessage;
-use inertia_core::solvers::Difficulty;
+use inertia_core::solvers::DifficultyRange;
 use inertia_core::state::data::PlayerId;
 use inertia_core::state::data::PlayerName;
 use inertia_core::state::data::RoomId;
@@ -95,8 +95,7 @@ pub async fn join(
         room_id,
         DifficultyDbBoardGenerator::new(
           state.db_pool.clone(),
-          min_difficulty.unwrap_or(Difficulty::Easiest),
-          max_difficulty.unwrap_or(Difficulty::Hard),
+          DifficultyRange::new(min_difficulty, max_difficulty),
         ),
       )
       .await;
