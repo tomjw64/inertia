@@ -3,4 +3,8 @@
   background-color: #cccccc;
   border-radius: 0.5em;
   box-shadow: inset 0px 2px 0px #aaaaaa;
+
+  &.compact {
+    padding: 0.2em 0.5em;
+  }
 }
