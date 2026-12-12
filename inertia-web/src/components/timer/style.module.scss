@@ -1,6 +1,6 @@
 @use '../../styles/common.scss';
 
-$two-digit-minutes-time-width: 8ch;
+$timer-width: 8ch;
 
 .content {
   margin: 0.25em;
@@ -23,7 +23,7 @@ $two-digit-minutes-time-width: 8ch;
   }
 
   span {
-    min-width: $two-digit-minutes-time-width;
+    min-width: $timer-width;
     text-align: center;
   }
 
