@@ -1,5 +1,7 @@
 @use '../../styles/common.scss';
 
+$two-digit-minutes-time-width: 8ch;
+
 .content {
   margin: 0.25em;
   padding: 0 0.25em;
@@ -18,6 +20,11 @@
   }
   @media (min-width: 1000px) and (min-height: 1000px) {
     font-size: 40px;
+  }
+
+  span {
+    min-width: $two-digit-minutes-time-width;
+    text-align: center;
   }
 
   &:not(.paused) {
