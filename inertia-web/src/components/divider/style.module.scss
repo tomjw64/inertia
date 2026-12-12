@@ -1,5 +1,8 @@
 @use '../../styles/common.scss';
 
+$line-color: rgba(0, 0, 0, 0.15);
+$line-thickness: 2px;
+
 .divider {
   width: 100%;
   display: flex;
@@ -14,8 +17,15 @@
   &.withText::after {
     flex: 1;
     content: '';
-    height: 2px;
-    background-color: #bbb;
+    height: $line-thickness;
+    background-color: $line-color;
     margin: 0.75em 0.75em;
   }
+}
+
+.vertical {
+  align-self: stretch;
+  width: $line-thickness;
+  margin: 0.2em 0.3em;
+  background-color: $line-color;
 }
