@@ -1,7 +1,8 @@
 import { Solution } from 'inertia-core';
 import classnames from 'classnames';
 import { FlexCenter } from '../flex-center';
-import { Tray } from '../tray';
+import { Expandable } from '../expandable';
+import { Inset } from '../inset';
 import style from './style.module.scss';
 import FlagCircleIcon from '@material-symbols/svg-600/outlined/flag_circle.svg';
 import { getActorColor } from '../../utils/actor-colors';
@@ -31,40 +32,42 @@ export const SolutionTray = ({
 }) => {
   return (
     <div className={style.solutionTrayContainer}>
-      <Tray inset expanded={expanded} transformOrigin="top left">
-        <FlexCenter wrap justify="start">
-          <div
-            className={classnames(style.stepIcon, style.neutral, {
-              [style.selected]: selectedStep === -1,
+      <Expandable expanded={expanded} transformOrigin="top left">
+        <Inset>
+          <FlexCenter wrap justify="start">
+            <div
+              className={classnames(style.stepIcon, style.neutral, {
+                [style.selected]: selectedStep === -1,
+              })}
+              onClick={() => {
+                onSelectStep?.(-1);
+              }}
+            >
+              <FlagCircleIcon />
+            </div>
+            {solution.map((step, idx) => {
+              return (
+                <div
+                  className={classnames(
+                    style.stepIcon,
+                    style[getActorColor(step.actor)],
+                    {
+                      [style.selected]: selectedStep === idx,
+                      [style.selectable]: !!onSelectStep,
+                    },
+                  )}
+                  key={idx}
+                  onClick={() => {
+                    onSelectStep?.(idx);
+                  }}
+                >
+                  {DIRECTION_TO_COMPONENT[step.direction]}
+                </div>
+              );
             })}
-            onClick={() => {
-              onSelectStep?.(-1);
-            }}
-          >
-            <FlagCircleIcon />
-          </div>
-          {solution.map((step, idx) => {
-            return (
-              <div
-                className={classnames(
-                  style.stepIcon,
-                  style[getActorColor(step.actor)],
-                  {
-                    [style.selected]: selectedStep === idx,
-                    [style.selectable]: !!onSelectStep,
-                  },
-                )}
-                key={idx}
-                onClick={() => {
-                  onSelectStep?.(idx);
-                }}
-              >
-                {DIRECTION_TO_COMPONENT[step.direction]}
-              </div>
-            );
-          })}
-        </FlexCenter>
-      </Tray>
+          </FlexCenter>
+        </Inset>
+      </Expandable>
     </div>
   );
 };
