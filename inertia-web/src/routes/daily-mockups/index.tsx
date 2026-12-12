@@ -77,6 +77,15 @@ const STATES: Record<string, MockState> = {
       `${GREEN} ${mmssccFormat(124870)}`,
     ],
   },
+  long: {
+    time: 754560,
+    paused: false,
+    moves: 3,
+    best: 18,
+    level: 1,
+    attempts: 3,
+    shareLines: [],
+  },
   ace: {
     time: 48120,
     paused: true,

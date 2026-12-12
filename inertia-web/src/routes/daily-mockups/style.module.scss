@@ -184,9 +184,19 @@
   background: common.$board-border-color;
 }
 
+.timerPlain {
+  padding: 0 0.35em;
+}
+
+.timerPlain span {
+  display: inline-block;
+  min-width: 8ch;
+  text-align: center;
+}
+
 .timerPlain > :last-child {
   margin: 0;
-  padding: 0;
+  padding: 0.1em 0;
   border: none;
   background: none;
   line-height: 1.1;
