@@ -29,7 +29,7 @@ import { useStopwatch } from '../../utils/hooks/use-stopwatch';
 import style from './style.module.scss';
 import { SolutionTray } from '../../components/solution-tray';
 import { FullWidth } from '../../components/full-width';
-import { DailyStats } from '../../components/daily-stats';
+import { SolveStats } from '../../components/solve-stats';
 import { minBy } from 'es-toolkit';
 import { usePopup } from '../../utils/popup';
 import { Popup } from '../../components/popup';
@@ -187,7 +187,7 @@ export const Daily = () => {
             <FlexCenter column>
               <PanelTitle>Daily Puzzle - {date} </PanelTitle>
               <Divider />
-              <DailyStats
+              <SolveStats
                 time={timeMillis}
                 paused={isOptimalSolutionFound}
                 moves={solution.length}

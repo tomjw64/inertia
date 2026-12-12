@@ -21,7 +21,7 @@ const Stat = ({
   </div>
 );
 
-export const DailyStats = ({
+export const SolveStats = ({
   time,
   paused,
   moves,
