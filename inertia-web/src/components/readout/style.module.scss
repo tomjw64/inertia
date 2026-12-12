@@ -1,0 +1,8 @@
+@use '../../styles/common.scss';
+
+.readout {
+  margin: 0.5em;
+  padding: 0 0.5em;
+  border: 1px solid common.$board-border-color;
+  background: white;
+}

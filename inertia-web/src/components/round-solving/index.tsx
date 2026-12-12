@@ -16,6 +16,7 @@ import { useEffect, useRef } from 'preact/hooks';
 import { BlockText } from '../block-text';
 import { PlayableBoard } from '../playable-board';
 import { Timer } from '../timer';
+import { Readout } from '../readout';
 import { useCountdown } from '../../utils/hooks/use-countdown';
 
 export const RoundSolving = ({
@@ -68,7 +69,9 @@ export const RoundSolving = ({
             <PanelTitle>Round {state.meta.round_number}</PanelTitle>
             <Divider />
             <div>{solver.player_name} solving...</div>
-            <Timer time={timeLeftMillis} />
+            <Readout>
+              <Timer time={timeLeftMillis} />
+            </Readout>
           </FlexCenter>
 
           <FlexCenter column>
