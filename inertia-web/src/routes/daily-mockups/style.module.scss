@@ -1,0 +1,107 @@
+@use '../../styles/common.scss';
+
+.statsRow {
+  display: flex;
+  align-items: stretch;
+  gap: 0.5em;
+}
+
+.stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  min-width: 3.5em;
+
+  > :last-child {
+    flex: 1;
+    display: flex;
+    align-items: center;
+  }
+}
+
+.statLabel {
+  font-size: 0.7em;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: common.$muted-color;
+}
+
+.statValue {
+  font-family: 'Chivo Mono';
+  font-size: 1.4em;
+}
+
+.timerCell {
+  :global(*) {
+    margin: 0;
+  }
+}
+
+.status {
+  font-size: 0.7em;
+  padding: 0 0.4em;
+  border-radius: 0.5em;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  min-width: 5.5em;
+  text-align: center;
+
+  &.unsolved {
+    background: #bbb;
+    color: #555;
+  }
+  &.solved {
+    background: rgb(240, 220, 0);
+  }
+  &.optimal {
+    background: rgb(0, 200, 0);
+    color: white;
+  }
+}
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 200;
+}
+
+.shareLine {
+  font-family: 'Chivo Mono';
+  margin: 0.2em 0;
+}
+
+.legend {
+  font-size: 0.85em;
+  color: #444;
+}
+
+.splitColumn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.mockLabel {
+  position: fixed;
+  bottom: 4px;
+  right: 6px;
+  color: white;
+  font-family: monospace;
+  opacity: 0.7;
+  z-index: 300;
+}
+
+.landscapeSide {
+  height: 100svmin;
+  box-sizing: border-box;
+  padding: 3svmin 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+}

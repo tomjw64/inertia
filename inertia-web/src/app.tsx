@@ -13,6 +13,7 @@ import { Home } from './routes/home';
 import { Room } from './routes/room';
 import { StarfieldSettingsPage } from './routes/starfield-settings';
 import { Daily } from './routes/daily';
+import { DailyMockups } from './routes/daily-mockups';
 
 set_panic_hook();
 
@@ -43,6 +44,7 @@ const App = () => (
             <Route path="/explore" component={BoardExplorer} />
             <Route path="/edit" component={BoardEditor} />
             <Route path="/daily" component={Daily} />
+            <Route path="/daily-mockups" component={DailyMockups} />
             <Route
               path="/starfield-settings"
               component={StarfieldSettingsPage}
