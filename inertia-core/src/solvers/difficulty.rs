@@ -68,9 +68,9 @@ impl DifficultyRange {
     }
   }
 
-  pub fn from_bounds(min: Option<Difficulty>, max: Option<Difficulty>) -> Self {
-    match (min, max) {
-      (Some(min), Some(max)) => Self::between(min, max),
+  pub fn from_bounds(a: Option<Difficulty>, b: Option<Difficulty>) -> Self {
+    match (a, b) {
+      (Some(a), Some(b)) => Self::between(a, b),
       (Some(difficulty), None) | (None, Some(difficulty)) => {
         Self::exactly(difficulty)
       }
@@ -157,7 +157,7 @@ mod tests {
       (None, Some(Easiest)),
       (None, None),
     ]
-    .map(|(min, max)| DifficultyRange::from_bounds(min, max));
+    .map(|(a, b)| DifficultyRange::from_bounds(a, b));
     assert_eq!(
       ranges,
       [
