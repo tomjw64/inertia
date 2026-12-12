@@ -7,7 +7,7 @@ $timer-width: 8ch;
   padding: 0 0.25em;
   border: 1px solid common.$board-border-color;
   background: white;
-  font-family: 'Chivo Mono', monospace;
+  font-family: common.$mono-font;
   font-size: 22px;
   @media (min-width: 400px) and (min-height: 400px) {
     font-size: 28px;
