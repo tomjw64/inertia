@@ -1,11 +1,27 @@
 import { useEffect, useState } from 'preact/hooks';
-import { decode_position } from 'inertia-core';
+import {
+  CheckSolutionResult,
+  decode_position,
+  encode_solution,
+  Solution,
+} from 'inertia-core';
 import { AppControls } from '../../components/room-controls';
 import { RenderWhen } from '../../components/utils/RenderWhen';
 import { ErrorPage } from '../../components/error-page';
 import { SoloPuzzle } from '../../components/solo-puzzle';
 import { defaultPosition } from '../../utils/board';
-import { checkSolutionWithBackend, getBackendUrl } from '../../utils/backend';
+import { getBackendUrl } from '../../utils/backend';
+
+const checkDailySolution = async (
+  solution: Solution,
+): Promise<CheckSolutionResult> => {
+  const response = await fetch(getBackendUrl('check-daily'), {
+    method: 'PUT',
+    body: encode_solution(solution),
+  });
+  const data = await response.json();
+  return data.result as CheckSolutionResult;
+};
 
 export const Daily = () => {
   const [fetchError, setFetchError] = useState(false);
@@ -43,9 +59,7 @@ export const Daily = () => {
           shareTitle="Inertia Daily"
           shareSubtitle={date}
           initialPosition={initialPosition}
-          checkSolution={(solution) =>
-            checkSolutionWithBackend('check-daily', solution)
-          }
+          checkSolution={checkDailySolution}
         />
       </RenderWhen>
     </>

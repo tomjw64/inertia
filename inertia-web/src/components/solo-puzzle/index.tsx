@@ -67,7 +67,7 @@ export const SoloPuzzle = ({
   shareSubtitle: string;
   initialPosition: Position;
   checkSolution: (solution: Solution) => Promise<CheckSolutionResult>;
-  children?: ComponentChildren;
+  children?: (state: { hasFoundSolution: boolean }) => ComponentChildren;
 }) => {
   const [solution, setSolution] = useState<Solution>([]);
   const [results, setResults] = useState<SolveResult[]>([]);
@@ -89,6 +89,9 @@ export const SoloPuzzle = ({
 
   const [wereResultsCopied, setWereResultsCopied] = useState(false);
 
+  const hasFoundSolution = results.some(
+    ({ outcome }) => outcome !== CHECK_SOLUTION_RESULTS.NotASolution,
+  );
   const actorSquares = apply_solution(initialPosition, solution);
   const isSolution = is_solution(initialPosition, solution);
   const shareableResultLines = [
@@ -213,7 +216,7 @@ export const SoloPuzzle = ({
                 Results copied to clipboard!
               </Popup>
             </div>
-            {children}
+            {children?.({ hasFoundSolution })}
           </FlexCenter>
         </FlexCenter>
       </ThemedPanel>

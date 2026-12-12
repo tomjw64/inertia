@@ -11,7 +11,6 @@ use std::sync::Arc;
 use axum::Json;
 use axum::Router;
 use axum::extract::ConnectInfo;
-use axum::extract::Path;
 use axum::extract::Query;
 use axum::extract::State;
 use axum::extract::WebSocketUpgrade;
@@ -25,7 +24,7 @@ use chrono::Datelike;
 use chrono::NaiveDate;
 use chrono::Utc;
 use chrono_tz::US;
-use db_utils::PositionDbCoordinates;
+use db_utils::DbPositionFetchError;
 use db_utils::get_position_from_db_coordinates;
 use db_utils::get_random_db_position_coordinates_in_difficulty_range;
 use db_utils::get_reproducible_random_db_position_coordinates_in_difficulty_range;
@@ -90,10 +89,6 @@ async fn main() -> anyhow::Result<()> {
     .route("/daily", get(daily))
     .route("/check-daily", put(check_daily))
     .route("/practice", get(practice))
-    .route(
-      "/check-practice/{difficulty}/{ordinal}",
-      put(check_practice),
-    )
     .route("/ws", get(ws_handler))
     .with_state(app_state)
     .into_make_service_with_connect_info::<SocketAddr>();
@@ -127,74 +122,63 @@ fn get_canonical_date() -> NaiveDate {
   Utc::now().with_timezone(&US::Pacific).date_naive()
 }
 
-fn get_daily_db_coordinates() -> PositionDbCoordinates {
+async fn get_daily_solved_position(
+  db_pool: &SqlitePool,
+) -> Result<SolvedPosition, DbPositionFetchError> {
   let today_date = get_canonical_date();
   let seed = today_date.year() as u64 * 10000
     + today_date.month() as u64 * 100
     + today_date.day() as u64;
   tracing::info!("Fetching daily with seed: {}", seed);
-  get_reproducible_random_db_position_coordinates_in_difficulty_range(
-    seed,
-    Difficulty::Easy,
-    Difficulty::Hard,
+  get_position_from_db_coordinates(
+    db_pool,
+    get_reproducible_random_db_position_coordinates_in_difficulty_range(
+      seed,
+      Difficulty::Easy,
+      Difficulty::Hard,
+    ),
   )
-}
-
-fn parse_solution(body: String) -> Result<Solution, StatusCode> {
-  CompressedSolution::try_from(B64EncodedCompressedSolution(body))
-    .ok()
-    .and_then(|compressed| Solution::try_from(compressed).ok())
-    .ok_or(StatusCode::BAD_REQUEST)
-}
-
-async fn fetch_solved_position(
-  db_pool: &SqlitePool,
-  coordinates: PositionDbCoordinates,
-) -> Result<SolvedPosition, StatusCode> {
-  get_position_from_db_coordinates(db_pool, coordinates)
-    .await
-    .map_err(|err| {
-      tracing::error!("Error fetching solved position: {}", err);
-      StatusCode::INTERNAL_SERVER_ERROR
-    })
-}
-
-async fn check_solution(
-  db_pool: &SqlitePool,
-  coordinates: PositionDbCoordinates,
-  body: String,
-) -> Result<Json<Value>, StatusCode> {
-  let solution = parse_solution(body)?;
-  let solved_position = fetch_solved_position(db_pool, coordinates).await?;
-  Ok(Json(
-    json!({ "result": solved_position.check_solution(&solution) }),
-  ))
-}
-
-fn encode_position(
-  solved_position: SolvedPosition,
-) -> B64EncodedCompressedPosition {
-  B64EncodedCompressedPosition::from(CompressedPosition::from(
-    solved_position.position,
-  ))
-}
-
-async fn daily(
-  State(state): State<AppState>,
-) -> Result<Json<Value>, StatusCode> {
-  let solved_position =
-    fetch_solved_position(&state.db_pool, get_daily_db_coordinates()).await?;
-  Ok(Json(json!({
-    "date": get_canonical_date().format("%Y-%m-%d").to_string(),
-    "position": encode_position(solved_position),
-  })))
+  .await
 }
 
 async fn check_daily(
   State(state): State<AppState>,
   body: String,
 ) -> Result<Json<Value>, StatusCode> {
-  check_solution(&state.db_pool, get_daily_db_coordinates(), body).await
+  let solution = Solution::try_from(
+    CompressedSolution::try_from(B64EncodedCompressedSolution(body))
+      .map_err(|_err| StatusCode::BAD_REQUEST)?,
+  )
+  .map_err(|_err| StatusCode::BAD_REQUEST)?;
+  get_daily_solved_position(&state.db_pool)
+    .await
+    .map(|solved_position| solved_position.check_solution(&solution))
+    .map(|result| json!({ "result": result }))
+    .map(Json)
+    .map_err(|err| {
+      tracing::error!("Error fetching solved position: {}", err);
+      StatusCode::INTERNAL_SERVER_ERROR
+    })
+}
+
+async fn daily(
+  State(state): State<AppState>,
+) -> Result<Json<Value>, StatusCode> {
+  get_daily_solved_position(&state.db_pool)
+    .await
+    .map(|solved_position| {
+      B64EncodedCompressedPosition::from(CompressedPosition::from(
+        solved_position.position,
+      ))
+    })
+    .map(
+      |position| json!({ "date": get_canonical_date().format("%Y-%m-%d").to_string(), "position": position }),
+    )
+    .map(Json)
+    .map_err(|err| {
+      tracing::error!("Error fetching solved position: {}", err);
+      StatusCode::INTERNAL_SERVER_ERROR
+    })
 }
 
 #[derive(Deserialize)]
@@ -214,27 +198,22 @@ async fn practice(
   if min_difficulty > max_difficulty {
     return Err(StatusCode::BAD_REQUEST);
   }
-  let coordinates = get_random_db_position_coordinates_in_difficulty_range(
-    min_difficulty,
-    max_difficulty,
-  );
-  let solved_position =
-    fetch_solved_position(&state.db_pool, coordinates).await?;
+  let SolvedPosition { position, solution } = get_position_from_db_coordinates(
+    &state.db_pool,
+    get_random_db_position_coordinates_in_difficulty_range(
+      min_difficulty,
+      max_difficulty,
+    ),
+  )
+  .await
+  .map_err(|err| {
+    tracing::error!("Error fetching solved position: {}", err);
+    StatusCode::INTERNAL_SERVER_ERROR
+  })?;
   Ok(Json(json!({
-    "difficulty": coordinates.difficulty,
-    "ordinal": coordinates.ordinal,
-    "position": encode_position(solved_position),
+    "position": B64EncodedCompressedPosition::from(CompressedPosition::from(position)),
+    "solution": B64EncodedCompressedSolution::from(CompressedSolution::from(solution)),
   })))
-}
-
-async fn check_practice(
-  State(state): State<AppState>,
-  Path((difficulty, ordinal)): Path<(Difficulty, usize)>,
-  body: String,
-) -> Result<Json<Value>, StatusCode> {
-  let coordinates = PositionDbCoordinates::parse(difficulty, ordinal)
-    .ok_or(StatusCode::NOT_FOUND)?;
-  check_solution(&state.db_pool, coordinates, body).await
 }
 
 async fn handle_socket(
