@@ -1,3 +1,5 @@
+@use '../../styles/common.scss';
+
 .shareableResultLine {
-  font-family: 'Chivo Mono';
+  font-family: common.$mono-font;
 }
