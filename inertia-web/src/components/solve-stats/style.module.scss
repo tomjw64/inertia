@@ -11,18 +11,15 @@
   align-items: baseline;
 }
 
-.stat {
-  display: contents;
-}
-
 .rule {
   grid-row: span 2;
   align-self: stretch;
   display: flex;
 }
 
-.time .value {
-  padding: 0 0.35em;
+.time {
+  padding: 0 0.55em;
+  line-height: 1.1;
 }
 
 .label {
