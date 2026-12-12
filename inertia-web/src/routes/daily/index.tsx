@@ -29,8 +29,8 @@ import { useStopwatch } from '../../utils/hooks/use-stopwatch';
 import style from './style.module.scss';
 import { SolutionTray } from '../../components/solution-tray';
 import { FullWidth } from '../../components/full-width';
-import { Timer } from '../../components/timer';
-import { Readout } from '../../components/readout';
+import { DailyStats } from '../../components/daily-stats';
+import { minBy } from 'es-toolkit';
 import { usePopup } from '../../utils/popup';
 import { Popup } from '../../components/popup';
 import { shake } from '../../animations/shake';
@@ -39,6 +39,7 @@ import { BlockText } from '../../components/block-text';
 type SolveResult = {
   time: number;
   outcome: CheckSolutionResult;
+  solution: Solution;
 };
 
 const RED_CIRCLE = '\u{1F534}';
@@ -86,6 +87,12 @@ export const Daily = () => {
 
   const actorSquares = apply_solution(initialPosition, solution);
   const isSolution = is_solution(initialPosition, solution);
+  const bestMoves = minBy(
+    results.filter(
+      (result) => result.outcome !== CHECK_SOLUTION_RESULTS.NotASolution,
+    ),
+    (result) => result.solution.length,
+  )?.solution.length;
   const shareableResultLines = [
     `${ROCKET}${ASTRONAUT} Inertia Daily ${ASTRONAUT}${ROCKET}`,
     `${STAR} ${date} ${STAR}`,
@@ -145,6 +152,7 @@ export const Daily = () => {
           {
             time: timeMillis.peek(),
             outcome: result,
+            solution: updatedSolution,
           },
         ]);
       };
@@ -160,6 +168,7 @@ export const Daily = () => {
         {
           time: timeMillis.peek(),
           outcome: CHECK_SOLUTION_RESULTS.NotASolution,
+          solution,
         },
       ]);
     }
@@ -177,10 +186,14 @@ export const Daily = () => {
           <ThemedPanel>
             <FlexCenter column>
               <PanelTitle>Daily Puzzle - {date} </PanelTitle>
-              <Divider text="Timer" />
-              <Readout>
-                <Timer time={timeMillis} paused={isOptimalSolutionFound} />
-              </Readout>
+              <Divider />
+              <DailyStats
+                time={timeMillis}
+                paused={isOptimalSolutionFound}
+                moves={solution.length}
+                best={bestMoves}
+                tries={results.length}
+              />
               <Divider text="Solution" />
               <FullWidth>
                 <SolutionTray solution={solution} expanded />
