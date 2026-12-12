@@ -17,6 +17,7 @@ import { BlockText } from '../block-text';
 import { PlayableBoard } from '../playable-board';
 import { useCountdown } from '../../utils/hooks/use-countdown';
 import { Timer } from '../timer';
+import { Readout } from '../readout';
 
 export const RoundBidding = ({
   state,
@@ -128,17 +129,21 @@ export const RoundBidding = ({
             <FlexCenter wrap>
               <FlexCenter column>
                 <BlockText>First bid</BlockText>
-                <Timer
-                  time={firstBidTimeLeftMillis}
-                  paused={firstBidSubmitted}
-                />
+                <Readout>
+                  <Timer
+                    time={firstBidTimeLeftMillis}
+                    paused={firstBidSubmitted}
+                  />
+                </Readout>
               </FlexCenter>
               <FlexCenter column>
                 <BlockText>All bids</BlockText>
-                <Timer
-                  time={secondBidTimeLeftMillis}
-                  paused={!firstBidSubmitted}
-                />
+                <Readout>
+                  <Timer
+                    time={secondBidTimeLeftMillis}
+                    paused={!firstBidSubmitted}
+                  />
+                </Readout>
               </FlexCenter>
             </FlexCenter>
             <Divider />

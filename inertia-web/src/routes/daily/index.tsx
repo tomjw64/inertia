@@ -30,6 +30,7 @@ import style from './style.module.scss';
 import { SolutionTray } from '../../components/solution-tray';
 import { FullWidth } from '../../components/full-width';
 import { Timer } from '../../components/timer';
+import { Readout } from '../../components/readout';
 import { usePopup } from '../../utils/popup';
 import { Popup } from '../../components/popup';
 import { shake } from '../../animations/shake';
@@ -177,7 +178,9 @@ export const Daily = () => {
             <FlexCenter column>
               <PanelTitle>Daily Puzzle - {date} </PanelTitle>
               <Divider text="Timer" />
-              <Timer time={timeMillis} paused={isOptimalSolutionFound} />
+              <Readout>
+                <Timer time={timeMillis} paused={isOptimalSolutionFound} />
+              </Readout>
               <Divider text="Solution" />
               <FullWidth>
                 <SolutionTray solution={solution} expanded />
