@@ -113,35 +113,54 @@ const Stat = ({
   </div>
 );
 
+const TimerBlock = ({ s, labeled }: { s: MockState; labeled?: boolean }) => (
+  <div
+    className={classnames(style.stat, style.timerPlain, {
+      [style.timerPaused]: s.paused,
+    })}
+  >
+    <RenderWhen when={!!labeled}>
+      <span className={style.statLabel}>Time</span>
+    </RenderWhen>
+    <Timer time={signal(s.time)} paused={s.paused} />
+  </div>
+);
+
 const StatsRow = ({ s, variant }: { s: MockState; variant: string }) => {
-  const timer = (
-    <div className={style.timerCell}>
-      <Timer time={signal(s.time)} paused={s.paused} />
-    </div>
-  );
-  const stats = STATS(s).map((stat) => (
-    <Stat key={stat.label} {...stat} boxed={variant === 'cells'} />
-  ));
-  if (variant === 'cells') {
+  const stats = STATS(s).map((stat) => <Stat key={stat.label} {...stat} />);
+  const rule = <div className={style.verticalRule} />;
+  if (variant === 'twin-trays') {
     return (
       <div className={style.statsRow}>
-        {timer}
+        <div className={style.inset}>
+          <TimerBlock s={s} labeled />
+        </div>
+        <div className={style.inset}>{stats}</div>
+      </div>
+    );
+  }
+  if (variant === 'plain-rule') {
+    return (
+      <div className={style.statsRow}>
+        <TimerBlock s={s} labeled />
+        {rule}
         {stats}
       </div>
     );
   }
-  if (variant === 'tray') {
+  if (variant === 'stacked') {
     return (
-      <div className={style.statsRow}>
-        {timer}
-        <div className={style.statsTray}>{stats}</div>
+      <div className={classnames(style.inset, style.stacked)}>
+        <TimerBlock s={s} />
+        <div className={style.horizontalRule} />
+        <div className={style.statsRow}>{stats}</div>
       </div>
     );
   }
   return (
-    <div className={style.statsRow}>
-      {timer}
-      <div className={style.verticalRule} />
+    <div className={style.inset}>
+      <TimerBlock s={s} labeled={variant === 'tray-labeled'} />
+      {rule}
       {stats}
     </div>
   );
@@ -154,6 +173,7 @@ const levelLabel = (s: MockState, idx: number) =>
 
 const levelClass = (s: MockState) =>
   isAce(s) ? style.ace : [style.unsolved, style.solved, style.optimal][s.level];
+
 
 const BarMeter = ({ s }: { s: MockState }) => (
   <div className={style.meter}>
@@ -255,7 +275,7 @@ const ResultsModal = ({ s }: { s: MockState }) => (
 
 export const DailyMockups = () => {
   const params = new URLSearchParams(window.location.search);
-  const statsVariant = params.get('stats') ?? 'cells';
+  const statsVariant = params.get('stats') ?? 'tray';
   const meterVariant = params.get('meter') ?? 'bar';
   const s = STATES[params.get('state') ?? 'progress']!;
   const isModalOpen = params.get('modal') === '1';
