@@ -7,7 +7,6 @@ use futures::stream::SplitStream;
 use inertia_core::message::FromClientMessage;
 use inertia_core::message::JoinMessage;
 use inertia_core::message::ToClientMessage;
-use inertia_core::solvers::Difficulty;
 use inertia_core::solvers::DifficultyRange;
 use inertia_core::state::data::PlayerId;
 use inertia_core::state::data::PlayerName;
@@ -92,7 +91,7 @@ pub async fn join(
     } = join_message;
 
     let difficulty_range =
-      parse_difficulty_range(min_difficulty, max_difficulty);
+      DifficultyRange::from_bounds(min_difficulty, max_difficulty);
 
     state
       .ensure_room_exists(
@@ -136,46 +135,5 @@ pub async fn join(
       player_name,
       broadcast_channel_receiver,
     });
-  }
-}
-
-fn parse_difficulty_range(
-  min_difficulty: Option<Difficulty>,
-  max_difficulty: Option<Difficulty>,
-) -> DifficultyRange {
-  match (min_difficulty, max_difficulty) {
-    (Some(min), Some(max)) => DifficultyRange::between(min, max),
-    (Some(difficulty), None) | (None, Some(difficulty)) => {
-      DifficultyRange::exactly(difficulty)
-    }
-    (None, None) => {
-      DifficultyRange::between(Difficulty::Easiest, Difficulty::Hard)
-    }
-  }
-}
-
-#[cfg(test)]
-mod tests {
-  use super::*;
-  use Difficulty::*;
-
-  #[test]
-  fn test_parse_difficulty_range() {
-    let ranges = [
-      (Some(Hard), Some(Easy)),
-      (Some(Hardest), None),
-      (None, Some(Easiest)),
-      (None, None),
-    ]
-    .map(|(min, max)| parse_difficulty_range(min, max));
-    assert_eq!(
-      ranges,
-      [
-        DifficultyRange::between(Easy, Hard),
-        DifficultyRange::exactly(Hardest),
-        DifficultyRange::exactly(Easiest),
-        DifficultyRange::between(Easiest, Hard),
-      ]
-    );
   }
 }

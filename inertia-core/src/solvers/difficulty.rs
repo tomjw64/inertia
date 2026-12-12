@@ -67,6 +67,16 @@ impl DifficultyRange {
       max: difficulty,
     }
   }
+
+  pub fn from_bounds(min: Option<Difficulty>, max: Option<Difficulty>) -> Self {
+    match (min, max) {
+      (Some(min), Some(max)) => Self::between(min, max),
+      (Some(difficulty), None) | (None, Some(difficulty)) => {
+        Self::exactly(difficulty)
+      }
+      (None, None) => Self::between(Difficulty::Easiest, Difficulty::Hard),
+    }
+  }
 }
 
 impl Distribution<Difficulty> for DifficultyRange {
@@ -135,6 +145,26 @@ mod tests {
           max: Hardest,
         },
         DifficultyRange::exactly(Medium),
+      ]
+    );
+  }
+
+  #[test]
+  fn test_difficulty_range_from_bounds() {
+    let ranges = [
+      (Some(Hard), Some(Easy)),
+      (Some(Hardest), None),
+      (None, Some(Easiest)),
+      (None, None),
+    ]
+    .map(|(min, max)| DifficultyRange::from_bounds(min, max));
+    assert_eq!(
+      ranges,
+      [
+        DifficultyRange::between(Easy, Hard),
+        DifficultyRange::exactly(Hardest),
+        DifficultyRange::exactly(Easiest),
+        DifficultyRange::between(Easiest, Hard),
       ]
     );
   }
