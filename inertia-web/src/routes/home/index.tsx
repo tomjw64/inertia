@@ -14,7 +14,8 @@ import {
   ThemedInput,
   ThemedLinkButton,
 } from '../../components/themed-form';
-import { Tray } from '../../components/tray';
+import { Expandable } from '../../components/expandable';
+import { Inset } from '../../components/inset';
 import { FullWidth } from '../../components/full-width';
 import { useDifficultyRange } from '../../utils/difficulty';
 import { FullScreen } from '../../components/full-screen';
@@ -65,9 +66,11 @@ const MultiplayerSection = () => {
         </ThemedButton>
       </ThemedFormLine>
       <FullWidth>
-        <Tray inset expanded={isStartOptionsExpanded}>
-          <DifficultyRangeSelect {...difficultyRange} />
-        </Tray>
+        <Expandable expanded={isStartOptionsExpanded}>
+          <Inset>
+            <DifficultyRangeSelect {...difficultyRange} />
+          </Inset>
+        </Expandable>
       </FullWidth>
       <Divider text={'or'} narrow />
       <ThemedFormLine>

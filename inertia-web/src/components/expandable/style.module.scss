@@ -9,8 +9,6 @@ $expand-transition-time: 0.25s;
     grid-template-rows: 1fr;
 
     .inner {
-      margin-top: 2px;
-      padding: 0.5em;
       transform: scale(1);
       opacity: 1;
     }
@@ -19,14 +17,10 @@ $expand-transition-time: 0.25s;
 
 .inner {
   overflow: hidden;
-  transition: all $expand-transition-time ease-out;
+  transition:
+    transform $expand-transition-time ease-out,
+    opacity $expand-transition-time ease-out;
   transform: scale(0);
   transform-origin: top;
   opacity: 0;
-
-  &.inset {
-    filter: drop-shadow(0px -2px 0px #aaaaaa);
-    background-color: #cccccc;
-    border-radius: 0.5em;
-  }
 }

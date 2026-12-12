@@ -21,7 +21,8 @@ import { ErrorPage } from '../../components/error-page';
 import { PanelTitle } from '../../components/panel-title';
 import { Divider } from '../../components/divider';
 import { ThemedButton } from '../../components/themed-form';
-import { Tray } from '../../components/tray';
+import { Expandable } from '../../components/expandable';
+import { Inset } from '../../components/inset';
 import { CHECK_SOLUTION_RESULTS } from '../../utils/check-solution-result';
 import { mmssccFormat } from '../../utils/time';
 import { useStopwatch } from '../../utils/hooks/use-stopwatch';
@@ -183,13 +184,13 @@ export const Daily = () => {
               </FullWidth>
               <RenderWhen when={results.length > 0}>
                 <Divider text="Results" />
-                <Tray expanded inset>
+                <Inset>
                   {shareableResultLines.map((result) => (
                     <p className={style.shareableResultLine} key={result}>
                       {result}
                     </p>
                   ))}
-                </Tray>
+                </Inset>
                 <FlexCenter column>
                   <ThemedButton
                     onClick={() => setIsLegendExpanded(!isLegendExpanded)}
@@ -197,11 +198,13 @@ export const Daily = () => {
                     Legend
                     <LegendExpandIcon />
                   </ThemedButton>
-                  <Tray inset expanded={isLegendExpanded}>
-                    <BlockText>{RED_CIRCLE}: No solution found</BlockText>
-                    <BlockText>{YELLOW_CIRCLE}: Solution found</BlockText>
-                    <BlockText>{GREEN_CIRCLE}: Best solution found</BlockText>
-                  </Tray>
+                  <Expandable expanded={isLegendExpanded}>
+                    <Inset>
+                      <BlockText>{RED_CIRCLE}: No solution found</BlockText>
+                      <BlockText>{YELLOW_CIRCLE}: Solution found</BlockText>
+                      <BlockText>{GREEN_CIRCLE}: Best solution found</BlockText>
+                    </Inset>
+                  </Expandable>
                 </FlexCenter>
               </RenderWhen>
               <Divider />

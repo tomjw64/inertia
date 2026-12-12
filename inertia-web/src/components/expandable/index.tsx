@@ -1,24 +1,19 @@
 import { ComponentChildren } from 'preact';
-import style from './style.module.scss';
 import classnames from 'classnames';
+import style from './style.module.scss';
 
-export const Tray = ({
+export const Expandable = ({
   expanded,
-  children,
   transformOrigin,
-  inset = false,
+  children,
 }: {
   expanded: boolean;
   transformOrigin?: string;
   children?: ComponentChildren;
-  inset?: boolean;
 }) => {
   return (
     <div className={classnames(style.wrapper, { [style.expanded]: expanded })}>
-      <div
-        className={classnames(style.inner, { [style.inset]: inset })}
-        style={{ transformOrigin }}
-      >
+      <div className={style.inner} style={{ transformOrigin }}>
         {children}
       </div>
     </div>
