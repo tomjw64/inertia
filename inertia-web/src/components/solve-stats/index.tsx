@@ -18,15 +18,9 @@ const Stat = ({
   </>
 );
 
-const NumberStat = ({
-  label,
-  value,
-}: {
-  label: string;
-  value: ComponentChildren;
-}) => (
+const NumberStat = ({ label, value }: { label: string; value?: number }) => (
   <Stat label={label}>
-    <span className={style.value}>{value}</span>
+    <span className={style.value}>{value ?? '-'}</span>
   </Stat>
 );
 
@@ -54,7 +48,7 @@ export const SolveStats = ({
         <Divider vertical />
       </div>
       <NumberStat label="Moves" value={moves} />
-      <NumberStat label="Best" value={best ?? '-'} />
+      <NumberStat label="Best" value={best} />
       <NumberStat label="Tries" value={tries} />
     </div>
   </Inset>

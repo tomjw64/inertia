@@ -8,22 +8,20 @@
   column-gap: 0.2em;
   padding: 0.2em 0;
   justify-items: center;
-  align-items: baseline;
 }
 
 .rule {
   grid-row: span 2;
-  align-self: stretch;
   display: flex;
 }
 
 .time {
   padding: 0 0.55em;
   line-height: 1.1;
+  align-self: baseline;
 }
 
 .label {
-  align-self: end;
   font-size: 0.65em;
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -31,6 +29,7 @@
 }
 
 .value {
+  align-self: baseline;
   font-family: common.$mono-font;
   font-size: 1.6em;
   line-height: 1.1;
