@@ -1,11 +1,6 @@
 import { signal } from '@preact/signals';
 import classnames from 'classnames';
-import {
-  apply_solution,
-  decode_position,
-  decode_solution,
-  Position,
-} from 'inertia-core';
+import { apply_solution, decode_position, decode_solution } from 'inertia-core';
 import { Divider } from '../../components/divider';
 import { FlexCenter } from '../../components/flex-center';
 import { PanelTitle } from '../../components/panel-title';
@@ -24,17 +19,21 @@ const POSITION = decode_position(
 )!;
 const OPTIMAL = decode_solution('DwApDryoue0hAQ')!;
 
-type Status = 'unsolved' | 'solved' | 'optimal';
+type Level = 0 | 1 | 2;
 
 type MockState = {
   time: number;
   paused: boolean;
   moves: number;
   best: number | null;
-  status: Status;
+  level: Level;
   attempts: number;
   shareLines: string[];
 };
+
+const RED = '\u{1F534}';
+const YELLOW = '\u{1F7E1}';
+const GREEN = '\u{1F7E2}';
 
 const HEADER = [
   '\u{1F680}\u{1F9D1}\u{200D}\u{1F680} Inertia Daily \u{1F9D1}\u{200D}\u{1F680}\u{1F680}',
@@ -47,7 +46,7 @@ const STATES: Record<string, MockState> = {
     paused: false,
     moves: 0,
     best: null,
-    status: 'unsolved',
+    level: 0,
     attempts: 0,
     shareLines: [],
   },
@@ -55,13 +54,13 @@ const STATES: Record<string, MockState> = {
     time: 83450,
     paused: false,
     moves: 3,
-    best: 11,
-    status: 'solved',
+    best: 18,
+    level: 1,
     attempts: 3,
     shareLines: [
-      `\u{1F534} ${mmssccFormat(21320)}`,
-      `\u{1F7E1} ${mmssccFormat(52100)}`,
-      `\u{1F534} ${mmssccFormat(70990)}`,
+      `${RED} ${mmssccFormat(21320)}`,
+      `${YELLOW} ${mmssccFormat(52100)}`,
+      `${RED} ${mmssccFormat(70990)}`,
     ],
   },
   optimal: {
@@ -69,96 +68,160 @@ const STATES: Record<string, MockState> = {
     paused: true,
     moves: OPTIMAL.length,
     best: OPTIMAL.length,
-    status: 'optimal',
+    level: 2,
     attempts: 4,
     shareLines: [
-      `\u{1F534} ${mmssccFormat(21320)}`,
-      `\u{1F7E1} ${mmssccFormat(52100)}`,
-      `\u{1F534} ${mmssccFormat(70990)}`,
-      `\u{1F7E2} ${mmssccFormat(124870)}`,
+      `${RED} ${mmssccFormat(21320)}`,
+      `${YELLOW} ${mmssccFormat(52100)}`,
+      `${RED} ${mmssccFormat(70990)}`,
+      `${GREEN} ${mmssccFormat(124870)}`,
     ],
+  },
+  ace: {
+    time: 48120,
+    paused: true,
+    moves: OPTIMAL.length,
+    best: OPTIMAL.length,
+    level: 2,
+    attempts: 1,
+    shareLines: [`${GREEN} ${mmssccFormat(48120)}`],
   },
 };
 
-const STATUS_TEXT: Record<Status, string> = {
-  unsolved: 'Unsolved',
-  solved: 'Solved',
-  optimal: 'Optimal',
-};
+const isAce = (s: MockState) => s.level === 2 && s.attempts === 1;
 
-const Stat = ({ label, value }: { label: string; value: string }) => (
-  <div className={style.stat}>
+const bestText = (s: MockState) => (s.best === null ? '-' : `${s.best}`);
+
+const STATS = (s: MockState) => [
+  { label: 'Moves', value: `${s.moves}` },
+  { label: 'Best', value: bestText(s) },
+  { label: 'Tries', value: `${s.attempts}` },
+];
+
+const Stat = ({
+  label,
+  value,
+  boxed,
+}: {
+  label: string;
+  value: string;
+  boxed?: boolean;
+}) => (
+  <div className={classnames(style.stat, { [style.boxed]: boxed })}>
     <span className={style.statLabel}>{label}</span>
     <span className={style.statValue}>{value}</span>
   </div>
 );
 
-const StatusChip = ({ status }: { status: Status }) => (
-  <span className={classnames(style.status, style[status])}>
-    {STATUS_TEXT[status]}
-  </span>
-);
-
-const bestText = (s: MockState) => (s.best === null ? '-' : `${s.best}`);
-
-const CellsStats = ({ s, vertical }: { s: MockState; vertical?: boolean }) => (
-  <FlexCenter column>
-    <div
-      className={style.statsRow}
-      style={{ flexDirection: vertical ? 'column' : 'row' }}
-    >
-      <div className={classnames(style.stat, style.timerCell)}>
-        <span className={style.statLabel}>Time</span>
-        <Timer time={signal(s.time)} paused={s.paused} />
-      </div>
-      <Stat label="Moves" value={`${s.moves}`} />
-      <Stat label="Best" value={bestText(s)} />
-      <Stat label="Tries" value={`${s.attempts}`} />
-    </div>
-    <StatusChip status={s.status} />
-  </FlexCenter>
-);
-
-const CenteredStats = ({
-  s,
-  vertical,
-}: {
-  s: MockState;
-  vertical?: boolean;
-}) => (
-  <div
-    className={style.statsRow}
-    style={{ flexDirection: vertical ? 'column' : 'row' }}
-  >
-    <Stat label="Moves" value={`${s.moves}`} />
-    <div className={classnames(style.stat, style.timerCell)}>
+const StatsRow = ({ s, variant }: { s: MockState; variant: string }) => {
+  const timer = (
+    <div className={style.timerCell}>
       <Timer time={signal(s.time)} paused={s.paused} />
-      <StatusChip status={s.status} />
     </div>
-    <Stat label="Best" value={bestText(s)} />
+  );
+  const stats = STATS(s).map((stat) => (
+    <Stat key={stat.label} {...stat} boxed={variant === 'cells'} />
+  ));
+  if (variant === 'cells') {
+    return (
+      <div className={style.statsRow}>
+        {timer}
+        {stats}
+      </div>
+    );
+  }
+  if (variant === 'tray') {
+    return (
+      <div className={style.statsRow}>
+        {timer}
+        <div className={style.statsTray}>{stats}</div>
+      </div>
+    );
+  }
+  return (
+    <div className={style.statsRow}>
+      {timer}
+      <div className={style.verticalRule} />
+      {stats}
+    </div>
+  );
+};
+
+const LEVEL_LABELS = ['Unsolved', 'Solved', 'Optimal'];
+
+const levelLabel = (s: MockState, idx: number) =>
+  idx === 2 && isAce(s) ? 'Ace!' : LEVEL_LABELS[idx];
+
+const levelClass = (s: MockState) =>
+  isAce(s) ? style.ace : [style.unsolved, style.solved, style.optimal][s.level];
+
+const BarMeter = ({ s }: { s: MockState }) => (
+  <div className={style.meter}>
+    <div className={style.segments}>
+      {[0, 1, 2].map((idx) => (
+        <div
+          key={idx}
+          className={classnames(style.segment, {
+            [levelClass(s)!]: idx <= s.level,
+          })}
+        />
+      ))}
+    </div>
+    <div className={style.meterLabels}>
+      {[0, 1, 2].map((idx) => (
+        <span
+          key={idx}
+          className={classnames(style.meterLabel, {
+            [style.current]: idx === s.level,
+            [style.aceText]: idx === 2 && isAce(s),
+          })}
+        >
+          {levelLabel(s, idx)}
+        </span>
+      ))}
+    </div>
   </div>
 );
 
-const Stats = ({
-  variant,
-  s,
-  vertical,
-}: {
-  variant: string;
-  s: MockState;
-  vertical?: boolean;
-}) =>
-  variant === 'centered' ? (
-    <CenteredStats s={s} vertical={vertical} />
-  ) : (
-    <CellsStats s={s} vertical={vertical} />
-  );
+const StepsMeter = ({ s }: { s: MockState }) => (
+  <div className={style.meter}>
+    <div className={style.steps}>
+      {[0, 1, 2].map((idx) => (
+        <>
+          <RenderWhen when={idx > 0}>
+            <div
+              className={classnames(style.stepLine, {
+                [levelClass(s)!]: idx <= s.level,
+              })}
+            />
+          </RenderWhen>
+          <div
+            className={classnames(style.stepDot, {
+              [levelClass(s)!]: idx <= s.level,
+            })}
+          />
+        </>
+      ))}
+    </div>
+    <div className={style.meterLabels}>
+      {[0, 1, 2].map((idx) => (
+        <span
+          key={idx}
+          className={classnames(style.meterLabel, {
+            [style.current]: idx === s.level,
+            [style.aceText]: idx === 2 && isAce(s),
+          })}
+        >
+          {levelLabel(s, idx)}
+        </span>
+      ))}
+    </div>
+  </div>
+);
 
 const Actions = ({ s }: { s: MockState }) => (
   <FlexCenter>
-    <ThemedButton disabled={s.moves === 0 || s.status === 'optimal'}>
-      Reset
-    </ThemedButton>
+    <ThemedButton disabled={s.moves === 0 || s.level === 2}>Reset</ThemedButton>
     <ThemedButton disabled={s.attempts === 0}>Results</ThemedButton>
   </FlexCenter>
 );
@@ -177,7 +240,7 @@ const ResultsModal = ({ s }: { s: MockState }) => (
           ))}
         </Tray>
         <div className={style.legend}>
-          {'\u{1F534}'} No solution {'\u{1F7E1}'} Solved {'\u{1F7E2}'} Optimal
+          {RED} No solution {YELLOW} Solved {GREEN} Optimal
         </div>
         <Divider />
         <FlexCenter wrap>
@@ -190,17 +253,12 @@ const ResultsModal = ({ s }: { s: MockState }) => (
   </div>
 );
 
-const Board = ({ position }: { position: Position }) => (
-  <PlayableBoard position={position} interactive />
-);
-
 export const DailyMockups = () => {
   const params = new URLSearchParams(window.location.search);
-  const layout = params.get('layout') ?? 'single';
   const statsVariant = params.get('stats') ?? 'cells';
+  const meterVariant = params.get('meter') ?? 'bar';
   const s = STATES[params.get('state') ?? 'progress']!;
   const isModalOpen = params.get('modal') === '1';
-  const isLandscape = window.innerWidth > window.innerHeight;
 
   const position = {
     ...POSITION,
@@ -210,50 +268,23 @@ export const DailyMockups = () => {
   return (
     <>
       <AppControls />
-      <RenderWhen when={layout === 'single'}>
-        <FlexCenter wrap>
-          <ThemedPanel>
-            <FlexCenter column>
-              <PanelTitle>Daily Puzzle - 2026-12-12</PanelTitle>
-              <Divider />
-              <Stats variant={statsVariant} s={s} />
-              <Divider />
-              <Actions s={s} />
-            </FlexCenter>
-          </ThemedPanel>
-          <Board position={position} />
-        </FlexCenter>
-      </RenderWhen>
-      <RenderWhen when={layout === 'split' && !isLandscape}>
-        <div className={style.splitColumn}>
-          <ThemedPanel>
-            <FlexCenter column>
-              <PanelTitle>Daily Puzzle - 2026-12-12</PanelTitle>
-              <Stats variant={statsVariant} s={s} />
-            </FlexCenter>
-          </ThemedPanel>
-          <Board position={position} />
-          <ThemedPanel>
+      <FlexCenter wrap>
+        <ThemedPanel>
+          <FlexCenter column>
+            <PanelTitle>Daily Puzzle - 2026-12-12</PanelTitle>
+            <Divider />
+            <StatsRow s={s} variant={statsVariant} />
+            {meterVariant === 'steps' ? (
+              <StepsMeter s={s} />
+            ) : (
+              <BarMeter s={s} />
+            )}
+            <Divider />
             <Actions s={s} />
-          </ThemedPanel>
-        </div>
-      </RenderWhen>
-      <RenderWhen when={layout === 'split' && isLandscape}>
-        <FlexCenter>
-          <div className={style.landscapeSide}>
-            <ThemedPanel>
-              <FlexCenter column>
-                <PanelTitle>Daily Puzzle - 2026-12-12</PanelTitle>
-                <Stats variant={statsVariant} s={s} />
-              </FlexCenter>
-            </ThemedPanel>
-            <ThemedPanel>
-              <Actions s={s} />
-            </ThemedPanel>
-          </div>
-          <Board position={position} />
-        </FlexCenter>
-      </RenderWhen>
+          </FlexCenter>
+        </ThemedPanel>
+        <PlayableBoard position={position} interactive />
+      </FlexCenter>
       <RenderWhen when={isModalOpen}>
         <ResultsModal s={s} />
       </RenderWhen>
