@@ -60,10 +60,7 @@ pub fn get_db_position_coordinates_in_difficulty_range_from_random<T: Rng>(
   mut rand: T,
   difficulty_range: DifficultyRange,
 ) -> PositionDbCoordinates {
-  let difficulty = Difficulty::try_from(
-    rand.gen_range(difficulty_range.min() as u8..=difficulty_range.max() as u8),
-  )
-  .expect("guaranteed to be in range");
+  let difficulty = rand.sample(difficulty_range);
   let ordinal = rand.gen_range(0..num_db_positions_for_difficulty(difficulty));
   PositionDbCoordinates {
     difficulty,

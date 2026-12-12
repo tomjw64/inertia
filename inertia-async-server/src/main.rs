@@ -131,7 +131,7 @@ async fn get_daily_solved_position(
     db_pool,
     get_reproducible_random_db_position_coordinates_in_difficulty_range(
       seed,
-      DifficultyRange::new(Difficulty::Easy, Difficulty::Hard),
+      DifficultyRange::between(Difficulty::Easy, Difficulty::Hard),
     ),
   )
   .await

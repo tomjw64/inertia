@@ -54,19 +54,25 @@ pub struct DifficultyRange {
 }
 
 impl DifficultyRange {
-  pub fn new(a: Difficulty, b: Difficulty) -> Self {
+  pub fn between(a: Difficulty, b: Difficulty) -> Self {
     Self {
       min: a.min(b),
       max: a.max(b),
     }
   }
 
-  pub fn min(&self) -> Difficulty {
-    self.min
+  pub fn exactly(difficulty: Difficulty) -> Self {
+    Self {
+      min: difficulty,
+      max: difficulty,
+    }
   }
+}
 
-  pub fn max(&self) -> Difficulty {
-    self.max
+impl Distribution<Difficulty> for DifficultyRange {
+  fn sample<R: Rng + ?Sized>(&self, rng: &mut R) -> Difficulty {
+    Difficulty::try_from(rng.gen_range(u8::from(self.min)..=u8::from(self.max)))
+      .expect("range bounds are valid difficulties")
   }
 }
 
@@ -110,13 +116,37 @@ mod tests {
   use super::*;
   use Difficulty::*;
   use pretty_assertions::assert_eq;
+  use rand::SeedableRng;
+  use rand::rngs::StdRng;
 
   #[test]
-  fn test_difficulty_range_new() {
-    let cases = [(Easy, Hardest), (Hard, Easy), (Medium, Medium)];
-    let ranges = cases
-      .map(|(a, b)| DifficultyRange::new(a, b))
-      .map(|range| (range.min(), range.max()));
-    assert_eq!(ranges, [(Easy, Hardest), (Easy, Hard), (Medium, Medium)]);
+  fn test_difficulty_range_orders_bounds() {
+    let ranges = [(Easiest, Hardest), (Hardest, Easiest), (Medium, Medium)]
+      .map(|(a, b)| DifficultyRange::between(a, b));
+    assert_eq!(
+      ranges,
+      [
+        DifficultyRange {
+          min: Easiest,
+          max: Hardest,
+        },
+        DifficultyRange {
+          min: Easiest,
+          max: Hardest,
+        },
+        DifficultyRange::exactly(Medium),
+      ]
+    );
+  }
+
+  #[test]
+  fn test_difficulty_range_samples_only_within_bounds() {
+    let samples = StdRng::seed_from_u64(0)
+      .sample_iter(DifficultyRange::between(Easy, Hard))
+      .take(100)
+      .sorted()
+      .dedup()
+      .collect_vec();
+    assert_eq!(samples, [Easy, Medium, Hard]);
   }
 }
