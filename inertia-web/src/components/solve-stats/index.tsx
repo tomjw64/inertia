@@ -34,12 +34,14 @@ export const SolveStats = ({
   best?: number;
   tries: number;
 }) => (
-  <Inset compact>
+  <Inset>
     <div className={style.stats}>
       <Stat label="Time" className={style.time}>
         <Timer time={time} paused={paused} />
       </Stat>
-      <Divider vertical />
+      <div className={style.rule}>
+        <Divider vertical />
+      </div>
       <Stat label="Moves">{moves}</Stat>
       <Stat label="Best">{best ?? '-'}</Stat>
       <Stat label="Tries">{tries}</Stat>

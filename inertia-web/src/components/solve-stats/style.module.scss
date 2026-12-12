@@ -1,27 +1,32 @@
 @use '../../styles/common.scss';
 
 .stats {
-  display: flex;
-  gap: 0.2em;
+  display: grid;
+  grid-template-rows: auto auto;
+  grid-template-columns: auto auto repeat(3, minmax(3em, auto));
+  grid-auto-flow: column;
+  column-gap: 0.2em;
+  padding: 0.2em 0;
+  justify-items: center;
+  align-items: baseline;
 }
 
 .stat {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  min-width: 3em;
+  display: contents;
 }
 
-.time {
-  padding: 0 0.35em;
+.rule {
+  grid-row: span 2;
+  align-self: stretch;
+  display: flex;
+}
 
-  .value {
-    padding: 0.15em 0;
-  }
+.time .value {
+  padding: 0 0.35em;
 }
 
 .label {
+  align-self: end;
   font-size: 0.65em;
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -30,6 +35,6 @@
 
 .value {
   font-family: common.$mono-font;
-  font-size: 1.3em;
+  font-size: 1.6em;
   line-height: 1.1;
 }
