@@ -54,12 +54,10 @@ pub struct DifficultyRange {
 }
 
 impl DifficultyRange {
-  pub fn new(min: Option<Difficulty>, max: Option<Difficulty>) -> Self {
-    let min_or_default = min.unwrap_or(Difficulty::Easiest);
-    let max_or_default = max.unwrap_or(Difficulty::Hard.max(min_or_default));
+  pub fn new(a: Difficulty, b: Difficulty) -> Self {
     Self {
-      min: min_or_default.min(max_or_default),
-      max: min_or_default.max(max_or_default),
+      min: a.min(b),
+      max: a.max(b),
     }
   }
 
@@ -115,25 +113,10 @@ mod tests {
 
   #[test]
   fn test_difficulty_range_new() {
-    let cases = [
-      (None, None),
-      (Some(Easy), Some(Hardest)),
-      (Some(Hard), Some(Easy)),
-      (Some(Hardest), None),
-      (None, Some(Easy)),
-    ];
+    let cases = [(Easy, Hardest), (Hard, Easy), (Medium, Medium)];
     let ranges = cases
-      .map(|(min, max)| DifficultyRange::new(min, max))
+      .map(|(a, b)| DifficultyRange::new(a, b))
       .map(|range| (range.min(), range.max()));
-    assert_eq!(
-      ranges,
-      [
-        (Easiest, Hard),
-        (Easy, Hardest),
-        (Easy, Hard),
-        (Hardest, Hardest),
-        (Easiest, Easy),
-      ]
-    );
+    assert_eq!(ranges, [(Easy, Hardest), (Easy, Hard), (Medium, Medium)]);
   }
 }
