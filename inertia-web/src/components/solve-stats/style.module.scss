@@ -21,14 +21,14 @@
   align-self: baseline;
 }
 
-.label {
+.statLabel {
   font-size: 0.65em;
   text-transform: uppercase;
   letter-spacing: 0.05em;
   color: common.$muted-color;
 }
 
-.value {
+.statValue {
   align-self: baseline;
   font-family: common.$mono-font;
   font-size: 1.6em;

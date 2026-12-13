@@ -13,14 +13,14 @@ const Stat = ({
   children: ComponentChildren;
 }) => (
   <>
-    <span className={style.label}>{label}</span>
+    <span className={style.statLabel}>{label}</span>
     {children}
   </>
 );
 
 const NumberStat = ({ label, value }: { label: string; value?: number }) => (
   <Stat label={label}>
-    <span className={style.value}>{value ?? '-'}</span>
+    <span className={style.statValue}>{value ?? '-'}</span>
   </Stat>
 );
 
