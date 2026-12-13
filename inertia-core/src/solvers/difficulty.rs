@@ -68,13 +68,16 @@ impl DifficultyRange {
     }
   }
 
-  pub fn from_bounds(a: Option<Difficulty>, b: Option<Difficulty>) -> Self {
+  pub fn from_bounds(
+    a: Option<Difficulty>,
+    b: Option<Difficulty>,
+  ) -> Option<Self> {
     match (a, b) {
-      (Some(a), Some(b)) => Self::between(a, b),
+      (Some(a), Some(b)) => Some(Self::between(a, b)),
       (Some(difficulty), None) | (None, Some(difficulty)) => {
-        Self::exactly(difficulty)
+        Some(Self::exactly(difficulty))
       }
-      (None, None) => Self::between(Difficulty::Easiest, Difficulty::Hard),
+      (None, None) => None,
     }
   }
 }
@@ -141,14 +144,14 @@ mod tests {
   }
 
   #[rstest]
-  #[case(Some(Hard), Some(Easy), DifficultyRange::between(Easy, Hard))]
-  #[case(Some(Hardest), None, DifficultyRange::exactly(Hardest))]
-  #[case(None, Some(Easiest), DifficultyRange::exactly(Easiest))]
-  #[case(None, None, DifficultyRange::between(Easiest, Hard))]
+  #[case(Some(Hard), Some(Easy), Some(DifficultyRange::between(Easy, Hard)))]
+  #[case(Some(Hardest), None, Some(DifficultyRange::exactly(Hardest)))]
+  #[case(None, Some(Easiest), Some(DifficultyRange::exactly(Easiest)))]
+  #[case(None, None, None)]
   fn test_difficulty_range_from_bounds(
     #[case] a: Option<Difficulty>,
     #[case] b: Option<Difficulty>,
-    #[case] expected: DifficultyRange,
+    #[case] expected: Option<DifficultyRange>,
   ) {
     assert_eq!(DifficultyRange::from_bounds(a, b), expected);
   }

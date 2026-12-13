@@ -7,6 +7,7 @@ use futures::stream::SplitStream;
 use inertia_core::message::FromClientMessage;
 use inertia_core::message::JoinMessage;
 use inertia_core::message::ToClientMessage;
+use inertia_core::solvers::Difficulty;
 use inertia_core::solvers::DifficultyRange;
 use inertia_core::state::data::PlayerId;
 use inertia_core::state::data::PlayerName;
@@ -91,7 +92,9 @@ pub async fn join(
     } = join_message;
 
     let difficulty_range =
-      DifficultyRange::from_bounds(min_difficulty, max_difficulty);
+      DifficultyRange::from_bounds(min_difficulty, max_difficulty).unwrap_or(
+        DifficultyRange::between(Difficulty::Easiest, Difficulty::Hard),
+      );
 
     state
       .ensure_room_exists(
