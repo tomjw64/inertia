@@ -25,15 +25,18 @@ export const useStopwatch = ({ paused }: { paused?: boolean } = {}) => {
       return;
     }
 
-    const interval = setInterval(() => {
+    let frame: number;
+    const tick = () => {
       timeMillis.value = Math.max(
         0,
         timeAcc.current + Date.now() - startTime.current,
       );
-    }, 10);
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
 
     return () => {
-      clearInterval(interval);
+      cancelAnimationFrame(frame);
     };
   }, [paused, startTime, timeMillis]);
 
