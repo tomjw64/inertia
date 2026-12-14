@@ -48,20 +48,22 @@ export const Bids = ({
           <PanelTitle>Bids</PanelTitle>
           <Divider />
           <FullWidth>
-            {displayedPlayers.map(([playerId, playerInfo]) => {
-              return (
-                <PlayerItem
-                  key={playerId}
-                  userPlayerId={userPlayerId}
-                  playerInfo={playerInfo}
-                  playerBid={
-                    playerBids?.bids?.[parseInt(playerId)] ?? { type: 'None' }
-                  }
-                  isLeader={leader?.toString() === playerId}
-                  solving={solving}
-                />
-              );
-            })}
+            <div className={style.players}>
+              {displayedPlayers.map(([playerId, playerInfo]) => {
+                return (
+                  <PlayerItem
+                    key={playerId}
+                    userPlayerId={userPlayerId}
+                    playerInfo={playerInfo}
+                    playerBid={
+                      playerBids?.bids?.[parseInt(playerId)] ?? { type: 'None' }
+                    }
+                    isLeader={leader?.toString() === playerId}
+                    solving={solving}
+                  />
+                );
+              })}
+            </div>
             <RenderWhen when={useCompactPlayers}>
               <BlockText>{numOmittedPlayers} more players</BlockText>
             </RenderWhen>

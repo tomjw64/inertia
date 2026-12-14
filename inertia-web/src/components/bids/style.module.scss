@@ -1,3 +1,9 @@
+.players {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2em;
+}
+
 .icon {
   font-size: 1.3333em;
 }
