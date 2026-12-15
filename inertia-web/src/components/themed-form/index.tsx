@@ -14,6 +14,14 @@ export const ThemedFormLine = ({
   return <div className={style.formLine}>{children}</div>;
 };
 
+export const ThemedFormLabel = ({
+  children,
+}: {
+  children?: ComponentChildren;
+}) => {
+  return <div className={style.label}>{children}</div>;
+};
+
 const toHref = (path: string, search: Record<string, string>) => {
   const query = new URLSearchParams(search).toString();
   return query ? `${path}?${query}` : path;
@@ -70,7 +78,7 @@ export const ThemedInput = ({
   onInput?: InputHTMLAttributes['onInput'];
   numeric?: boolean;
   autofocus?: boolean;
-  size?: 'short' | 'medium';
+  size?: 'short' | 'medium' | 'long';
   placeholder?: string;
 }) => {
   const classNames = [style.input, style[size]];

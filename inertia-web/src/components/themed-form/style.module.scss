@@ -41,6 +41,11 @@ $button-height: 2.5em;
   }
 }
 
+.label {
+  margin-right: 0.5em;
+  font-weight: bold;
+}
+
 .input,
 .button {
   font-weight: bold;
@@ -68,6 +73,10 @@ $button-height: 2.5em;
 
   &.medium {
     max-width: 12em;
+  }
+
+  &.long {
+    max-width: 16em;
   }
 
   &[type='number']::-webkit-outer-spin-button,

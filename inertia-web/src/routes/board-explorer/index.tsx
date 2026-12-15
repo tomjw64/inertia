@@ -4,12 +4,12 @@ import { useMemo, useState } from 'preact/hooks';
 import { Divider } from '../../components/divider';
 import { ErrorPage } from '../../components/error-page';
 import { FlexCenter } from '../../components/flex-center';
-import { EditablePanelTitle } from '../../components/panel-title';
 import { PlayableBoard } from '../../components/playable-board';
 import { AppControls } from '../../components/room-controls';
 import { ACTOR_FLIP_ANIMATE_DURATION } from '../../components/simple-board';
 import {
   ThemedButton,
+  ThemedFormLabel,
   ThemedFormLine,
   ThemedInput,
 } from '../../components/themed-form';
@@ -159,11 +159,15 @@ const NonEmptyBoardExplorer = ({
       <FlexCenter wrap>
         <ThemedPanel>
           <FlexCenter column>
-            <EditablePanelTitle
-              value={name}
-              placeholder="Board Explorer"
-              onChange={onChangeName}
-            />
+            <FlexCenter>
+              <ThemedFormLabel>Explore:</ThemedFormLabel>
+              <ThemedInput
+                size="long"
+                value={name}
+                placeholder="Untitled"
+                onInput={(e) => onChangeName(e.currentTarget.value)}
+              />
+            </FlexCenter>
             <RenderWhen when={solutions.length > 0}>
               <Divider />
               {solutions.map((solution, idx) => {

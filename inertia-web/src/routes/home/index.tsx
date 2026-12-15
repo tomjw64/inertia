@@ -10,6 +10,7 @@ import { ThemedPanel } from '../../components/themed-panel';
 import { FlexCenter } from '../../components/flex-center';
 import {
   ThemedButton,
+  ThemedFormLabel,
   ThemedFormLine,
   ThemedInput,
   ThemedLinkButton,
@@ -105,7 +106,7 @@ const SettingsSection = () => {
     <>
       <Divider text={'Settings'} />
       <FlexCenter>
-        <div className={style.nameHeader}>Name:</div>
+        <ThemedFormLabel>Name:</ThemedFormLabel>
         <ThemedFormLine>
           <ThemedInput
             value={nameInput}
