@@ -1,5 +1,3 @@
-import KeyboardArrowDownIcon from '@material-symbols/svg-600/outlined/keyboard_arrow_down.svg';
-import KeyboardArrowUpIcon from '@material-symbols/svg-600/outlined/keyboard_arrow_up.svg';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { FlexCenter } from '../../components/flex-center';
 import { PlayableBoard } from '../../components/playable-board';
@@ -21,7 +19,6 @@ import { ErrorPage } from '../../components/error-page';
 import { PanelTitle } from '../../components/panel-title';
 import { Divider } from '../../components/divider';
 import { ThemedButton } from '../../components/themed-form';
-import { Expandable } from '../../components/expandable';
 import { Inset } from '../../components/inset';
 import { CHECK_SOLUTION_RESULTS } from '../../utils/check-solution-result';
 import { mmssccFormat } from '../../utils/time';
@@ -34,7 +31,7 @@ import { minBy } from 'es-toolkit';
 import { usePopup } from '../../utils/popup';
 import { Popup } from '../../components/popup';
 import { shake } from '../../animations/shake';
-import { BlockText } from '../../components/block-text';
+import { Modal } from '../../components/modal';
 
 type SolveResult = {
   time: number;
@@ -61,6 +58,63 @@ const resultToShareableLines = (result: SolveResult) => {
   return `${CHECK_SOLUTION_RESULT_TO_EMOJI[result.outcome]} ${mmssccFormat(result.time)}`;
 };
 
+const ResultsModal = ({
+  shareableResultLines,
+  onCopy,
+  onClose,
+}: {
+  shareableResultLines: string[];
+  onCopy: () => void;
+  onClose: () => void;
+}) => {
+  const copiedPopupElement = useRef<HTMLDivElement>(null);
+  const popup = usePopup();
+
+  return (
+    <Modal onClose={onClose}>
+      <ThemedPanel>
+        <FlexCenter column>
+          <PanelTitle>Results</PanelTitle>
+          <Divider />
+          <Inset>
+            {shareableResultLines.map((line) => (
+              <p className={style.shareableResultLine} key={line}>
+                {line}
+              </p>
+            ))}
+          </Inset>
+          <p className={style.legend}>
+            {RED_CIRCLE} No solution {YELLOW_CIRCLE} Solved {GREEN_CIRCLE}{' '}
+            Optimal
+          </p>
+          <Divider />
+          <FlexCenter>
+            <div>
+              <ThemedButton
+                onClick={() => {
+                  onCopy();
+                  navigator.clipboard
+                    .writeText(shareableResultLines.join('\n'))
+                    .then(() => popup(copiedPopupElement.current))
+                    .catch((e) => {
+                      throw new Error('Failed to write to clipboard: ', e);
+                    });
+                }}
+              >
+                Copy
+              </ThemedButton>
+              <Popup ref={copiedPopupElement}>
+                Results copied to clipboard!
+              </Popup>
+            </div>
+            <ThemedButton onClick={onClose}>Close</ThemedButton>
+          </FlexCenter>
+        </FlexCenter>
+      </ThemedPanel>
+    </Modal>
+  );
+};
+
 export const Daily = () => {
   const [fetchError, setFetchError] = useState(false);
   const [date, setDate] = useState('');
@@ -70,18 +124,12 @@ export const Daily = () => {
   const [isOptimalSolutionFound, setIsOptimalSolutionFound] = useState(false);
   const { timeMillis } = useStopwatch({ paused: isOptimalSolutionFound });
 
-  const [isLegendExpanded, setIsLegendExpanded] = useState(false);
-  const LegendExpandIcon = isLegendExpanded
-    ? KeyboardArrowUpIcon
-    : KeyboardArrowDownIcon;
-
-  const sharePopupElement = useRef<HTMLDivElement>(null);
-  const popup = usePopup();
+  const [isResultsOpen, setIsResultsOpen] = useState(false);
 
   const resetButton = useRef<HTMLDivElement>(null);
   const emphasizeReset = () => shake(resetButton.current);
-  const shareButton = useRef<HTMLDivElement>(null);
-  const emphasizeShare = () => shake(shareButton.current);
+  const resultsButton = useRef<HTMLDivElement>(null);
+  const emphasizeResults = () => shake(resultsButton.current);
 
   const [wereResultsCopied, setWereResultsCopied] = useState(false);
 
@@ -110,7 +158,9 @@ export const Daily = () => {
   useEffect(() => {
     let interval: ReturnType<typeof setInterval> | undefined;
     if (isSolution && !wereResultsCopied) {
-      const emphasis = isOptimalSolutionFound ? emphasizeShare : emphasizeReset;
+      const emphasis = isOptimalSolutionFound
+        ? emphasizeResults
+        : emphasizeReset;
       interval = setInterval(emphasis, 2000);
     }
     return () => clearInterval(interval);
@@ -198,31 +248,6 @@ export const Daily = () => {
               <FullWidth>
                 <SolutionTray solution={solution} expanded />
               </FullWidth>
-              <RenderWhen when={results.length > 0}>
-                <Divider text="Results" />
-                <Inset>
-                  {shareableResultLines.map((result) => (
-                    <p className={style.shareableResultLine} key={result}>
-                      {result}
-                    </p>
-                  ))}
-                </Inset>
-                <FlexCenter column>
-                  <ThemedButton
-                    onClick={() => setIsLegendExpanded(!isLegendExpanded)}
-                  >
-                    Legend
-                    <LegendExpandIcon />
-                  </ThemedButton>
-                  <Expandable expanded={isLegendExpanded}>
-                    <Inset>
-                      <BlockText>{RED_CIRCLE}: No solution found</BlockText>
-                      <BlockText>{YELLOW_CIRCLE}: Solution found</BlockText>
-                      <BlockText>{GREEN_CIRCLE}: Best solution found</BlockText>
-                    </Inset>
-                  </Expandable>
-                </FlexCenter>
-              </RenderWhen>
               <Divider />
               <FlexCenter>
                 <div ref={resetButton}>
@@ -233,29 +258,13 @@ export const Daily = () => {
                     Reset
                   </ThemedButton>
                 </div>
-                <div>
-                  <div ref={shareButton}>
-                    <ThemedButton
-                      disabled={results.length === 0}
-                      onClick={() => {
-                        setWereResultsCopied(true);
-                        navigator.clipboard
-                          .writeText(shareableResultLines.join('\n'))
-                          .then(() => popup(sharePopupElement.current))
-                          .catch((e) => {
-                            throw new Error(
-                              'Failed to write to clipboard: ',
-                              e,
-                            );
-                          });
-                      }}
-                    >
-                      Share Results
-                    </ThemedButton>
-                  </div>
-                  <Popup ref={sharePopupElement}>
-                    Results copied to clipboard!
-                  </Popup>
+                <div ref={resultsButton}>
+                  <ThemedButton
+                    disabled={results.length === 0}
+                    onClick={() => setIsResultsOpen(true)}
+                  >
+                    Results
+                  </ThemedButton>
                 </div>
               </FlexCenter>
             </FlexCenter>
@@ -266,6 +275,13 @@ export const Daily = () => {
             onMoveActor={onMoveActor}
           />
         </FlexCenter>
+        <RenderWhen when={isResultsOpen}>
+          <ResultsModal
+            shareableResultLines={shareableResultLines}
+            onCopy={() => setWereResultsCopied(true)}
+            onClose={() => setIsResultsOpen(false)}
+          />
+        </RenderWhen>
       </RenderWhen>
     </>
   );
