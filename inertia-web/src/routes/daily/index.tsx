@@ -24,8 +24,6 @@ import { CHECK_SOLUTION_RESULTS } from '../../utils/check-solution-result';
 import { mmssccFormat } from '../../utils/time';
 import { useStopwatch } from '../../utils/hooks/use-stopwatch';
 import style from './style.module.scss';
-import { SolutionTray } from '../../components/solution-tray';
-import { FullWidth } from '../../components/full-width';
 import { SolveStats } from '../../components/solve-stats';
 import { minBy } from 'es-toolkit';
 import { usePopup } from '../../utils/popup';
@@ -251,10 +249,6 @@ export const Daily = () => {
                 best={bestMoves}
                 tries={results.length}
               />
-              <Divider text="Solution" />
-              <FullWidth>
-                <SolutionTray solution={solution} expanded />
-              </FullWidth>
               <Divider />
               <FlexCenter>
                 <div ref={resetButton}>
