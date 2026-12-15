@@ -3,10 +3,25 @@ import {
   decode_solution,
   encode_position,
   encode_solution,
+  Position,
 } from 'inertia-core';
 import { debounce } from 'es-toolkit';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { NamedPosition, NamedSolution } from '../types';
+
+const encodeNamedSolution = (solution: NamedSolution) =>
+  `${encode_solution(solution.solution)}${solution.name ? ':' + solution.name : ''}`;
+
+export const getBoardExplorerUrl = (
+  position: Position,
+  solutions: NamedSolution[] = [],
+) => {
+  const params = new URLSearchParams([
+    ['position', encode_position(position)],
+    ...solutions.map((solution) => ['solution', encodeNamedSolution(solution)]),
+  ]);
+  return `/explore?${params.toString()}`;
+};
 
 export const clearUrlParams = (params: string[]) => {
   for (const param of params) {
@@ -54,13 +69,7 @@ export const useUrlSyncedSolutionsState = () => {
   const [solutions, setSolutions] =
     useState<NamedSolution[]>(initialUrlSolutions);
   useEffect(() => {
-    debouncedSetUrlParam(
-      'solution',
-      solutions.map(
-        (solution) =>
-          `${encode_solution(solution.solution)}${solution.name ? ':' + solution.name : ''}`,
-      ),
-    );
+    debouncedSetUrlParam('solution', solutions.map(encodeNamedSolution));
   }, [solutions]);
   return [solutions, setSolutions] as [typeof solutions, typeof setSolutions];
 };

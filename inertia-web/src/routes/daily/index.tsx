@@ -32,6 +32,7 @@ import { usePopup } from '../../utils/popup';
 import { Popup } from '../../components/popup';
 import { shake } from '../../animations/shake';
 import { Modal } from '../../components/modal';
+import { getBoardExplorerUrl } from '../../utils/url-params';
 
 type SolveResult = {
   time: number;
@@ -54,15 +55,29 @@ const CHECK_SOLUTION_RESULT_TO_EMOJI = {
   [CHECK_SOLUTION_RESULTS.SuperiorSolution]: QUESTION_MARK,
 };
 
+const CHECK_SOLUTION_RESULT_TO_LABEL = {
+  [CHECK_SOLUTION_RESULTS.NotASolution]: 'No solution',
+  [CHECK_SOLUTION_RESULTS.InferiorSolution]: 'Solved',
+  [CHECK_SOLUTION_RESULTS.ComparableSolution]: 'Optimal',
+  [CHECK_SOLUTION_RESULTS.SuperiorSolution]: 'Unexpected',
+};
+
+const resultToNamedSolution = (result: SolveResult, index: number) => ({
+  name: `Attempt ${index + 1} (${CHECK_SOLUTION_RESULT_TO_LABEL[result.outcome]})`,
+  solution: result.solution,
+});
+
 const resultToShareableLines = (result: SolveResult) => {
   return `${CHECK_SOLUTION_RESULT_TO_EMOJI[result.outcome]} ${mmssccFormat(result.time)}`;
 };
 
 const ResultsModal = ({
   shareableResultLines,
+  onViewAttempts,
   onClose,
 }: {
   shareableResultLines: string[];
+  onViewAttempts: () => void;
   onClose: () => void;
 }) => {
   const copiedPopupElement = useRef<HTMLDivElement>(null);
@@ -86,7 +101,7 @@ const ResultsModal = ({
             Optimal
           </p>
           <Divider />
-          <FlexCenter>
+          <FlexCenter wrap>
             <div>
               <ThemedButton
                 onClick={() => {
@@ -104,6 +119,7 @@ const ResultsModal = ({
                 Results copied to clipboard!
               </Popup>
             </div>
+            <ThemedButton onClick={onViewAttempts}>View Attempts</ThemedButton>
             <ThemedButton onClick={onClose}>Close</ThemedButton>
           </FlexCenter>
         </FlexCenter>
@@ -267,6 +283,15 @@ export const Daily = () => {
         <RenderWhen when={isResultsOpen}>
           <ResultsModal
             shareableResultLines={shareableResultLines}
+            onViewAttempts={() =>
+              window.open(
+                getBoardExplorerUrl(
+                  initialPosition,
+                  results.map(resultToNamedSolution),
+                ),
+                '_blank',
+              )
+            }
             onClose={() => setIsResultsOpen(false)}
           />
         </RenderWhen>

@@ -1,12 +1,11 @@
 import {
-  encode_position,
-  encode_solution,
   get_difficulty,
   PlayerId,
   Position,
   RoundSummary as RoundSummaryState,
 } from 'inertia-core';
 import { BlockText } from '../block-text';
+import { getBoardExplorerUrl } from '../../utils/url-params';
 import { Divider } from '../divider';
 import { FlexCenter } from '../flex-center';
 import { PanelTitle } from '../panel-title';
@@ -46,29 +45,31 @@ export const RoundSummary = ({
     : 'unknown';
 
   const openBoardExplorer = () => {
-    const boardExplorerParams = new URLSearchParams();
-    if (state.last_round_board) {
-      boardExplorerParams.append(
-        'position',
-        encode_position(state.last_round_board),
-      );
+    if (!state.last_round_board) {
+      return;
     }
-    if (state.last_round_optimal_solution) {
-      boardExplorerParams.append(
-        'solution',
-        `${encode_solution(state.last_round_optimal_solution)}:Optimal solution:`,
-      );
-    }
-    if (state.last_round_solution) {
-      boardExplorerParams.append(
-        'solution',
-        `${encode_solution(
-          state.last_round_solution,
-        )}:${lastRoundSolverName}'s solution`,
-      );
-    }
-    const boardExplorerUrl = `/explore?${boardExplorerParams.toString()}`;
-    window.open(boardExplorerUrl, '_blank');
+    const solutions = [
+      ...(state.last_round_optimal_solution
+        ? [
+            {
+              name: 'Optimal solution',
+              solution: state.last_round_optimal_solution,
+            },
+          ]
+        : []),
+      ...(state.last_round_solution
+        ? [
+            {
+              name: `${lastRoundSolverName}'s solution`,
+              solution: state.last_round_solution,
+            },
+          ]
+        : []),
+    ];
+    window.open(
+      getBoardExplorerUrl(state.last_round_board, solutions),
+      '_blank',
+    );
   };
 
   return (
