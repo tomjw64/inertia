@@ -1,22 +1,22 @@
-import { apply_solution, Position, SolutionStep } from 'inertia-core';
+import { apply_solution, SolutionStep } from 'inertia-core';
 import { range } from 'es-toolkit';
 import { useMemo, useState } from 'preact/hooks';
 import { Divider } from '../../components/divider';
 import { ErrorPage } from '../../components/error-page';
 import { FlexCenter } from '../../components/flex-center';
 import { PanelTitle } from '../../components/panel-title';
+import { PositionNameInput } from '../../components/position-name-input';
 import { PlayableBoard } from '../../components/playable-board';
 import { AppControls } from '../../components/room-controls';
 import { ACTOR_FLIP_ANIMATE_DURATION } from '../../components/simple-board';
 import {
   ThemedButton,
-  ThemedFormLabel,
   ThemedFormLine,
   ThemedInput,
 } from '../../components/themed-form';
 import { ThemedPanel } from '../../components/themed-panel';
 import { RenderWhen } from '../../components/utils/RenderWhen';
-import { NamedSolution } from '../../types';
+import { NamedPosition, NamedSolution } from '../../types';
 import { useThrottledQueue } from '../../utils/hooks/use-throttled-queue';
 import {
   useUrlSyncedPositionsState,
@@ -83,24 +83,22 @@ export const BoardExplorer = () => {
 
   return (
     <NonEmptyBoardExplorer
-      initialPosition={namedPosition.position}
-      name={namedPosition.name ?? ''}
-      onChangeName={(name) =>
-        setPositions(positions.with(0, { ...namedPosition, name }))
+      namedPosition={namedPosition}
+      onChange={(namedPosition) =>
+        setPositions(positions.with(0, namedPosition))
       }
     />
   );
 };
 
 const NonEmptyBoardExplorer = ({
-  initialPosition,
-  name,
-  onChangeName,
+  namedPosition,
+  onChange,
 }: {
-  initialPosition: Position;
-  name: string;
-  onChangeName: (name: string) => void;
+  namedPosition: NamedPosition;
+  onChange: (namedPosition: NamedPosition) => void;
 }) => {
+  const initialPosition = namedPosition.position;
   const [solutions, setSolutions] = useUrlSyncedSolutionsState();
   const [activeSolutionIndex, setActiveSolutionIndex] = useState(-1);
   const [solutionStepIndex, setSolutionStepIndex] = useState(-1);
@@ -162,15 +160,10 @@ const NonEmptyBoardExplorer = ({
           <FlexCenter column>
             <PanelTitle>Board Explorer</PanelTitle>
             <Divider />
-            <FlexCenter>
-              <ThemedFormLabel>Name:</ThemedFormLabel>
-              <ThemedInput
-                size="long"
-                value={name}
-                placeholder="Untitled"
-                onInput={(e) => onChangeName(e.currentTarget.value)}
-              />
-            </FlexCenter>
+            <PositionNameInput
+              value={namedPosition.name ?? ''}
+              onChange={(name) => onChange({ ...namedPosition, name })}
+            />
             <RenderWhen when={solutions.length > 0}>
               <Divider />
               {solutions.map((solution, idx) => {
