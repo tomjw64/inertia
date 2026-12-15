@@ -84,9 +84,7 @@ export const BoardExplorer = () => {
   return (
     <NonEmptyBoardExplorer
       namedPosition={namedPosition}
-      onChange={(namedPosition) =>
-        setPositions(positions.with(0, namedPosition))
-      }
+      onChange={(namedPosition) => setPositions([namedPosition])}
     />
   );
 };
