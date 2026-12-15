@@ -1,10 +1,11 @@
-import { apply_solution, Position, SolutionStep } from 'inertia-core';
+import { apply_solution, SolutionStep } from 'inertia-core';
 import { range } from 'es-toolkit';
 import { useMemo, useState } from 'preact/hooks';
 import { Divider } from '../../components/divider';
 import { ErrorPage } from '../../components/error-page';
 import { FlexCenter } from '../../components/flex-center';
 import { PanelTitle } from '../../components/panel-title';
+import { PositionNameInput } from '../../components/position-name-input';
 import { PlayableBoard } from '../../components/playable-board';
 import { AppControls } from '../../components/room-controls';
 import { ACTOR_FLIP_ANIMATE_DURATION } from '../../components/simple-board';
@@ -15,10 +16,10 @@ import {
 } from '../../components/themed-form';
 import { ThemedPanel } from '../../components/themed-panel';
 import { RenderWhen } from '../../components/utils/RenderWhen';
-import { NamedSolution } from '../../types';
+import { NamedPosition, NamedSolution } from '../../types';
 import { useThrottledQueue } from '../../utils/hooks/use-throttled-queue';
 import {
-  useInitialUrlPositions,
+  useUrlSyncedPositionsState,
   useUrlSyncedSolutionsState,
 } from '../../utils/url-params';
 import { SolutionTray } from '../../components/solution-tray';
@@ -73,21 +74,29 @@ const ExpandableSolution = ({
 };
 
 export const BoardExplorer = () => {
-  const positions = useInitialUrlPositions();
-  const position = positions[0]?.position;
+  const [positions, setPositions] = useUrlSyncedPositionsState();
+  const namedPosition = positions[0];
 
-  if (!position) {
+  if (!namedPosition) {
     return <ErrorPage>Could not parse position from url.</ErrorPage>;
   }
 
-  return <NonEmptyBoardExplorer initialPosition={position} />;
+  return (
+    <NonEmptyBoardExplorer
+      namedPosition={namedPosition}
+      onChange={(namedPosition) => setPositions([namedPosition])}
+    />
+  );
 };
 
 const NonEmptyBoardExplorer = ({
-  initialPosition,
+  namedPosition,
+  onChange,
 }: {
-  initialPosition: Position;
+  namedPosition: NamedPosition;
+  onChange: (namedPosition: NamedPosition) => void;
 }) => {
+  const initialPosition = namedPosition.position;
   const [solutions, setSolutions] = useUrlSyncedSolutionsState();
   const [activeSolutionIndex, setActiveSolutionIndex] = useState(-1);
   const [solutionStepIndex, setSolutionStepIndex] = useState(-1);
@@ -148,6 +157,11 @@ const NonEmptyBoardExplorer = ({
         <ThemedPanel>
           <FlexCenter column>
             <PanelTitle>Board Explorer</PanelTitle>
+            <Divider />
+            <PositionNameInput
+              value={namedPosition.name ?? ''}
+              onChange={(name) => onChange({ ...namedPosition, name })}
+            />
             <RenderWhen when={solutions.length > 0}>
               <Divider />
               {solutions.map((solution, idx) => {

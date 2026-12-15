@@ -67,7 +67,13 @@ export const RoundSummary = ({
         : []),
     ];
     window.open(
-      getBoardExplorerUrl(state.last_round_board, solutions),
+      getBoardExplorerUrl(
+        {
+          name: `Round ${state.meta.round_number}`,
+          position: state.last_round_board,
+        },
+        solutions,
+      ),
       '_blank',
     );
   };

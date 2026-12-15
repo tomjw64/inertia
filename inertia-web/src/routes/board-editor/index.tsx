@@ -17,6 +17,7 @@ import { Divider } from '../../components/divider';
 import { ErrorPage } from '../../components/error-page';
 import { FlexCenter } from '../../components/flex-center';
 import { PanelTitle } from '../../components/panel-title';
+import { PositionNameInput } from '../../components/position-name-input';
 import { AppControls } from '../../components/room-controls';
 import {
   SimpleBoard,
@@ -96,13 +97,14 @@ export const BoardEditor = () => {
     clearUrlParams(['solution']);
   }, []);
 
-  const position = positions[0]?.position;
-  if (!position) {
+  const namedPosition = positions[0];
+  if (!namedPosition) {
     return <ErrorPage>Could not parse position from url.</ErrorPage>;
   }
+  const { position } = namedPosition;
 
   const openBoardExplorer = () => {
-    window.open(getBoardExplorerUrl(position), '_blank');
+    window.open(getBoardExplorerUrl(namedPosition), '_blank');
   };
 
   const openSolvedInBoardExplorer = () => {
@@ -115,7 +117,7 @@ export const BoardEditor = () => {
       );
     }
     const solutions = solution ? [{ name: 'Optimal', solution }] : [];
-    window.open(getBoardExplorerUrl(position, solutions), '_blank');
+    window.open(getBoardExplorerUrl(namedPosition, solutions), '_blank');
   };
 
   const handleClickRegion = (event: SquareMouseEvent) => {
@@ -127,7 +129,7 @@ export const BoardEditor = () => {
     ) {
       setPositions([
         {
-          name: '',
+          ...namedPosition,
           position: {
             ...position,
             walled_board: toggleWall(
@@ -165,7 +167,7 @@ export const BoardEditor = () => {
     if (isActorSelection(selection)) {
       setPositions([
         {
-          name: '',
+          ...namedPosition,
           position: {
             ...position,
             actor_squares: position.actor_squares.with(
@@ -182,7 +184,7 @@ export const BoardEditor = () => {
     if (selection === BoardSelection.GOAL) {
       setPositions([
         {
-          name: '',
+          ...namedPosition,
           position: {
             ...position,
             goal: squareIndex,
@@ -224,6 +226,11 @@ export const BoardEditor = () => {
         <ThemedPanel>
           <FlexCenter column>
             <PanelTitle>Board Editor</PanelTitle>
+            <Divider />
+            <PositionNameInput
+              value={namedPosition.name ?? ''}
+              onChange={(name) => setPositions([{ ...namedPosition, name }])}
+            />
             <Divider />
             <ThemedButton onClick={openBoardExplorer}>
               View in Board Explorer
