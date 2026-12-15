@@ -1,3 +1,6 @@
+@use 'sass:color';
+@use 'sass:map';
+
 $canonical-red: rgb(255, 0, 0);
 $canonical-green: rgb(0, 230, 0);
 $canonical-blue: rgb(40, 40, 255);
@@ -9,6 +12,23 @@ $canonical-colors: (
   'blue': $canonical-blue,
   'yellow': $canonical-yellow,
 );
+
+@function scale-colors($colors, $lightness) {
+  $scaled: ();
+  @each $name, $value in $colors {
+    $scaled: map.set(
+      $scaled,
+      $name,
+      color.scale($value, $lightness: $lightness)
+    );
+  }
+  @return $scaled;
+}
+
+$canonical-lighter-colors: scale-colors($canonical-colors, 75%);
+$canonical-light-colors: scale-colors($canonical-colors, 50%);
+$canonical-dark-colors: scale-colors($canonical-colors, -10%);
+$canonical-darker-colors: scale-colors($canonical-colors, -25%);
 
 $transparent: rgb(255, 255, 255, 0);
 $board-border-color: #888;

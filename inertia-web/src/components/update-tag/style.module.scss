@@ -1,3 +1,5 @@
+@use 'sass:map';
+@use '../../styles/common.scss';
 $tag-height: 2em;
 $sine-in-out: cubic-bezier(0.37, 0, 0.63, 1);
 
@@ -20,8 +22,10 @@ $sine-in-out: cubic-bezier(0.37, 0, 0.63, 1);
   display: flex;
   align-items: center;
   white-space: nowrap;
-  background-color: #d9d900;
-  filter: drop-shadow(0px 2px 0px #c2c200)
+  background-color: map.get(common.$canonical-dark-colors, 'yellow');
+  filter: drop-shadow(
+      0px 2px 0px map.get(common.$canonical-darker-colors, 'yellow')
+    )
     drop-shadow(0px 4px 6px rgba(0, 0, 0, 0.4));
   padding: 0.5em 1em;
   text-decoration: none;

@@ -35,13 +35,15 @@
   justify-content: center;
   position: relative;
 
-  @each $color-name, $value in common.$canonical-colors {
+  @each $color-name, $value in common.$canonical-lighter-colors {
     .indicator-#{$color-name} {
-      background: color.scale($value, $lightness: 75%);
+      background: $value;
     }
+  }
 
+  @each $color-name, $value in common.$canonical-light-colors {
     .indicator-#{$color-name}-emphasized {
-      background: color.scale($value, $lightness: 50%);
+      background: $value;
     }
   }
 }
