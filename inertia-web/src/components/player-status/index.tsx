@@ -5,6 +5,10 @@ import { RenderWhen } from '../utils/RenderWhen';
 import WifiIcon from '@material-symbols/svg-600/outlined/wifi.svg';
 import WifiOffIcon from '@material-symbols/svg-600/outlined/wifi_off.svg';
 
+export const PlayerList = ({ children }: { children: ComponentChildren }) => {
+  return <div className={style.playerList}>{children}</div>;
+};
+
 export const PlayerListItem = ({
   userPlayerId,
   playerInfo,
