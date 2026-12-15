@@ -1,34 +1,77 @@
 name: Deploy
-run-name: Deploy ${{ github.event_name == 'push' && 'from deploy/prod.env' || inputs.commit || 'latest master' }}
+run-name: >-
+  Deploy ${{
+    github.event_name == 'push' && 'deploy/prod.env to production' ||
+    github.event_name == 'workflow_run' && format('{0} to staging', github.event.workflow_run.head_sha) ||
+    format('{0} to {1}', inputs.commit || 'latest master', inputs.environment)
+  }}
 
 on:
   workflow_dispatch:
     inputs:
+      environment:
+        type: choice
+        options: [production, staging]
+        default: production
       commit:
         description: Full or short SHA of the commit to deploy. Leave blank for the latest master build.
   push:
     branches: [master]
     paths:
       - deploy/prod.env
-
-concurrency:
-  group: deploy-production
-  cancel-in-progress: false
+  workflow_run:
+    workflows: [Build]
+    types: [completed]
+    branches: [master]
 
 permissions:
   contents: write
   id-token: write
 
-env:
-  SITE_URL: https://inertia.bytwill.dev
-
 jobs:
+  target:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      environment: ${{ steps.target.outputs.environment }}
+      project: ${{ steps.target.outputs.project }}
+      site-url: ${{ steps.target.outputs.site-url }}
+    steps:
+      - id: target
+        env:
+          EVENT: ${{ github.event_name }}
+          INPUT_ENVIRONMENT: ${{ inputs.environment }}
+        run: |
+          case "$EVENT" in
+            push) environment=production ;;
+            workflow_run) environment=staging ;;
+            workflow_dispatch) environment="$INPUT_ENVIRONMENT" ;;
+          esac
+          case "$environment" in
+            production) project=inertia site_url=https://inertia.bytwill.dev ;;
+            staging) project=inertia-staging site_url=https://staging.inertia.bytwill.dev ;;
+            *) echo "::error::No environment for $EVENT"; exit 1 ;;
+          esac
+          {
+            echo "environment=$environment"
+            echo "project=$project"
+            echo "site-url=$site_url"
+          } >> "$GITHUB_OUTPUT"
+
   deploy:
+    needs: target
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    concurrency:
+      group: deploy-${{ needs.target.outputs.environment }}
+      cancel-in-progress: false
     environment:
-      name: production
-      url: ${{ env.SITE_URL }}
+      name: ${{ needs.target.outputs.environment }}
+      url: ${{ needs.target.outputs.site-url }}
+    env:
+      COMPOSE_PROJECT_NAME: ${{ needs.target.outputs.project }}
+      SITE_URL: ${{ needs.target.outputs.site-url }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -48,9 +91,12 @@ jobs:
         env:
           EVENT: ${{ github.event_name }}
           INPUT_COMMIT: ${{ inputs.commit }}
+          RUN_SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
           if [ "$EVENT" = push ]; then
             sha="$(sed -n 's/^TAG=//p' deploy/prod.env)"
+          elif [ "$EVENT" = workflow_run ]; then
+            sha="$RUN_SHA"
           elif [ -n "$INPUT_COMMIT" ]; then
             sha="$INPUT_COMMIT"
           else
@@ -95,6 +141,7 @@ jobs:
           docker image prune -af
 
       - name: Record tag
+        if: needs.target.outputs.environment == 'production'
         env:
           TAG: ${{ steps.tag.outputs.value }}
         run: |
@@ -110,6 +157,7 @@ jobs:
 
       - name: Summarize
         env:
+          ENVIRONMENT: ${{ needs.target.outputs.environment }}
           TAG: ${{ steps.tag.outputs.value }}
           PREVIOUS: ${{ steps.deploy.outputs.previous }}
           REPO_URL: ${{ github.server_url }}/${{ github.repository }}
@@ -117,7 +165,7 @@ jobs:
           is_sha() { [[ "$1" =~ ^[0-9a-f]{40}$ ]]; }
           link() { is_sha "$1" && echo "[\`$1\`]($REPO_URL/commit/$1)" || echo "\`$1\`"; }
           {
-            echo "### Deployed $(link "$TAG")"
+            echo "### Deployed $(link "$TAG") to $ENVIRONMENT"
             [ -z "$PREVIOUS" ] || echo "Previously running: $(link "$PREVIOUS")"
             if [ "$PREVIOUS" != "$TAG" ] && is_sha "$PREVIOUS"; then
               echo "[Changes]($REPO_URL/compare/$PREVIOUS...$TAG)"
