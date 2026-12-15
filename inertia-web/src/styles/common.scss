@@ -27,7 +27,8 @@ $canonical-colors: (
 
 $canonical-lighter-colors: scale-colors($canonical-colors, 75%);
 $canonical-light-colors: scale-colors($canonical-colors, 50%);
-$canonical-dark-colors: scale-colors($canonical-colors, -25%);
+$canonical-dark-colors: scale-colors($canonical-colors, -10%);
+$canonical-darker-colors: scale-colors($canonical-colors, -25%);
 
 $transparent: rgb(255, 255, 255, 0);
 $board-border-color: #888;

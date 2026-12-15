@@ -20,7 +20,7 @@
     color: #333333;
   }
 
-  @each $color-name, $value in common.$canonical-dark-colors {
+  @each $color-name, $value in common.$canonical-darker-colors {
     &.#{$color-name} {
       color: $value;
     }
