@@ -13,14 +13,19 @@ $canonical-colors: (
   'yellow': $canonical-yellow,
 );
 
-@function tint-colors($colors, $white-weight) {
+@function tint-colors($colors, $amount) {
   $tinted: ();
   @each $name, $value in $colors {
     $tinted: map.set(
       $tinted,
       $name,
       color.to-gamut(
-        color.mix(white, $value, $white-weight, $method: oklch),
+        color.scale(
+          $value,
+          $lightness: $amount,
+          $chroma: -0.5 * $amount,
+          $space: oklch
+        ),
         $method: local-minde
       )
     );
