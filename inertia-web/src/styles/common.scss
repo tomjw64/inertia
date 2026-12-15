@@ -13,22 +13,40 @@ $canonical-colors: (
   'yellow': $canonical-yellow,
 );
 
-@function scale-colors($colors, $lightness) {
-  $scaled: ();
+@function tint-colors($colors, $white-weight) {
+  $tinted: ();
   @each $name, $value in $colors {
-    $scaled: map.set(
-      $scaled,
+    $tinted: map.set(
+      $tinted,
       $name,
-      color.scale($value, $lightness: $lightness)
+      color.to-gamut(
+        color.mix(white, $value, $white-weight, $method: oklch),
+        $method: local-minde
+      )
     );
   }
-  @return $scaled;
+  @return $tinted;
 }
 
-$canonical-lighter-colors: scale-colors($canonical-colors, 75%);
-$canonical-light-colors: scale-colors($canonical-colors, 50%);
-$canonical-dark-colors: scale-colors($canonical-colors, -10%);
-$canonical-darker-colors: scale-colors($canonical-colors, -25%);
+@function shade-colors($colors, $lightness) {
+  $shaded: ();
+  @each $name, $value in $colors {
+    $shaded: map.set(
+      $shaded,
+      $name,
+      color.to-gamut(
+        color.scale($value, $lightness: $lightness, $space: oklch),
+        $method: local-minde
+      )
+    );
+  }
+  @return $shaded;
+}
+
+$canonical-lighter-colors: tint-colors($canonical-colors, 75%);
+$canonical-light-colors: tint-colors($canonical-colors, 50%);
+$canonical-dark-colors: shade-colors($canonical-colors, -10%);
+$canonical-darker-colors: shade-colors($canonical-colors, -25%);
 
 $transparent: rgb(255, 255, 255, 0);
 $board-border-color: #888;
