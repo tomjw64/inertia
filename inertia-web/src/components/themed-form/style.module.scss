@@ -1,4 +1,3 @@
-@use 'sass:map';
 @use '../../styles/common.scss';
 
 $button-height: 2.5em;
@@ -16,7 +15,7 @@ $button-height: 2.5em;
       border-left: 1px solid #cccccc;
     }
     &.button {
-      border-left: 1px solid map.get(common.$canonical-darker-colors, 'yellow');
+      border-left: 1px solid common.palette('yellow', 'darker');
     }
   }
 
@@ -29,7 +28,7 @@ $button-height: 2.5em;
       border-right: 1px solid #cccccc;
     }
     &.button {
-      border-right: 1px solid map.get(common.$canonical-darker-colors, 'yellow');
+      border-right: 1px solid common.palette('yellow', 'darker');
     }
   }
 
@@ -94,10 +93,8 @@ $button-height: 2.5em;
   display: flex;
   align-items: center;
   white-space: nowrap;
-  background-color: map.get(common.$canonical-dark-colors, 'yellow');
-  filter: drop-shadow(
-    0px 4px 0px map.get(common.$canonical-darker-colors, 'yellow')
-  );
+  background-color: common.palette('yellow', 'dark');
+  filter: drop-shadow(0px 4px 0px common.palette('yellow', 'darker'));
   padding: 0.5em 1em;
   text-decoration: none;
 
@@ -113,9 +110,7 @@ $button-height: 2.5em;
   &:not([disabled]):active {
     transform: translateY(2px);
     background-color: common.$canonical-yellow;
-    filter: drop-shadow(
-      0px 2px 0px map.get(common.$canonical-darker-colors, 'yellow')
-    );
+    filter: drop-shadow(0px 2px 0px common.palette('yellow', 'darker'));
   }
 
   > svg {
