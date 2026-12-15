@@ -74,19 +74,26 @@ const ExpandableSolution = ({
 
 export const BoardExplorer = () => {
   const positions = useInitialUrlPositions();
-  const position = positions[0]?.position;
+  const namedPosition = positions[0];
 
-  if (!position) {
+  if (!namedPosition) {
     return <ErrorPage>Could not parse position from url.</ErrorPage>;
   }
 
-  return <NonEmptyBoardExplorer initialPosition={position} />;
+  return (
+    <NonEmptyBoardExplorer
+      initialPosition={namedPosition.position}
+      title={namedPosition.name || 'Board Explorer'}
+    />
+  );
 };
 
 const NonEmptyBoardExplorer = ({
   initialPosition,
+  title,
 }: {
   initialPosition: Position;
+  title: string;
 }) => {
   const [solutions, setSolutions] = useUrlSyncedSolutionsState();
   const [activeSolutionIndex, setActiveSolutionIndex] = useState(-1);
@@ -147,7 +154,7 @@ const NonEmptyBoardExplorer = ({
       <FlexCenter wrap>
         <ThemedPanel>
           <FlexCenter column>
-            <PanelTitle>Board Explorer</PanelTitle>
+            <PanelTitle>{title}</PanelTitle>
             <RenderWhen when={solutions.length > 0}>
               <Divider />
               {solutions.map((solution, idx) => {

@@ -96,13 +96,14 @@ export const BoardEditor = () => {
     clearUrlParams(['solution']);
   }, []);
 
-  const position = positions[0]?.position;
-  if (!position) {
+  const namedPosition = positions[0];
+  if (!namedPosition) {
     return <ErrorPage>Could not parse position from url.</ErrorPage>;
   }
+  const { position } = namedPosition;
 
   const openBoardExplorer = () => {
-    window.open(getBoardExplorerUrl(position), '_blank');
+    window.open(getBoardExplorerUrl(namedPosition), '_blank');
   };
 
   const openSolvedInBoardExplorer = () => {
@@ -115,7 +116,7 @@ export const BoardEditor = () => {
       );
     }
     const solutions = solution ? [{ name: 'Optimal', solution }] : [];
-    window.open(getBoardExplorerUrl(position, solutions), '_blank');
+    window.open(getBoardExplorerUrl(namedPosition, solutions), '_blank');
   };
 
   const handleClickRegion = (event: SquareMouseEvent) => {

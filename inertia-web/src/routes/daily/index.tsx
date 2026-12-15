@@ -273,7 +273,7 @@ export const Daily = () => {
             onViewAttempts={() =>
               window.open(
                 getBoardExplorerUrl(
-                  initialPosition,
+                  { name: `Daily Puzzle - ${date}`, position: initialPosition },
                   results.map(resultToNamedSolution),
                 ),
                 '_blank',
