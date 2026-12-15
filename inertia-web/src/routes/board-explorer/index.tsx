@@ -4,7 +4,7 @@ import { useMemo, useState } from 'preact/hooks';
 import { Divider } from '../../components/divider';
 import { ErrorPage } from '../../components/error-page';
 import { FlexCenter } from '../../components/flex-center';
-import { PanelTitle } from '../../components/panel-title';
+import { EditablePanelTitle } from '../../components/panel-title';
 import { PlayableBoard } from '../../components/playable-board';
 import { AppControls } from '../../components/room-controls';
 import { ACTOR_FLIP_ANIMATE_DURATION } from '../../components/simple-board';
@@ -18,7 +18,7 @@ import { RenderWhen } from '../../components/utils/RenderWhen';
 import { NamedSolution } from '../../types';
 import { useThrottledQueue } from '../../utils/hooks/use-throttled-queue';
 import {
-  useInitialUrlPositions,
+  useUrlSyncedPositionsState,
   useUrlSyncedSolutionsState,
 } from '../../utils/url-params';
 import { SolutionTray } from '../../components/solution-tray';
@@ -73,7 +73,7 @@ const ExpandableSolution = ({
 };
 
 export const BoardExplorer = () => {
-  const positions = useInitialUrlPositions();
+  const [positions, setPositions] = useUrlSyncedPositionsState();
   const namedPosition = positions[0];
 
   if (!namedPosition) {
@@ -83,17 +83,22 @@ export const BoardExplorer = () => {
   return (
     <NonEmptyBoardExplorer
       initialPosition={namedPosition.position}
-      title={namedPosition.name || 'Board Explorer'}
+      name={namedPosition.name ?? ''}
+      onChangeName={(name) =>
+        setPositions(positions.with(0, { ...namedPosition, name }))
+      }
     />
   );
 };
 
 const NonEmptyBoardExplorer = ({
   initialPosition,
-  title,
+  name,
+  onChangeName,
 }: {
   initialPosition: Position;
-  title: string;
+  name: string;
+  onChangeName: (name: string) => void;
 }) => {
   const [solutions, setSolutions] = useUrlSyncedSolutionsState();
   const [activeSolutionIndex, setActiveSolutionIndex] = useState(-1);
@@ -154,7 +159,11 @@ const NonEmptyBoardExplorer = ({
       <FlexCenter wrap>
         <ThemedPanel>
           <FlexCenter column>
-            <PanelTitle>{title}</PanelTitle>
+            <EditablePanelTitle
+              value={name}
+              placeholder="Board Explorer"
+              onChange={onChangeName}
+            />
             <RenderWhen when={solutions.length > 0}>
               <Divider />
               {solutions.map((solution, idx) => {
