@@ -53,21 +53,14 @@ const CHECK_SOLUTION_RESULT_TO_EMOJI = {
   [CHECK_SOLUTION_RESULTS.SuperiorSolution]: QUESTION_MARK,
 };
 
-const CHECK_SOLUTION_RESULT_TO_LABEL = {
-  [CHECK_SOLUTION_RESULTS.NotASolution]: 'No solution',
-  [CHECK_SOLUTION_RESULTS.InferiorSolution]: 'Solved',
-  [CHECK_SOLUTION_RESULTS.ComparableSolution]: 'Optimal',
-  [CHECK_SOLUTION_RESULTS.SuperiorSolution]: 'Unexpected',
-};
-
-const resultToNamedSolution = (result: SolveResult, index: number) => ({
-  name: `Attempt ${index + 1} (${CHECK_SOLUTION_RESULT_TO_LABEL[result.outcome]})`,
-  solution: result.solution,
-});
-
 const resultToShareableLines = (result: SolveResult) => {
   return `${CHECK_SOLUTION_RESULT_TO_EMOJI[result.outcome]} ${mmssccFormat(result.time)}`;
 };
+
+const resultToNamedSolution = (result: SolveResult) => ({
+  name: resultToShareableLines(result),
+  solution: result.solution,
+});
 
 const ResultsModal = ({
   shareableResultLines,
