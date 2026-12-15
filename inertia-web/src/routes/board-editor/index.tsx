@@ -6,8 +6,6 @@ import {
   WallGroup,
 } from 'inertia-core';
 import {
-  encode_position,
-  encode_solution,
   get_min_assists_board,
   get_group_min_moves_board,
   get_min_moves_board,
@@ -30,6 +28,7 @@ import { ThemedPanel } from '../../components/themed-panel';
 import { emptyBoard } from '../../utils/board';
 import {
   clearUrlParams,
+  getBoardExplorerUrl,
   useUrlSyncedPositionsState,
 } from '../../utils/url-params';
 import {
@@ -103,15 +102,10 @@ export const BoardEditor = () => {
   }
 
   const openBoardExplorer = () => {
-    const boardExplorerParams = new URLSearchParams();
-    boardExplorerParams.append('position', encode_position(position));
-    const boardExplorerUrl = `/explore?${boardExplorerParams.toString()}`;
-    window.open(boardExplorerUrl, '_blank');
+    window.open(getBoardExplorerUrl(position), '_blank');
   };
 
   const openSolvedInBoardExplorer = () => {
-    const boardExplorerParams = new URLSearchParams();
-    boardExplorerParams.append('position', encode_position(position));
     const start = Date.now();
     const solution = solve(position);
     const end = Date.now();
@@ -119,13 +113,9 @@ export const BoardEditor = () => {
       console.log(
         `Solution of length ${solution?.length} solved in ${(end - start) / 1000} seconds.`,
       );
-      boardExplorerParams.append(
-        'solution',
-        `${encode_solution(solution)}:Optimal`,
-      );
     }
-    const boardExplorerUrl = `/explore?${boardExplorerParams.toString()}`;
-    window.open(boardExplorerUrl, '_blank');
+    const solutions = solution ? [{ name: 'Optimal', solution }] : [];
+    window.open(getBoardExplorerUrl(position, solutions), '_blank');
   };
 
   const handleClickRegion = (event: SquareMouseEvent) => {

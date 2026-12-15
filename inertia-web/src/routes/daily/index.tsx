@@ -24,14 +24,13 @@ import { CHECK_SOLUTION_RESULTS } from '../../utils/check-solution-result';
 import { mmssccFormat } from '../../utils/time';
 import { useStopwatch } from '../../utils/hooks/use-stopwatch';
 import style from './style.module.scss';
-import { SolutionTray } from '../../components/solution-tray';
-import { FullWidth } from '../../components/full-width';
 import { SolveStats } from '../../components/solve-stats';
 import { minBy } from 'es-toolkit';
 import { usePopup } from '../../utils/popup';
 import { Popup } from '../../components/popup';
 import { shake } from '../../animations/shake';
 import { Modal } from '../../components/modal';
+import { getBoardExplorerUrl } from '../../utils/url-params';
 
 type SolveResult = {
   time: number;
@@ -58,11 +57,18 @@ const resultToShareableLines = (result: SolveResult) => {
   return `${CHECK_SOLUTION_RESULT_TO_EMOJI[result.outcome]} ${mmssccFormat(result.time)}`;
 };
 
+const resultToNamedSolution = (result: SolveResult) => ({
+  name: resultToShareableLines(result),
+  solution: result.solution,
+});
+
 const ResultsModal = ({
   shareableResultLines,
+  onViewAttempts,
   onClose,
 }: {
   shareableResultLines: string[];
+  onViewAttempts: () => void;
   onClose: () => void;
 }) => {
   const copiedPopupElement = useRef<HTMLDivElement>(null);
@@ -86,7 +92,7 @@ const ResultsModal = ({
             Optimal
           </p>
           <Divider />
-          <FlexCenter>
+          <FlexCenter wrap>
             <div>
               <ThemedButton
                 onClick={() => {
@@ -104,6 +110,7 @@ const ResultsModal = ({
                 Results copied to clipboard!
               </Popup>
             </div>
+            <ThemedButton onClick={onViewAttempts}>View Attempts</ThemedButton>
             <ThemedButton onClick={onClose}>Close</ThemedButton>
           </FlexCenter>
         </FlexCenter>
@@ -235,10 +242,6 @@ export const Daily = () => {
                 best={bestMoves}
                 tries={results.length}
               />
-              <Divider text="Solution" />
-              <FullWidth>
-                <SolutionTray solution={solution} expanded />
-              </FullWidth>
               <Divider />
               <FlexCenter>
                 <div ref={resetButton}>
@@ -267,6 +270,15 @@ export const Daily = () => {
         <RenderWhen when={isResultsOpen}>
           <ResultsModal
             shareableResultLines={shareableResultLines}
+            onViewAttempts={() =>
+              window.open(
+                getBoardExplorerUrl(
+                  initialPosition,
+                  results.map(resultToNamedSolution),
+                ),
+                '_blank',
+              )
+            }
             onClose={() => setIsResultsOpen(false)}
           />
         </RenderWhen>
