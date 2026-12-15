@@ -60,11 +60,9 @@ const resultToShareableLines = (result: SolveResult) => {
 
 const ResultsModal = ({
   shareableResultLines,
-  onCopy,
   onClose,
 }: {
   shareableResultLines: string[];
-  onCopy: () => void;
   onClose: () => void;
 }) => {
   const copiedPopupElement = useRef<HTMLDivElement>(null);
@@ -92,7 +90,6 @@ const ResultsModal = ({
             <div>
               <ThemedButton
                 onClick={() => {
-                  onCopy();
                   navigator.clipboard
                     .writeText(shareableResultLines.join('\n'))
                     .then(() => popup(copiedPopupElement.current))
@@ -128,10 +125,6 @@ export const Daily = () => {
 
   const resetButton = useRef<HTMLDivElement>(null);
   const emphasizeReset = () => shake(resetButton.current);
-  const resultsButton = useRef<HTMLDivElement>(null);
-  const emphasizeResults = () => shake(resultsButton.current);
-
-  const [wereResultsCopied, setWereResultsCopied] = useState(false);
 
   const actorSquares = apply_solution(initialPosition, solution);
   const isSolution = is_solution(initialPosition, solution);
@@ -157,14 +150,11 @@ export const Daily = () => {
 
   useEffect(() => {
     let interval: ReturnType<typeof setInterval> | undefined;
-    if (isSolution && !wereResultsCopied) {
-      const emphasis = isOptimalSolutionFound
-        ? emphasizeResults
-        : emphasizeReset;
-      interval = setInterval(emphasis, 2000);
+    if (isSolution && !isOptimalSolutionFound) {
+      interval = setInterval(emphasizeReset, 2000);
     }
     return () => clearInterval(interval);
-  }, [isOptimalSolutionFound, isSolution, wereResultsCopied]);
+  }, [isOptimalSolutionFound, isSolution]);
 
   useEffect(() => {
     const getDailyPosition = async () => {
@@ -196,6 +186,7 @@ export const Daily = () => {
         const result = data.result as CheckSolutionResult;
         if (result === CHECK_SOLUTION_RESULTS.ComparableSolution) {
           setIsOptimalSolutionFound(true);
+          setIsResultsOpen(true);
         }
         setResults((currentResults) => [
           ...currentResults,
@@ -258,14 +249,12 @@ export const Daily = () => {
                     Reset
                   </ThemedButton>
                 </div>
-                <div ref={resultsButton}>
-                  <ThemedButton
-                    disabled={results.length === 0}
-                    onClick={() => setIsResultsOpen(true)}
-                  >
-                    Results
-                  </ThemedButton>
-                </div>
+                <ThemedButton
+                  disabled={results.length === 0}
+                  onClick={() => setIsResultsOpen(true)}
+                >
+                  Results
+                </ThemedButton>
               </FlexCenter>
             </FlexCenter>
           </ThemedPanel>
@@ -278,7 +267,6 @@ export const Daily = () => {
         <RenderWhen when={isResultsOpen}>
           <ResultsModal
             shareableResultLines={shareableResultLines}
-            onCopy={() => setWereResultsCopied(true)}
             onClose={() => setIsResultsOpen(false)}
           />
         </RenderWhen>
