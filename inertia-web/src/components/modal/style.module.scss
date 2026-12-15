@@ -1,0 +1,10 @@
+.modal {
+  padding: 0;
+  border: none;
+  background: none;
+  overflow: visible;
+
+  &::backdrop {
+    background: rgba(0, 0, 0, 0.6);
+  }
+}
