@@ -47,6 +47,48 @@ impl Difficulty {
   }
 }
 
+#[derive(Debug, PartialEq, Eq, Copy, Clone)]
+pub struct DifficultyRange {
+  min: Difficulty,
+  max: Difficulty,
+}
+
+impl DifficultyRange {
+  pub fn between(a: Difficulty, b: Difficulty) -> Self {
+    Self {
+      min: a.min(b),
+      max: a.max(b),
+    }
+  }
+
+  pub fn exactly(difficulty: Difficulty) -> Self {
+    Self {
+      min: difficulty,
+      max: difficulty,
+    }
+  }
+
+  pub fn from_bounds(
+    a: Option<Difficulty>,
+    b: Option<Difficulty>,
+  ) -> Option<Self> {
+    match (a, b) {
+      (Some(a), Some(b)) => Some(Self::between(a, b)),
+      (Some(difficulty), None) | (None, Some(difficulty)) => {
+        Some(Self::exactly(difficulty))
+      }
+      (None, None) => None,
+    }
+  }
+}
+
+impl Distribution<Difficulty> for DifficultyRange {
+  fn sample<R: Rng + ?Sized>(&self, rng: &mut R) -> Difficulty {
+    Difficulty::try_from(rng.gen_range(u8::from(self.min)..=u8::from(self.max)))
+      .expect("range bounds are valid difficulties")
+  }
+}
+
 impl Distribution<Difficulty> for Standard {
   fn sample<R: Rng + ?Sized>(&self, rng: &mut R) -> Difficulty {
     Difficulty::try_from(rng.gen_range(0..=4))
@@ -80,4 +122,37 @@ pub fn get_solution_internal_difficulty(solution: &Solution) -> usize {
     _ => 11,
   };
   result
+}
+
+#[cfg(test)]
+mod tests {
+  use super::*;
+  use Difficulty::*;
+  use pretty_assertions::assert_eq;
+  use rstest::rstest;
+
+  #[rstest]
+  #[case(Easiest, Hardest, DifficultyRange { min: Easiest, max: Hardest })]
+  #[case(Hardest, Easiest, DifficultyRange { min: Easiest, max: Hardest })]
+  #[case(Medium, Medium, DifficultyRange { min: Medium, max: Medium })]
+  fn test_difficulty_range_between(
+    #[case] a: Difficulty,
+    #[case] b: Difficulty,
+    #[case] expected: DifficultyRange,
+  ) {
+    assert_eq!(DifficultyRange::between(a, b), expected);
+  }
+
+  #[rstest]
+  #[case(Some(Hard), Some(Easy), Some(DifficultyRange::between(Easy, Hard)))]
+  #[case(Some(Hardest), None, Some(DifficultyRange::exactly(Hardest)))]
+  #[case(None, Some(Easiest), Some(DifficultyRange::exactly(Easiest)))]
+  #[case(None, None, None)]
+  fn test_difficulty_range_from_bounds(
+    #[case] a: Option<Difficulty>,
+    #[case] b: Option<Difficulty>,
+    #[case] expected: Option<DifficultyRange>,
+  ) {
+    assert_eq!(DifficultyRange::from_bounds(a, b), expected);
+  }
 }

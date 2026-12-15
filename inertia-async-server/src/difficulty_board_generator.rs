@@ -1,5 +1,5 @@
 use inertia_core::mechanics::SolvedPosition;
-use inertia_core::solvers::Difficulty;
+use inertia_core::solvers::DifficultyRange;
 use sqlx::SqlitePool;
 
 use crate::db_utils::get_position_from_db_coordinates;
@@ -8,20 +8,14 @@ use crate::db_utils::get_random_db_position_coordinates_in_difficulty_range;
 #[derive(Debug, Clone)]
 pub struct DifficultyDbBoardGenerator {
   db_pool: SqlitePool,
-  min_difficulty: Difficulty,
-  max_difficulty: Difficulty,
+  difficulty_range: DifficultyRange,
 }
 
 impl DifficultyDbBoardGenerator {
-  pub fn new(
-    db_pool: SqlitePool,
-    min_difficulty: Difficulty,
-    max_difficulty: Difficulty,
-  ) -> Self {
+  pub fn new(db_pool: SqlitePool, difficulty_range: DifficultyRange) -> Self {
     Self {
       db_pool,
-      min_difficulty,
-      max_difficulty,
+      difficulty_range,
     }
   }
 
@@ -29,8 +23,7 @@ impl DifficultyDbBoardGenerator {
     get_position_from_db_coordinates(
       &self.db_pool,
       get_random_db_position_coordinates_in_difficulty_range(
-        self.min_difficulty,
-        self.max_difficulty,
+        self.difficulty_range,
       ),
     )
     .await

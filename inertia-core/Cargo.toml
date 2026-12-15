@@ -25,6 +25,7 @@ rustversion = "1.0"
 insta = "1.43.1"
 pretty_assertions = "1.4.1"
 inertia-fixtures = { path = "../inertia-fixtures/" }
+rstest = "0.29.1"
 
 [profile.dev.package]
 insta.opt-level = 3
