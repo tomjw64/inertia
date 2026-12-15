@@ -161,6 +161,7 @@ const NonEmptyBoardExplorer = ({
         <ThemedPanel>
           <FlexCenter column>
             <PanelTitle>Board Explorer</PanelTitle>
+            <Divider />
             <FlexCenter>
               <ThemedFormLabel>Name:</ThemedFormLabel>
               <ThemedInput
