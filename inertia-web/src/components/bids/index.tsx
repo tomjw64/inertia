@@ -6,7 +6,7 @@ import { FlexCenter } from '../flex-center';
 import { PanelTitle } from '../panel-title';
 import { get_next_solver } from 'inertia-core';
 import { RenderWhen } from '../utils/RenderWhen';
-import { PlayerListItem } from '../player-status';
+import { PlayerList, PlayerListItem } from '../player-status';
 import { useState } from 'preact/hooks';
 import { BlockText } from '../block-text';
 import { FullWidth } from '../full-width';
@@ -48,7 +48,7 @@ export const Bids = ({
           <PanelTitle>Bids</PanelTitle>
           <Divider />
           <FullWidth>
-            <div className={style.players}>
+            <PlayerList>
               {displayedPlayers.map(([playerId, playerInfo]) => {
                 return (
                   <PlayerItem
@@ -63,7 +63,7 @@ export const Bids = ({
                   />
                 );
               })}
-            </div>
+            </PlayerList>
             <RenderWhen when={useCompactPlayers}>
               <BlockText>{numOmittedPlayers} more players</BlockText>
             </RenderWhen>

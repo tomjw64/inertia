@@ -1,6 +1,13 @@
+.playerList {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2em;
+}
+
 .playerItem {
   display: flex;
   justify-content: space-between;
+  align-items: center;
 
   &.isPlayer .playerName {
     text-decoration: underline;
@@ -10,6 +17,7 @@
 
 .playerNameAndStatus {
   display: flex;
+  align-items: center;
 }
 
 .playerMetaStatus {
