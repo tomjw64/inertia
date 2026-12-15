@@ -1,6 +1,5 @@
 @use 'sass:color';
 @use 'sass:map';
-@use 'sass:math';
 
 $canonical-red: rgb(255, 0, 0);
 $canonical-green: rgb(0, 230, 0);
@@ -14,69 +13,54 @@ $canonical-colors: (
   'yellow': $canonical-yellow,
 );
 
-$palette-tier-lightness: (
-  'lighter': 75%,
-  'light': 50%,
-  'base': 0%,
-  'dark': -10%,
-  'darker': -25%,
-);
+@function fit-to-gamut($color) {
+  @return color.to-gamut($color, $method: local-minde);
+}
 
-$default-palette-tuning: (
-  'tint-chroma': 0.5,
-  'shade-hue': 0deg,
-);
-
-$palette-tuning: (
-  'yellow': (
-    'tint-chroma': 0.7,
-    'shade-hue': -60deg,
-  ),
-);
-
-@function palette-tier($base, $lightness, $tuning) {
-  @if $lightness == 0% {
-    @return $base;
-  }
-  @if $lightness > 0% {
-    @return color.to-gamut(
-      color.scale(
-        $base,
-        $lightness: $lightness,
-        $chroma: -1 * map.get($tuning, 'tint-chroma') * $lightness,
-        $space: oklch
-      ),
-      $method: local-minde
-    );
-  }
-  $darkened: color.scale($base, $lightness: $lightness, $space: oklch);
-  $hue-shift: math.div($lightness, -100%) * map.get($tuning, 'shade-hue');
-  @return color.to-gamut(
-    color.adjust($darkened, $hue: $hue-shift, $space: oklch),
-    $method: local-minde
+@function tint($color, $amount, $chroma-ratio) {
+  @return fit-to-gamut(
+    color.scale(
+      $color,
+      $lightness: $amount,
+      $chroma: -$chroma-ratio * $amount,
+      $space: oklch
+    )
   );
 }
 
-@function palette-tiers($name, $base) {
-  $tuning: map.merge(
-    $default-palette-tuning,
-    map.get($palette-tuning, $name) or ()
+@function shade($color, $amount, $hue-shift) {
+  $darkened: color.scale($color, $lightness: -$amount, $space: oklch);
+  @return fit-to-gamut(
+    color.adjust($darkened, $hue: $hue-shift, $space: oklch)
   );
-  $tiers: ();
-  @each $tier, $lightness in $palette-tier-lightness {
-    $tiers: map.set($tiers, $tier, palette-tier($base, $lightness, $tuning));
-  }
-  @return $tiers;
 }
 
-$canonical-palette: ();
-@each $name, $base in $canonical-colors {
-  $canonical-palette: map.set(
-    $canonical-palette,
-    $name,
-    palette-tiers($name, $base)
+@function tiers(
+  $color,
+  $tint-chroma-ratio: 0.5,
+  $dark-hue-shift: 0deg,
+  $darker-hue-shift: 0deg
+) {
+  @return (
+    'lighter': tint($color, 75%, $tint-chroma-ratio),
+    'light': tint($color, 50%, $tint-chroma-ratio),
+    'base': $color,
+    'dark': shade($color, 10%, $dark-hue-shift),
+    'darker': shade($color, 25%, $darker-hue-shift)
   );
 }
+
+$canonical-palette: (
+  'red': tiers($canonical-red),
+  'green': tiers($canonical-green),
+  'blue': tiers($canonical-blue),
+  'yellow': tiers(
+      $canonical-yellow,
+      $tint-chroma-ratio: 0.7,
+      $dark-hue-shift: -6deg,
+      $darker-hue-shift: -15deg
+    ),
+);
 
 @function palette($name, $tier) {
   @return map.get($canonical-palette, $name, $tier);
