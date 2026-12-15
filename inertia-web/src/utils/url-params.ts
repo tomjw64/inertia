@@ -74,18 +74,28 @@ export const useUrlSyncedSolutionsState = () => {
   return [solutions, setSolutions] as [typeof solutions, typeof setSolutions];
 };
 
+const splitNamedParam = (param: string) => {
+  const separatorIndex = param.indexOf(':');
+  if (separatorIndex === -1) {
+    return { encoded: param };
+  }
+  return {
+    encoded: param.slice(0, separatorIndex),
+    name: param.slice(separatorIndex + 1),
+  };
+};
+
 export const useInitialUrlPositions = () => {
   return useMemo(
     () =>
       new URLSearchParams(window.location.search)
         .getAll('position')
         .flatMap((param) => {
-          const nameAndPosition = param.split(':');
-          const [positionBytes, name] = nameAndPosition;
-          if (!positionBytes) {
+          const { encoded, name } = splitNamedParam(param);
+          if (!encoded) {
             return [];
           }
-          const position = decode_position(positionBytes);
+          const position = decode_position(encoded);
           if (!position) {
             return [];
           }
@@ -101,12 +111,11 @@ export const useInitialUrlSolutions = () => {
       new URLSearchParams(window.location.search)
         .getAll('solution')
         .flatMap((param) => {
-          const nameAndSolution = param.split(':');
-          const [solutionBytes, name] = nameAndSolution;
-          if (!solutionBytes) {
+          const { encoded, name } = splitNamedParam(param);
+          if (!encoded) {
             return [];
           }
-          const solution = decode_solution(solutionBytes);
+          const solution = decode_solution(encoded);
           if (!solution) {
             return [];
           }
