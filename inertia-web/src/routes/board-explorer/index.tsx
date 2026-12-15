@@ -4,6 +4,7 @@ import { useMemo, useState } from 'preact/hooks';
 import { Divider } from '../../components/divider';
 import { ErrorPage } from '../../components/error-page';
 import { FlexCenter } from '../../components/flex-center';
+import { PanelTitle } from '../../components/panel-title';
 import { PlayableBoard } from '../../components/playable-board';
 import { AppControls } from '../../components/room-controls';
 import { ACTOR_FLIP_ANIMATE_DURATION } from '../../components/simple-board';
@@ -159,8 +160,9 @@ const NonEmptyBoardExplorer = ({
       <FlexCenter wrap>
         <ThemedPanel>
           <FlexCenter column>
+            <PanelTitle>Board Explorer</PanelTitle>
             <FlexCenter>
-              <ThemedFormLabel>Explore:</ThemedFormLabel>
+              <ThemedFormLabel>Name:</ThemedFormLabel>
               <ThemedInput
                 size="long"
                 value={name}
