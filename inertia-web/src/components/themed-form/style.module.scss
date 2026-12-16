@@ -15,7 +15,7 @@ $button-height: 2.5em;
       border-left: 1px solid #cccccc;
     }
     &.button {
-      border-left: 1px solid #c2c200;
+      border-left: 1px solid common.palette('yellow', 'darker');
     }
   }
 
@@ -28,7 +28,7 @@ $button-height: 2.5em;
       border-right: 1px solid #cccccc;
     }
     &.button {
-      border-right: 1px solid #c2c200;
+      border-right: 1px solid common.palette('yellow', 'darker');
     }
   }
 
@@ -93,8 +93,8 @@ $button-height: 2.5em;
   display: flex;
   align-items: center;
   white-space: nowrap;
-  background-color: #d9d900;
-  filter: drop-shadow(0px 4px 0px #c2c200);
+  background-color: common.palette('yellow', 'dark');
+  filter: drop-shadow(0px 4px 0px common.palette('yellow', 'darker'));
   padding: 0.5em 1em;
   text-decoration: none;
 
@@ -104,13 +104,13 @@ $button-height: 2.5em;
   }
 
   &:not([disabled]):hover {
-    background-color: #f0f000;
+    background-color: common.$canonical-yellow;
   }
 
   &:not([disabled]):active {
     transform: translateY(2px);
-    background-color: #f0f000;
-    filter: drop-shadow(0px 2px 0px #c2c200);
+    background-color: common.$canonical-yellow;
+    filter: drop-shadow(0px 2px 0px common.palette('yellow', 'darker'));
   }
 
   > svg {

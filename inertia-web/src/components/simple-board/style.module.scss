@@ -1,4 +1,4 @@
-@use 'sass:color';
+@use 'sass:map';
 @use 'sass:math';
 @use '../../styles/common.scss';
 
@@ -35,13 +35,13 @@
   justify-content: center;
   position: relative;
 
-  @each $color-name, $value in common.$canonical-colors {
+  @each $color-name in map.keys(common.$canonical-colors) {
     .indicator-#{$color-name} {
-      background: color.scale($value, $lightness: 75%);
+      background: common.palette($color-name, 'lighter');
     }
 
     .indicator-#{$color-name}-emphasized {
-      background: color.scale($value, $lightness: 50%);
+      background: common.palette($color-name, 'light');
     }
   }
 }
