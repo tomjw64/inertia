@@ -41,7 +41,6 @@ const YELLOW_CIRCLE = '\u{1F7E1}';
 const GREEN_CIRCLE = '\u{1F7E2}';
 const QUESTION_MARK = '\u{2753}';
 const STAR = '\u{2B50}';
-const ROCKET = '\u{1F680}';
 const ASTRONAUT = '\u{1F9D1}\u{200D}\u{1F680}';
 
 const CHECK_SOLUTION_RESULT_TO_EMOJI = {
@@ -209,7 +208,7 @@ export const SoloPuzzle = ({
     (result) => result.solution.length,
   )?.solution.length;
   const shareTitleLines = [
-    `${ROCKET}${ASTRONAUT} ${share.title} ${ASTRONAUT}${ROCKET}`,
+    `${ASTRONAUT} ${share.title} ${ASTRONAUT}`,
     ...(share.subtitle == null ? [] : [`${STAR} ${share.subtitle} ${STAR}`]),
   ];
   const attemptLines = results.map(resultToShareableLines);
