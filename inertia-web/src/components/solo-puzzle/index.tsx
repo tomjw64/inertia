@@ -101,13 +101,15 @@ const resultToNamedSolution = (result: SolveResult) => ({
 
 const ResultsModal = ({
   title,
-  shareableResultLines,
+  shareTitleLines,
+  attemptLines,
   actions,
   onViewAttempts,
   onClose,
 }: {
   title: string;
-  shareableResultLines: string[];
+  shareTitleLines: string[];
+  attemptLines: string[];
   actions?: ComponentChildren;
   onViewAttempts: () => void;
   onClose: () => void;
@@ -122,7 +124,7 @@ const ResultsModal = ({
           <PanelTitle>{title}</PanelTitle>
           <Divider />
           <Inset>
-            {shareableResultLines.map((line) => (
+            {[...shareTitleLines, ...attemptLines].map((line) => (
               <p className={style.shareableResultLine} key={line}>
                 {line}
               </p>
@@ -139,9 +141,9 @@ const ResultsModal = ({
                 onClick={() => {
                   navigator.clipboard
                     .writeText(
-                      [...shareableResultLines, window.location.href].join(
-                        '\n',
-                      ),
+                      [shareTitleLines, attemptLines, [window.location.href]]
+                        .map((lines) => lines.join('\n'))
+                        .join('\n\n'),
                     )
                     .then(() => popup(copiedPopupElement.current))
                     .catch((e) => {
@@ -206,11 +208,11 @@ export const SoloPuzzle = ({
     ),
     (result) => result.solution.length,
   )?.solution.length;
-  const shareableResultLines = [
+  const shareTitleLines = [
     `${ROCKET}${ASTRONAUT} ${share.title} ${ASTRONAUT}${ROCKET}`,
     ...(share.subtitle == null ? [] : [`${STAR} ${share.subtitle} ${STAR}`]),
-    ...results.map(resultToShareableLines),
   ];
+  const attemptLines = results.map(resultToShareableLines);
 
   const position = useMemo(
     () => ({
@@ -310,7 +312,8 @@ export const SoloPuzzle = ({
       <RenderWhen when={isResultsOpen}>
         <ResultsModal
           title={resultsTitle}
-          shareableResultLines={shareableResultLines}
+          shareTitleLines={shareTitleLines}
+          attemptLines={attemptLines}
           actions={resultsActions}
           onViewAttempts={() =>
             window.open(
