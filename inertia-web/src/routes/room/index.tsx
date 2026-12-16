@@ -12,7 +12,7 @@ import { RoundBidding } from '../../components/round-bidding';
 import { RoundSolving } from '../../components/round-solving';
 import { RoundSummary } from '../../components/round-summary';
 import { ACTOR_FLIP_ANIMATE_DURATION } from '../../components/simple-board';
-import { parseDifficulty } from '../../utils/difficulty';
+import { useUrlDifficultyBounds } from '../../utils/difficulty';
 import { defaultPosition } from '../../utils/board';
 import { RoomWebSocket } from '../../utils/room-websocket';
 import {
@@ -38,6 +38,7 @@ export const Room = ({ roomId: roomIdString }: { roomId: string }) => {
   const userPlayerId = useMemo(() => getPlayerId(), []);
   const userPlayerReconnectKey = useMemo(() => getPlayerReconnectKey(), []);
   const userPlayerName = useMemo(() => getPlayerName(), []);
+  const difficultyBounds = useUrlDifficultyBounds();
 
   const [roomState, setRoomState] = useState<RoomState>({
     type: RoomStateType.NONE,
@@ -133,10 +134,6 @@ export const Room = ({ roomId: roomIdString }: { roomId: string }) => {
   );
 
   useEffect(() => {
-    const urlParams = new URLSearchParams(window.location.search);
-    const minDifficulty = parseDifficulty(urlParams.get('minDifficulty'));
-    const maxDifficulty = parseDifficulty(urlParams.get('maxDifficulty'));
-
     websocket.current = new RoomWebSocket();
     const ws = websocket.current;
     ws.onOpen(() => {
@@ -147,8 +144,7 @@ export const Room = ({ roomId: roomIdString }: { roomId: string }) => {
           player_id: userPlayerId,
           player_reconnect_key: userPlayerReconnectKey,
           room_id: roomId,
-          min_difficulty: minDifficulty ?? null,
-          max_difficulty: maxDifficulty ?? null,
+          ...difficultyBounds,
         },
       });
     });
@@ -162,7 +158,13 @@ export const Room = ({ roomId: roomIdString }: { roomId: string }) => {
     return () => {
       ws.close();
     };
-  }, [userPlayerId, userPlayerName, userPlayerReconnectKey, roomId]);
+  }, [
+    userPlayerId,
+    userPlayerName,
+    userPlayerReconnectKey,
+    roomId,
+    difficultyBounds,
+  ]);
 
   const withWs = (f: (ws: RoomWebSocket) => void) => {
     const ws = websocket.current;

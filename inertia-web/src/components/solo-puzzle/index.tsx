@@ -90,26 +90,24 @@ const getSolveProgress = (results: SolveResult[]): SolveProgress => {
   return 'unsolved';
 };
 
-const resultToLine = (result: SolveResult) => {
+const resultToShareableLines = (result: SolveResult) => {
   return `${CHECK_SOLUTION_RESULT_TO_EMOJI[result.outcome]} ${mmssccFormat(result.time)}`;
 };
 
 const resultToNamedSolution = (result: SolveResult) => ({
-  name: resultToLine(result),
+  name: resultToShareableLines(result),
   solution: result.solution,
 });
 
 const ResultsModal = ({
   title,
-  resultLines,
-  isShareable,
+  shareableResultLines,
   actions,
   onViewAttempts,
   onClose,
 }: {
   title: string;
-  resultLines: string[];
-  isShareable: boolean;
+  shareableResultLines: string[];
   actions?: ComponentChildren;
   onViewAttempts: () => void;
   onClose: () => void;
@@ -124,8 +122,8 @@ const ResultsModal = ({
           <PanelTitle>{title}</PanelTitle>
           <Divider />
           <Inset>
-            {resultLines.map((line) => (
-              <p className={style.resultLine} key={line}>
+            {shareableResultLines.map((line) => (
+              <p className={style.shareableResultLine} key={line}>
                 {line}
               </p>
             ))}
@@ -136,25 +134,23 @@ const ResultsModal = ({
           </p>
           <Divider />
           <FlexCenter wrap>
-            <RenderWhen when={isShareable}>
-              <div>
-                <ThemedButton
-                  onClick={() => {
-                    navigator.clipboard
-                      .writeText(resultLines.join('\n'))
-                      .then(() => popup(copiedPopupElement.current))
-                      .catch((e) => {
-                        throw new Error('Failed to write to clipboard: ', e);
-                      });
-                  }}
-                >
-                  Copy
-                </ThemedButton>
-                <Popup ref={copiedPopupElement}>
-                  Results copied to clipboard!
-                </Popup>
-              </div>
-            </RenderWhen>
+            <div>
+              <ThemedButton
+                onClick={() => {
+                  navigator.clipboard
+                    .writeText(shareableResultLines.join('\n'))
+                    .then(() => popup(copiedPopupElement.current))
+                    .catch((e) => {
+                      throw new Error('Failed to write to clipboard: ', e);
+                    });
+                }}
+              >
+                Copy
+              </ThemedButton>
+              <Popup ref={copiedPopupElement}>
+                Results copied to clipboard!
+              </Popup>
+            </div>
             <ThemedButton onClick={onViewAttempts}>View Attempts</ThemedButton>
             {actions}
             <ThemedButton onClick={onClose}>Close</ThemedButton>
@@ -179,7 +175,7 @@ export const SoloPuzzle = ({
   title: string;
   resultsTitle?: string;
   explorerName?: string;
-  share?: { title: string; subtitle: string };
+  share: { title: string; subtitle?: string };
   resultsActions?: ComponentChildren;
   initialPosition: Position;
   checkSolution: (solution: Solution) => Promise<CheckSolutionResult>;
@@ -206,13 +202,11 @@ export const SoloPuzzle = ({
     ),
     (result) => result.solution.length,
   )?.solution.length;
-  const shareHeaderLines = share
-    ? [
-        `${ROCKET}${ASTRONAUT} ${share.title} ${ASTRONAUT}${ROCKET}`,
-        `${STAR} ${share.subtitle} ${STAR}`,
-      ]
-    : [];
-  const resultLines = [...shareHeaderLines, ...results.map(resultToLine)];
+  const shareableResultLines = [
+    `${ROCKET}${ASTRONAUT} ${share.title} ${ASTRONAUT}${ROCKET}`,
+    ...(share.subtitle == null ? [] : [`${STAR} ${share.subtitle} ${STAR}`]),
+    ...results.map(resultToShareableLines),
+  ];
 
   const position = useMemo(
     () => ({
@@ -312,8 +306,7 @@ export const SoloPuzzle = ({
       <RenderWhen when={isResultsOpen}>
         <ResultsModal
           title={resultsTitle}
-          resultLines={resultLines}
-          isShareable={share !== undefined}
+          shareableResultLines={shareableResultLines}
           actions={resultsActions}
           onViewAttempts={() =>
             window.open(

@@ -1,91 +1,68 @@
 import { useCallback, useEffect, useMemo, useState } from 'preact/hooks';
+import { useLocation } from 'preact-iso';
 import {
+  B64EncodedCompressedSolvedPosition,
   check_solution,
   decode_position,
   decode_solution,
   DifficultyBounds,
   get_difficulty,
-  Position,
-  Solution,
 } from 'inertia-core';
 import { AppControls } from '../../components/room-controls';
 import { ErrorPage } from '../../components/error-page';
 import { SoloPuzzle } from '../../components/solo-puzzle';
 import { ThemedButton } from '../../components/themed-form';
 import { getBackendUrl } from '../../utils/backend';
-import { parseDifficulty } from '../../utils/difficulty';
-import { setUrlParam } from '../../utils/url-params';
-import { Nullable } from '../../utils/types';
+import { useUrlDifficultyBounds } from '../../utils/difficulty';
 
-type PracticePuzzle = {
-  encodedPosition: string;
-  encodedSolution: string;
-  position: Position;
-  solution: Solution;
-};
-
-const parsePracticePuzzle = (
-  encodedPosition: Nullable<string>,
-  encodedSolution: Nullable<string>,
-): PracticePuzzle | undefined => {
-  if (!encodedPosition || !encodedSolution) {
+const parseSolvedPosition = (
+  encodedPosition: string | undefined,
+  encodedSolution: string | undefined,
+) => {
+  if (encodedPosition == null || encodedSolution == null) {
     return undefined;
   }
   const position = decode_position(encodedPosition);
   const solution = decode_solution(encodedSolution);
-  if (!position || !solution) {
+  if (position == null || solution == null) {
     return undefined;
   }
-  return { encodedPosition, encodedSolution, position, solution };
+  return { position, solution };
 };
 
 const fetchPracticePuzzle = async (
   bounds: DifficultyBounds,
-): Promise<PracticePuzzle> => {
+): Promise<B64EncodedCompressedSolvedPosition> => {
   const response = await fetch(getBackendUrl('practice'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(bounds),
   });
-  const data = await response.json();
-  const puzzle = parsePracticePuzzle(data.position, data.solution);
-  if (!puzzle) {
-    throw new Error('Malformed practice puzzle response');
-  }
-  return puzzle;
+  return response.json();
 };
 
 export const Practice = () => {
-  const urlParams = useMemo(
-    () => new URLSearchParams(window.location.search),
-    [],
-  );
-  const bounds: DifficultyBounds = useMemo(
-    () => ({
-      min_difficulty: parseDifficulty(urlParams.get('minDifficulty')) ?? null,
-      max_difficulty: parseDifficulty(urlParams.get('maxDifficulty')) ?? null,
-    }),
-    [urlParams],
-  );
+  const { path, query, route } = useLocation();
+  const bounds = useUrlDifficultyBounds();
   const [fetchError, setFetchError] = useState(false);
-  const [puzzle, setPuzzle] = useState(() =>
-    parsePracticePuzzle(urlParams.get('position'), urlParams.get('solution')),
+  const puzzle = useMemo(
+    () => parseSolvedPosition(query.position, query.solution),
+    [query.position, query.solution],
   );
 
   const loadNewPuzzle = useCallback(() => {
     fetchPracticePuzzle(bounds)
-      .then((newPuzzle) => {
-        setUrlParam('position', [newPuzzle.encodedPosition]);
-        setUrlParam('solution', [newPuzzle.encodedSolution]);
-        setPuzzle(newPuzzle);
+      .then(({ position, solution }) => {
+        const search = new URLSearchParams({ ...query, position, solution });
+        route(`${path}?${search}`, true);
       })
       .catch((err) => {
         console.error(err);
         setFetchError(true);
       });
-  }, [bounds]);
+  }, [bounds, path, query, route]);
 
-  const isPuzzleMissing = !puzzle;
+  const isPuzzleMissing = puzzle == null;
   useEffect(() => {
     if (isPuzzleMissing) {
       loadNewPuzzle();
@@ -101,21 +78,22 @@ export const Practice = () => {
     );
   }
 
-  if (!puzzle) {
+  if (puzzle == null) {
     return <AppControls />;
   }
 
-  const { encodedPosition, encodedSolution, position, solution } = puzzle;
+  const { position, solution } = puzzle;
   const difficulty = get_difficulty(solution);
 
   return (
     <>
       <AppControls />
       <SoloPuzzle
-        key={`${encodedPosition}:${encodedSolution}`}
+        key={query.position}
         title="Practice Puzzle"
         resultsTitle={`Results - ${difficulty}`}
         explorerName={`Practice Puzzle - ${difficulty}`}
+        share={{ title: 'Inertia Practice' }}
         initialPosition={position}
         checkSolution={(candidate) =>
           Promise.resolve(check_solution(position, solution, candidate))
