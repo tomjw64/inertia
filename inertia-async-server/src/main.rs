@@ -37,6 +37,7 @@ use inertia_core::message::ToClientMessage;
 use inertia_core::solvers::B64EncodedCompressedSolution;
 use inertia_core::solvers::CompressedSolution;
 use inertia_core::solvers::Difficulty;
+use inertia_core::solvers::DifficultyBounds;
 use inertia_core::solvers::DifficultyRange;
 use inertia_core::solvers::Solution;
 use inertia_core::state::event::apply_event::RoomEvent;
@@ -182,8 +183,9 @@ async fn daily(
 
 async fn practice(
   State(state): State<AppState>,
-  Query(difficulty_range): Query<DifficultyRange>,
+  Query(bounds): Query<DifficultyBounds>,
 ) -> Json<Value> {
+  let difficulty_range = DifficultyRange::from(bounds);
   let SolvedPosition { position, solution } =
     DifficultyDbBoardGenerator::new(state.db_pool, difficulty_range)
       .generate_solved_position()

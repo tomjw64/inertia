@@ -47,8 +47,7 @@ impl Difficulty {
   }
 }
 
-#[derive(Debug, PartialEq, Eq, Copy, Clone, Deserialize)]
-#[serde(from = "DifficultyBounds")]
+#[derive(Debug, PartialEq, Eq, Copy, Clone)]
 pub struct DifficultyRange {
   min: Difficulty,
   max: Difficulty,
@@ -89,11 +88,13 @@ impl Default for DifficultyRange {
   }
 }
 
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct DifficultyBounds {
-  min_difficulty: Option<Difficulty>,
-  max_difficulty: Option<Difficulty>,
+#[derive(Debug, Deserialize)]
+#[cfg_attr(feature = "web", derive(Tsify))]
+pub struct DifficultyBounds {
+  #[cfg_attr(feature = "web", tsify(optional))]
+  pub min_difficulty: Option<Difficulty>,
+  #[cfg_attr(feature = "web", tsify(optional))]
+  pub max_difficulty: Option<Difficulty>,
 }
 
 impl From<DifficultyBounds> for DifficultyRange {
