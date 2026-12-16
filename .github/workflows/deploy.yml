@@ -3,13 +3,13 @@ run-name: >-
   Deploy ${{
     github.event_name == 'push' && 'deploy/prod.env to production' ||
     github.event_name == 'workflow_run' && format('{0} to staging', github.event.workflow_run.head_sha) ||
-    format('{0} to {1}', inputs.commit || 'latest master', inputs.environment)
+    format('{0} to {1}', inputs.commit || 'latest master', inputs.target)
   }}
 
 on:
   workflow_dispatch:
     inputs:
-      environment:
+      target:
         type: choice
         options: [production, staging]
         default: production
@@ -34,27 +34,27 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
-      environment: ${{ steps.target.outputs.environment }}
+      name: ${{ steps.target.outputs.name }}
       project: ${{ steps.target.outputs.project }}
       site-url: ${{ steps.target.outputs.site-url }}
     steps:
       - id: target
         env:
           EVENT: ${{ github.event_name }}
-          INPUT_ENVIRONMENT: ${{ inputs.environment }}
+          INPUT_TARGET: ${{ inputs.target }}
         run: |
           case "$EVENT" in
-            push) environment=production ;;
-            workflow_run) environment=staging ;;
-            workflow_dispatch) environment="$INPUT_ENVIRONMENT" ;;
+            push) target=production ;;
+            workflow_run) target=staging ;;
+            workflow_dispatch) target="$INPUT_TARGET" ;;
           esac
-          case "$environment" in
+          case "$target" in
             production) project=inertia site_url=https://inertia.bytwill.dev ;;
             staging) project=inertia-staging site_url=https://staging.inertia.bytwill.dev ;;
-            *) echo "::error::No environment for $EVENT"; exit 1 ;;
+            *) echo "::error::No target for $EVENT"; exit 1 ;;
           esac
           {
-            echo "environment=$environment"
+            echo "name=$target"
             echo "project=$project"
             echo "site-url=$site_url"
           } >> "$GITHUB_OUTPUT"
@@ -64,10 +64,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     concurrency:
-      group: deploy-${{ needs.target.outputs.environment }}
+      group: deploy-${{ needs.target.outputs.name }}
       cancel-in-progress: false
     environment:
-      name: ${{ needs.target.outputs.environment }}
+      name: production
       url: ${{ needs.target.outputs.site-url }}
     env:
       COMPOSE_PROJECT_NAME: ${{ needs.target.outputs.project }}
@@ -141,7 +141,7 @@ jobs:
           docker image prune -af
 
       - name: Record tag
-        if: needs.target.outputs.environment == 'production'
+        if: needs.target.outputs.name == 'production'
         env:
           TAG: ${{ steps.tag.outputs.value }}
         run: |
@@ -157,7 +157,7 @@ jobs:
 
       - name: Summarize
         env:
-          ENVIRONMENT: ${{ needs.target.outputs.environment }}
+          TARGET: ${{ needs.target.outputs.name }}
           TAG: ${{ steps.tag.outputs.value }}
           PREVIOUS: ${{ steps.deploy.outputs.previous }}
           REPO_URL: ${{ github.server_url }}/${{ github.repository }}
@@ -165,7 +165,7 @@ jobs:
           is_sha() { [[ "$1" =~ ^[0-9a-f]{40}$ ]]; }
           link() { is_sha "$1" && echo "[\`$1\`]($REPO_URL/commit/$1)" || echo "\`$1\`"; }
           {
-            echo "### Deployed $(link "$TAG") to $ENVIRONMENT"
+            echo "### Deployed $(link "$TAG") to $TARGET"
             [ -z "$PREVIOUS" ] || echo "Previously running: $(link "$PREVIOUS")"
             if [ "$PREVIOUS" != "$TAG" ] && is_sha "$PREVIOUS"; then
               echo "[Changes]($REPO_URL/compare/$PREVIOUS...$TAG)"
