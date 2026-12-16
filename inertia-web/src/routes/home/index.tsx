@@ -1,6 +1,7 @@
 import RefreshIcon from '@material-symbols/svg-600/outlined/refresh.svg';
 import KeyboardArrowDownIcon from '@material-symbols/svg-600/outlined/keyboard_arrow_down.svg';
 import KeyboardArrowUpIcon from '@material-symbols/svg-600/outlined/keyboard_arrow_up.svg';
+import { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
 import style from './style.module.scss';
 import { savePlayerName, getPlayerName } from '../../utils/storage';
@@ -33,46 +34,64 @@ const SingleplayerSection = () => {
   );
 };
 
-const MultiplayerSection = () => {
-  const [isStartOptionsExpanded, setIsStartOptionsExpanded] = useState(false);
+const DifficultyRangeLinkButton = ({
+  children,
+  path,
+  onClick,
+}: {
+  children: ComponentChildren;
+  path: string;
+  onClick?: () => void;
+}) => {
+  const [isOptionsExpanded, setIsOptionsExpanded] = useState(false);
   const difficultyRange = useDifficultyRange('Easiest', 'Hard');
   const { minDifficulty, maxDifficulty } = difficultyRange;
+
+  const OptionsIcon = isOptionsExpanded
+    ? KeyboardArrowUpIcon
+    : KeyboardArrowDownIcon;
+
+  return (
+    <>
+      <ThemedFormLine>
+        <ThemedLinkButton
+          path={path}
+          search={{ minDifficulty, maxDifficulty }}
+          onClick={onClick}
+        >
+          {children}
+        </ThemedLinkButton>
+        <ThemedButton onClick={() => setIsOptionsExpanded(!isOptionsExpanded)}>
+          <OptionsIcon />
+        </ThemedButton>
+      </ThemedFormLine>
+      <FullWidth>
+        <Expandable expanded={isOptionsExpanded}>
+          <Inset>
+            <DifficultyRangeSelect {...difficultyRange} />
+          </Inset>
+        </Expandable>
+      </FullWidth>
+    </>
+  );
+};
+
+const MultiplayerSection = () => {
   const [joinGameInput, setJoinGameInput] = useState('');
   const { random: randomRoomId, reset: resetRandomRoomId } = useRandom({
     start: 0,
     end: 999_999,
   });
 
-  const StartOptionsIcon = isStartOptionsExpanded
-    ? KeyboardArrowUpIcon
-    : KeyboardArrowDownIcon;
-
   return (
     <>
       <Divider text={'Multiplayer'} />
-      <ThemedFormLine>
-        <ThemedLinkButton
-          path={`/room/${randomRoomId}`}
-          search={{ minDifficulty, maxDifficulty }}
-          onClick={() => setTimeout(resetRandomRoomId, 0)}
-        >
-          Start Game
-        </ThemedLinkButton>
-        <ThemedButton
-          onClick={() => {
-            setIsStartOptionsExpanded(!isStartOptionsExpanded);
-          }}
-        >
-          <StartOptionsIcon />
-        </ThemedButton>
-      </ThemedFormLine>
-      <FullWidth>
-        <Expandable expanded={isStartOptionsExpanded}>
-          <Inset>
-            <DifficultyRangeSelect {...difficultyRange} />
-          </Inset>
-        </Expandable>
-      </FullWidth>
+      <DifficultyRangeLinkButton
+        path={`/room/${randomRoomId}`}
+        onClick={() => setTimeout(resetRandomRoomId, 0)}
+      >
+        Start Game
+      </DifficultyRangeLinkButton>
       <Divider text={'or'} narrow />
       <ThemedFormLine>
         <ThemedLinkButton
