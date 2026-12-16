@@ -5,11 +5,13 @@ use self::log::console_debug;
 use self::log::console_log;
 use crate::mechanics::ActorSquares;
 use crate::mechanics::B64EncodedCompressedPosition;
+use crate::mechanics::CheckSolutionResult;
 use crate::mechanics::CompressedPosition;
 use crate::mechanics::Direction;
 use crate::mechanics::ExpandedBitBoard;
 use crate::mechanics::MoveBoard;
 use crate::mechanics::Position;
+use crate::mechanics::SolvedPosition;
 use crate::mechanics::Square;
 use crate::solvers::B64EncodedCompressedSolution;
 use crate::solvers::CompressedSolution;
@@ -110,6 +112,23 @@ pub fn is_solution(
   solution: Ts<Solution>,
 ) -> Result<bool, JsError> {
   Ok(board_position.to_rust()?.is_solution(&solution.to_rust()?))
+}
+
+#[wasm_bindgen]
+pub fn check_solution(
+  board_position: Ts<Position>,
+  optimal_solution: Ts<Solution>,
+  solution: Ts<Solution>,
+) -> Result<Ts<CheckSolutionResult>, JsError> {
+  let solved_position = SolvedPosition {
+    position: board_position.to_rust()?,
+    solution: optimal_solution.to_rust()?,
+  };
+  Ok(
+    solved_position
+      .check_solution(&solution.to_rust()?)
+      .into_ts()?,
+  )
 }
 
 #[wasm_bindgen]
