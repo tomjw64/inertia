@@ -11,6 +11,7 @@ import { BoardEditor } from './routes/board-editor';
 import { BoardExplorer } from './routes/board-explorer';
 import { Home } from './routes/home';
 import { Room } from './routes/room';
+import { NewRoom } from './routes/new-room';
 import { StarfieldSettingsPage } from './routes/starfield-settings';
 import { Daily } from './routes/daily';
 
@@ -40,6 +41,7 @@ const App = () => (
           <Router>
             <Route path="/" component={Home} />
             <Route path="/room/:roomId" component={Room} />
+            <Route path="/new-room" component={NewRoom} />
             <Route path="/explore" component={BoardExplorer} />
             <Route path="/edit" component={BoardEditor} />
             <Route path="/daily" component={Daily} />
