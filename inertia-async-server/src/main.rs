@@ -18,6 +18,7 @@ use axum::extract::ws::WebSocket;
 use axum::http::StatusCode;
 use axum::response::Response;
 use axum::routing::get;
+use axum::routing::post;
 use axum::routing::put;
 use chrono::Datelike;
 use chrono::NaiveDate;
@@ -36,6 +37,7 @@ use inertia_core::message::ToClientMessage;
 use inertia_core::solvers::B64EncodedCompressedSolution;
 use inertia_core::solvers::CompressedSolution;
 use inertia_core::solvers::Difficulty;
+use inertia_core::solvers::DifficultyBounds;
 use inertia_core::solvers::DifficultyRange;
 use inertia_core::solvers::Solution;
 use inertia_core::state::event::apply_event::RoomEvent;
@@ -52,6 +54,7 @@ use tower_http::cors::CorsLayer;
 use tracing_subscriber::layer::SubscriberExt;
 use tracing_subscriber::util::SubscriberInitExt;
 
+use crate::difficulty_board_generator::DifficultyDbBoardGenerator;
 use crate::join::JoinInfo;
 use crate::join::join;
 
@@ -86,6 +89,8 @@ async fn main() -> anyhow::Result<()> {
     .layer(CorsLayer::permissive())
     .route("/daily", get(daily))
     .route("/check-daily", put(check_daily))
+    // TODO: Route this with the QUERY method once axum supports it.
+    .route("/practice", post(practice))
     .route("/ws", get(ws_handler))
     .with_state(app_state)
     .into_make_service_with_connect_info::<SocketAddr>();
@@ -175,6 +180,21 @@ async fn daily(
       tracing::error!("Error fetching solved position: {}", err);
       StatusCode::INTERNAL_SERVER_ERROR
     })
+}
+
+async fn practice(
+  State(state): State<AppState>,
+  Json(bounds): Json<DifficultyBounds>,
+) -> Json<Value> {
+  let difficulty_range = DifficultyRange::from(bounds);
+  let SolvedPosition { position, solution } =
+    DifficultyDbBoardGenerator::new(state.db_pool, difficulty_range)
+      .generate_solved_position()
+      .await;
+  Json(json!({
+    "position": B64EncodedCompressedPosition::from(CompressedPosition::from(position)),
+    "solution": B64EncodedCompressedSolution::from(CompressedSolution::from(solution)),
+  }))
 }
 
 async fn handle_socket(
