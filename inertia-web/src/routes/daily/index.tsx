@@ -31,6 +31,7 @@ import { Popup } from '../../components/popup';
 import { shake } from '../../animations/shake';
 import { Modal } from '../../components/modal';
 import { getBoardExplorerUrl } from '../../utils/url-params';
+import { Meter, MeterProps } from '../../components/meter';
 
 type SolveResult = {
   time: number;
@@ -51,6 +52,40 @@ const CHECK_SOLUTION_RESULT_TO_EMOJI = {
   [CHECK_SOLUTION_RESULTS.InferiorSolution]: YELLOW_CIRCLE,
   [CHECK_SOLUTION_RESULTS.ComparableSolution]: GREEN_CIRCLE,
   [CHECK_SOLUTION_RESULTS.SuperiorSolution]: QUESTION_MARK,
+};
+
+type SolveProgress = 'unsolved' | 'solved' | 'optimal' | 'ace' | 'superior';
+
+const PROGRESS_LABELS = ['Unsolved', 'Solved', 'Optimal'];
+const ACE_PROGRESS_LABELS = ['Unsolved', 'Solved', 'Ace!'];
+const SUPERIOR_PROGRESS_LABELS = ['Unsolved', 'Solved', '???'];
+
+const SOLVE_PROGRESS_METERS: Record<SolveProgress, MeterProps> = {
+  unsolved: { labels: PROGRESS_LABELS, level: 0, tone: 'muted' },
+  solved: { labels: PROGRESS_LABELS, level: 1, tone: 'yellow' },
+  optimal: { labels: PROGRESS_LABELS, level: 2, tone: 'green' },
+  ace: { labels: ACE_PROGRESS_LABELS, level: 2, tone: 'blue' },
+  superior: { labels: SUPERIOR_PROGRESS_LABELS, level: 2, tone: 'red' },
+};
+
+const getSolveProgress = (results: SolveResult[]): SolveProgress => {
+  const outcomes = results.map((result) => result.outcome);
+  if (outcomes.includes(CHECK_SOLUTION_RESULTS.SuperiorSolution)) {
+    return 'superior';
+  }
+  if (
+    outcomes.length === 1 &&
+    outcomes[0] === CHECK_SOLUTION_RESULTS.ComparableSolution
+  ) {
+    return 'ace';
+  }
+  if (outcomes.includes(CHECK_SOLUTION_RESULTS.ComparableSolution)) {
+    return 'optimal';
+  }
+  if (outcomes.includes(CHECK_SOLUTION_RESULTS.InferiorSolution)) {
+    return 'solved';
+  }
+  return 'unsolved';
 };
 
 const resultToShareableLines = (result: SolveResult) => {
@@ -242,6 +277,9 @@ export const Daily = () => {
                 best={bestMoves}
                 tries={results.length}
               />
+              <div className={style.progress}>
+                <Meter {...SOLVE_PROGRESS_METERS[getSolveProgress(results)]} />
+              </div>
               <Divider />
               <FlexCenter>
                 <div ref={resetButton}>
