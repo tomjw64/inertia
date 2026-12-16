@@ -99,12 +99,13 @@ export const Practice = () => {
           Promise.resolve(check_solution(position, solution, candidate))
         }
         revealedSolutions={[{ name: 'Best solution', solution }]}
+        panelActions={
+          <ThemedButton onClick={loadNewPuzzle}>Next Puzzle</ThemedButton>
+        }
         resultsActions={
           <ThemedButton onClick={loadNewPuzzle}>Next Puzzle</ThemedButton>
         }
-      >
-        <ThemedButton onClick={loadNewPuzzle}>Next Puzzle</ThemedButton>
-      </SoloPuzzle>
+      />
     </>
   );
 };

@@ -166,21 +166,21 @@ export const SoloPuzzle = ({
   resultsTitle = 'Results',
   explorerName = title,
   share,
+  panelActions,
   resultsActions,
   initialPosition,
   checkSolution,
   revealedSolutions = [],
-  children,
 }: {
   title: string;
   resultsTitle?: string;
   explorerName?: string;
   share: { title: string; subtitle?: string };
+  panelActions?: ComponentChildren;
   resultsActions?: ComponentChildren;
   initialPosition: Position;
   checkSolution: (solution: Solution) => Promise<CheckSolutionResult>;
   revealedSolutions?: NamedSolution[];
-  children?: ComponentChildren;
 }) => {
   const [solution, setSolution] = useState<Solution>([]);
   const [results, setResults] = useState<SolveResult[]>([]);
@@ -293,7 +293,7 @@ export const SoloPuzzle = ({
               >
                 Results
               </ThemedButton>
-              {children}
+              {panelActions}
             </FlexCenter>
           </FlexCenter>
         </ThemedPanel>
