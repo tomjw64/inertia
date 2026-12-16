@@ -21,7 +21,6 @@ import { Inset } from '../../components/inset';
 import { FullWidth } from '../../components/full-width';
 import { useDifficultyRange } from '../../utils/difficulty';
 import { FullScreen } from '../../components/full-screen';
-import { useRandom } from '../../utils/hooks/use-random';
 import { UpdateTag } from '../../components/update-tag';
 import { DifficultyRangeSelect } from '../../components/difficulty-select';
 
@@ -41,11 +40,9 @@ const SingleplayerSection = () => {
 const DifficultyRangeLinkButton = ({
   children,
   path,
-  onClick,
 }: {
   children: ComponentChildren;
   path: string;
-  onClick?: () => void;
 }) => {
   const [isOptionsExpanded, setIsOptionsExpanded] = useState(false);
   const difficultyRange = useDifficultyRange('Easiest', 'Hard');
@@ -58,11 +55,7 @@ const DifficultyRangeLinkButton = ({
   return (
     <>
       <ThemedFormLine>
-        <ThemedLinkButton
-          path={path}
-          search={{ minDifficulty, maxDifficulty }}
-          onClick={onClick}
-        >
+        <ThemedLinkButton path={path} search={{ minDifficulty, maxDifficulty }}>
           {children}
         </ThemedLinkButton>
         <ThemedButton onClick={() => setIsOptionsExpanded(!isOptionsExpanded)}>
@@ -82,18 +75,11 @@ const DifficultyRangeLinkButton = ({
 
 const MultiplayerSection = () => {
   const [joinGameInput, setJoinGameInput] = useState('');
-  const { random: randomRoomId, reset: resetRandomRoomId } = useRandom({
-    start: 0,
-    end: 999_999,
-  });
 
   return (
     <>
       <Divider text={'Multiplayer'} />
-      <DifficultyRangeLinkButton
-        path={`/room/${randomRoomId}`}
-        onClick={() => setTimeout(resetRandomRoomId, 0)}
-      >
+      <DifficultyRangeLinkButton path="/new-room">
         Start Game
       </DifficultyRangeLinkButton>
       <Divider text={'or'} narrow />
