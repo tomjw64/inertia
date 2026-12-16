@@ -1,3 +1,4 @@
+import { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { FlexCenter } from '../flex-center';
 import { PlayableBoard } from '../playable-board';
@@ -26,6 +27,7 @@ import { Popup } from '../popup';
 import { shake } from '../../animations/shake';
 import { Modal } from '../modal';
 import { getBoardExplorerUrl } from '../../utils/url-params';
+import { NamedSolution } from '../../types';
 import { Meter, MeterProps } from '../meter';
 
 type SolveResult = {
@@ -88,21 +90,27 @@ const getSolveProgress = (results: SolveResult[]): SolveProgress => {
   return 'unsolved';
 };
 
-const resultToShareableLines = (result: SolveResult) => {
+const resultToLine = (result: SolveResult) => {
   return `${CHECK_SOLUTION_RESULT_TO_EMOJI[result.outcome]} ${mmssccFormat(result.time)}`;
 };
 
 const resultToNamedSolution = (result: SolveResult) => ({
-  name: resultToShareableLines(result),
+  name: resultToLine(result),
   solution: result.solution,
 });
 
 const ResultsModal = ({
-  shareableResultLines,
+  title,
+  resultLines,
+  isShareable,
+  actions,
   onViewAttempts,
   onClose,
 }: {
-  shareableResultLines: string[];
+  title: string;
+  resultLines: string[];
+  isShareable: boolean;
+  actions?: ComponentChildren;
   onViewAttempts: () => void;
   onClose: () => void;
 }) => {
@@ -113,11 +121,11 @@ const ResultsModal = ({
     <Modal onClose={onClose}>
       <ThemedPanel>
         <FlexCenter column>
-          <PanelTitle>Results</PanelTitle>
+          <PanelTitle>{title}</PanelTitle>
           <Divider />
           <Inset>
-            {shareableResultLines.map((line) => (
-              <p className={style.shareableResultLine} key={line}>
+            {resultLines.map((line) => (
+              <p className={style.resultLine} key={line}>
                 {line}
               </p>
             ))}
@@ -128,24 +136,27 @@ const ResultsModal = ({
           </p>
           <Divider />
           <FlexCenter wrap>
-            <div>
-              <ThemedButton
-                onClick={() => {
-                  navigator.clipboard
-                    .writeText(shareableResultLines.join('\n'))
-                    .then(() => popup(copiedPopupElement.current))
-                    .catch((e) => {
-                      throw new Error('Failed to write to clipboard: ', e);
-                    });
-                }}
-              >
-                Copy
-              </ThemedButton>
-              <Popup ref={copiedPopupElement}>
-                Results copied to clipboard!
-              </Popup>
-            </div>
+            <RenderWhen when={isShareable}>
+              <div>
+                <ThemedButton
+                  onClick={() => {
+                    navigator.clipboard
+                      .writeText(resultLines.join('\n'))
+                      .then(() => popup(copiedPopupElement.current))
+                      .catch((e) => {
+                        throw new Error('Failed to write to clipboard: ', e);
+                      });
+                  }}
+                >
+                  Copy
+                </ThemedButton>
+                <Popup ref={copiedPopupElement}>
+                  Results copied to clipboard!
+                </Popup>
+              </div>
+            </RenderWhen>
             <ThemedButton onClick={onViewAttempts}>View Attempts</ThemedButton>
+            {actions}
             <ThemedButton onClick={onClose}>Close</ThemedButton>
           </FlexCenter>
         </FlexCenter>
@@ -156,14 +167,24 @@ const ResultsModal = ({
 
 export const SoloPuzzle = ({
   title,
+  resultsTitle = 'Results',
+  explorerName = title,
   share,
+  resultsActions,
   initialPosition,
   checkSolution,
+  revealedSolutions = [],
+  children,
 }: {
   title: string;
-  share: { title: string; subtitle: string };
+  resultsTitle?: string;
+  explorerName?: string;
+  share?: { title: string; subtitle: string };
+  resultsActions?: ComponentChildren;
   initialPosition: Position;
   checkSolution: (solution: Solution) => Promise<CheckSolutionResult>;
+  revealedSolutions?: NamedSolution[];
+  children?: ComponentChildren;
 }) => {
   const [solution, setSolution] = useState<Solution>([]);
   const [results, setResults] = useState<SolveResult[]>([]);
@@ -185,11 +206,13 @@ export const SoloPuzzle = ({
     ),
     (result) => result.solution.length,
   )?.solution.length;
-  const shareableResultLines = [
-    `${ROCKET}${ASTRONAUT} ${share.title} ${ASTRONAUT}${ROCKET}`,
-    `${STAR} ${share.subtitle} ${STAR}`,
-    ...results.map(resultToShareableLines),
-  ];
+  const shareHeaderLines = share
+    ? [
+        `${ROCKET}${ASTRONAUT} ${share.title} ${ASTRONAUT}${ROCKET}`,
+        `${STAR} ${share.subtitle} ${STAR}`,
+      ]
+    : [];
+  const resultLines = [...shareHeaderLines, ...results.map(resultToLine)];
 
   const position = useMemo(
     () => ({
@@ -276,6 +299,7 @@ export const SoloPuzzle = ({
               >
                 Results
               </ThemedButton>
+              {children}
             </FlexCenter>
           </FlexCenter>
         </ThemedPanel>
@@ -287,12 +311,15 @@ export const SoloPuzzle = ({
       </FlexCenter>
       <RenderWhen when={isResultsOpen}>
         <ResultsModal
-          shareableResultLines={shareableResultLines}
+          title={resultsTitle}
+          resultLines={resultLines}
+          isShareable={share !== undefined}
+          actions={resultsActions}
           onViewAttempts={() =>
             window.open(
               getBoardExplorerUrl(
-                { name: title, position: initialPosition },
-                results.map(resultToNamedSolution),
+                { name: explorerName, position: initialPosition },
+                [...results.map(resultToNamedSolution), ...revealedSolutions],
               ),
               '_blank',
             )

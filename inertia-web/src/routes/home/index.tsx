@@ -30,6 +30,10 @@ const SingleplayerSection = () => {
     <>
       <Divider text={'Singleplayer'} />
       <ThemedLinkButton path="/daily">Daily Puzzle</ThemedLinkButton>
+      <Divider text={'or'} narrow />
+      <DifficultyRangeLinkButton path="/practice">
+        Practice
+      </DifficultyRangeLinkButton>
     </>
   );
 };
