@@ -11,6 +11,7 @@ use std::sync::Arc;
 use axum::Json;
 use axum::Router;
 use axum::extract::ConnectInfo;
+use axum::extract::Query;
 use axum::extract::State;
 use axum::extract::WebSocketUpgrade;
 use axum::extract::ws;
@@ -25,6 +26,7 @@ use chrono::Utc;
 use chrono_tz::US;
 use db_utils::DbPositionFetchError;
 use db_utils::get_position_from_db_coordinates;
+use db_utils::get_random_db_position_coordinates_in_difficulty_range;
 use db_utils::get_reproducible_random_db_position_coordinates_in_difficulty_range;
 use futures::SinkExt;
 use futures::StreamExt;
@@ -40,6 +42,7 @@ use inertia_core::solvers::DifficultyRange;
 use inertia_core::solvers::Solution;
 use inertia_core::state::event::apply_event::RoomEvent;
 use inertia_core::state::event::disconnect::Disconnect;
+use serde::Deserialize;
 use serde_json::Value;
 use serde_json::json;
 use sqlx::SqlitePool;
@@ -86,6 +89,7 @@ async fn main() -> anyhow::Result<()> {
     .layer(CorsLayer::permissive())
     .route("/daily", get(daily))
     .route("/check-daily", put(check_daily))
+    .route("/practice", get(practice))
     .route("/ws", get(ws_handler))
     .with_state(app_state)
     .into_make_service_with_connect_info::<SocketAddr>();
@@ -175,6 +179,39 @@ async fn daily(
       tracing::error!("Error fetching solved position: {}", err);
       StatusCode::INTERNAL_SERVER_ERROR
     })
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct PracticeQuery {
+  min_difficulty: Option<Difficulty>,
+  max_difficulty: Option<Difficulty>,
+}
+
+async fn practice(
+  State(state): State<AppState>,
+  Query(PracticeQuery {
+    min_difficulty,
+    max_difficulty,
+  }): Query<PracticeQuery>,
+) -> Result<Json<Value>, StatusCode> {
+  let difficulty_range =
+    DifficultyRange::from_bounds(min_difficulty, max_difficulty).unwrap_or(
+      DifficultyRange::between(Difficulty::Easiest, Difficulty::Hard),
+    );
+  let SolvedPosition { position, solution } = get_position_from_db_coordinates(
+    &state.db_pool,
+    get_random_db_position_coordinates_in_difficulty_range(difficulty_range),
+  )
+  .await
+  .map_err(|err| {
+    tracing::error!("Error fetching solved position: {}", err);
+    StatusCode::INTERNAL_SERVER_ERROR
+  })?;
+  Ok(Json(json!({
+    "position": B64EncodedCompressedPosition::from(CompressedPosition::from(position)),
+    "solution": B64EncodedCompressedSolution::from(CompressedSolution::from(solution)),
+  })))
 }
 
 async fn handle_socket(
