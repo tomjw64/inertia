@@ -54,6 +54,11 @@ const CHECK_SOLUTION_RESULT_TO_EMOJI = {
   [CHECK_SOLUTION_RESULTS.SuperiorSolution]: QUESTION_MARK,
 };
 
+const FINISHING_OUTCOMES: CheckSolutionResult[] = [
+  CHECK_SOLUTION_RESULTS.ComparableSolution,
+  CHECK_SOLUTION_RESULTS.SuperiorSolution,
+];
+
 type SolveProgress = 'unsolved' | 'solved' | 'optimal' | 'ace' | 'superior';
 
 const PROGRESS_LABELS = ['Unsolved', 'Solved', 'Optimal'];
@@ -160,8 +165,10 @@ export const Daily = () => {
   const [initialPosition, setInitialPosition] = useState(defaultPosition());
   const [solution, setSolution] = useState<Solution>([]);
   const [results, setResults] = useState<SolveResult[]>([]);
-  const [isOptimalSolutionFound, setIsOptimalSolutionFound] = useState(false);
-  const { timeMillis } = useStopwatch({ paused: isOptimalSolutionFound });
+  const isFinished = results.some((result) =>
+    FINISHING_OUTCOMES.includes(result.outcome),
+  );
+  const { timeMillis } = useStopwatch({ paused: isFinished });
 
   const [isResultsOpen, setIsResultsOpen] = useState(false);
 
@@ -192,11 +199,11 @@ export const Daily = () => {
 
   useEffect(() => {
     let interval: ReturnType<typeof setInterval> | undefined;
-    if (isSolution && !isOptimalSolutionFound) {
+    if (isSolution && !isFinished) {
       interval = setInterval(emphasizeReset, 2000);
     }
     return () => clearInterval(interval);
-  }, [isOptimalSolutionFound, isSolution]);
+  }, [isFinished, isSolution]);
 
   useEffect(() => {
     const getDailyPosition = async () => {
@@ -226,8 +233,7 @@ export const Daily = () => {
         });
         const data = await response.json();
         const result = data.result as CheckSolutionResult;
-        if (result === CHECK_SOLUTION_RESULTS.ComparableSolution) {
-          setIsOptimalSolutionFound(true);
+        if (FINISHING_OUTCOMES.includes(result)) {
           setIsResultsOpen(true);
         }
         setResults((currentResults) => [
@@ -272,7 +278,7 @@ export const Daily = () => {
               <Divider />
               <SolveStats
                 time={timeMillis}
-                paused={isOptimalSolutionFound}
+                paused={isFinished}
                 moves={solution.length}
                 best={bestMoves}
                 tries={results.length}
@@ -284,7 +290,7 @@ export const Daily = () => {
               <FlexCenter>
                 <div ref={resetButton}>
                   <ThemedButton
-                    disabled={solution.length === 0 || isOptimalSolutionFound}
+                    disabled={solution.length === 0 || isFinished}
                     onClick={handleReset}
                   >
                     Reset
