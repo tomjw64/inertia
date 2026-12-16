@@ -138,7 +138,11 @@ const ResultsModal = ({
               <ThemedButton
                 onClick={() => {
                   navigator.clipboard
-                    .writeText(shareableResultLines.join('\n'))
+                    .writeText(
+                      [...shareableResultLines, window.location.href].join(
+                        '\n',
+                      ),
+                    )
                     .then(() => popup(copiedPopupElement.current))
                     .catch((e) => {
                       throw new Error('Failed to write to clipboard: ', e);
