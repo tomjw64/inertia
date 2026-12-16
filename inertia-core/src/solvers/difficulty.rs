@@ -85,7 +85,7 @@ impl DifficultyRange {
 
 impl Default for DifficultyRange {
   fn default() -> Self {
-    Self::between(Difficulty::Easiest, Difficulty::Hard)
+    Self::between(Difficulty::Easiest, Difficulty::Hardest)
   }
 }
 
