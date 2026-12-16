@@ -52,6 +52,14 @@ picture {
   display: block;
 }
 
+/* Form controls inherit text color instead of using platform defaults */
+input,
+button,
+textarea,
+select {
+  color: inherit;
+}
+
 /* Make buttons and links change the cursor */
 button,
 a,
