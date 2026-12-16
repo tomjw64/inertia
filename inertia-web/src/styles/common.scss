@@ -3,7 +3,7 @@
 
 $canonical-red: rgb(255, 0, 0);
 $canonical-green: rgb(0, 230, 0);
-$canonical-blue: rgb(40, 40, 255);
+$canonical-blue: rgb(49, 70, 255);
 $canonical-yellow: rgb(240, 240, 0);
 
 $canonical-colors: (
@@ -13,22 +13,58 @@ $canonical-colors: (
   'yellow': $canonical-yellow,
 );
 
-@function scale-colors($colors, $lightness) {
-  $scaled: ();
-  @each $name, $value in $colors {
-    $scaled: map.set(
-      $scaled,
-      $name,
-      color.scale($value, $lightness: $lightness)
-    );
-  }
-  @return $scaled;
+@function fit-to-gamut($color) {
+  @return color.to-gamut($color, $method: local-minde);
 }
 
-$canonical-lighter-colors: scale-colors($canonical-colors, 75%);
-$canonical-light-colors: scale-colors($canonical-colors, 50%);
-$canonical-dark-colors: scale-colors($canonical-colors, -10%);
-$canonical-darker-colors: scale-colors($canonical-colors, -25%);
+@function tint($color, $amount, $chroma-ratio) {
+  @return fit-to-gamut(
+    color.scale(
+      $color,
+      $lightness: $amount,
+      $chroma: -$chroma-ratio * $amount,
+      $space: oklch
+    )
+  );
+}
+
+@function shade($color, $amount, $hue-shift) {
+  $darkened: color.scale($color, $lightness: -$amount, $space: oklch);
+  @return fit-to-gamut(
+    color.adjust($darkened, $hue: $hue-shift, $space: oklch)
+  );
+}
+
+@function tiers(
+  $color,
+  $tint-chroma-ratio: 0.5,
+  $dark-hue-shift: 0deg,
+  $darker-hue-shift: 0deg
+) {
+  @return (
+    'lighter': tint($color, 75%, $tint-chroma-ratio),
+    'light': tint($color, 50%, $tint-chroma-ratio),
+    'base': $color,
+    'dark': shade($color, 10%, $dark-hue-shift),
+    'darker': shade($color, 25%, $darker-hue-shift)
+  );
+}
+
+$canonical-palette: (
+  'red': tiers($canonical-red),
+  'green': tiers($canonical-green),
+  'blue': tiers($canonical-blue),
+  'yellow': tiers(
+      $canonical-yellow,
+      $tint-chroma-ratio: 0.7,
+      $dark-hue-shift: -6deg,
+      $darker-hue-shift: -15deg
+    ),
+);
+
+@function palette($name, $tier) {
+  @return map.get($canonical-palette, $name, $tier);
+}
 
 $transparent: rgb(255, 255, 255, 0);
 $board-border-color: #888;
