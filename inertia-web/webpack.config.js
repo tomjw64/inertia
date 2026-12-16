@@ -26,7 +26,11 @@ module.exports = (env, argv) => ({
       },
       {
         test: /\.(sa|sc|c)ss$/i,
-        use: ['style-loader', 'css-loader', 'sass-loader'],
+        use: [
+          'style-loader',
+          'css-loader',
+          { loader: 'sass-loader', options: { api: 'modern' } },
+        ],
       },
       {
         test: /\.svg$/,
