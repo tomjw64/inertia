@@ -77,7 +77,8 @@ const getSolveProgress = (results: SolveResult[]): SolveProgress => {
     return 'optimal';
   }
   if (
-    outcomes.some((outcome) => outcome !== CHECK_SOLUTION_RESULTS.NotASolution)
+    outcomes.includes(CHECK_SOLUTION_RESULTS.InferiorSolution) ||
+    outcomes.includes(CHECK_SOLUTION_RESULTS.SuperiorSolution)
   ) {
     return 'solved';
   }

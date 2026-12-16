@@ -26,7 +26,7 @@ export const Meter = ({ labels, level, tone }: MeterProps) => (
         <span
           key={label}
           className={classNames(style.label, {
-            [style.current]: idx === level,
+            [style.currentLevelLabel]: idx === level,
           })}
         >
           {label}
