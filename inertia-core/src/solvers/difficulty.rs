@@ -91,9 +91,7 @@ impl Default for DifficultyRange {
 #[derive(Debug, Deserialize)]
 #[cfg_attr(feature = "web", derive(Tsify))]
 pub struct DifficultyBounds {
-  #[cfg_attr(feature = "web", tsify(optional))]
   pub min_difficulty: Option<Difficulty>,
-  #[cfg_attr(feature = "web", tsify(optional))]
   pub max_difficulty: Option<Difficulty>,
 }
 

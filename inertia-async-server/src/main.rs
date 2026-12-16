@@ -11,7 +11,6 @@ use std::sync::Arc;
 use axum::Json;
 use axum::Router;
 use axum::extract::ConnectInfo;
-use axum::extract::Query;
 use axum::extract::State;
 use axum::extract::WebSocketUpgrade;
 use axum::extract::ws;
@@ -19,6 +18,7 @@ use axum::extract::ws::WebSocket;
 use axum::http::StatusCode;
 use axum::response::Response;
 use axum::routing::get;
+use axum::routing::post;
 use axum::routing::put;
 use chrono::Datelike;
 use chrono::NaiveDate;
@@ -89,7 +89,7 @@ async fn main() -> anyhow::Result<()> {
     .layer(CorsLayer::permissive())
     .route("/daily", get(daily))
     .route("/check-daily", put(check_daily))
-    .route("/practice", get(practice))
+    .route("/practice", post(practice))
     .route("/ws", get(ws_handler))
     .with_state(app_state)
     .into_make_service_with_connect_info::<SocketAddr>();
@@ -183,7 +183,7 @@ async fn daily(
 
 async fn practice(
   State(state): State<AppState>,
-  Query(bounds): Query<DifficultyBounds>,
+  Json(bounds): Json<DifficultyBounds>,
 ) -> Json<Value> {
   let difficulty_range = DifficultyRange::from(bounds);
   let SolvedPosition { position, solution } =
