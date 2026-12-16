@@ -90,24 +90,24 @@ const getSolveProgress = (results: SolveResult[]): SolveProgress => {
   return 'unsolved';
 };
 
-const resultToShareableLines = (result: SolveResult) => {
+const resultToShareableLine = (result: SolveResult) => {
   return `${CHECK_SOLUTION_RESULT_TO_EMOJI[result.outcome]} ${mmssccFormat(result.time)}`;
 };
 
 const resultToNamedSolution = (result: SolveResult) => ({
-  name: resultToShareableLines(result),
+  name: resultToShareableLine(result),
   solution: result.solution,
 });
 
 const ResultsModal = ({
   title,
-  shareableResults,
+  shareableResultLines,
   actions,
   onViewAttempts,
   onClose,
 }: {
   title: string;
-  shareableResults: string;
+  shareableResultLines: string[];
   actions?: ComponentChildren;
   onViewAttempts: () => void;
   onClose: () => void;
@@ -122,7 +122,9 @@ const ResultsModal = ({
           <PanelTitle>{title}</PanelTitle>
           <Divider />
           <Inset>
-            <pre className={style.shareableResults}>{shareableResults}</pre>
+            <pre className={style.shareableResults}>
+              {shareableResultLines.join('\n')}
+            </pre>
           </Inset>
           <p className={style.legend}>
             {RED_CIRCLE} No solution {YELLOW_CIRCLE} Solved {GREEN_CIRCLE}{' '}
@@ -136,9 +138,10 @@ const ResultsModal = ({
                   navigator.clipboard
                     .writeText(
                       [
-                        shareableResults,
+                        ...shareableResultLines,
+                        '',
                         `${LINK} ${window.location.href}`,
-                      ].join('\n\n'),
+                      ].join('\n'),
                     )
                     .then(() => popup(copiedPopupElement.current))
                     .catch((e) => {
@@ -203,16 +206,12 @@ export const SoloPuzzle = ({
     ),
     (result) => result.solution.length,
   )?.solution.length;
-  const shareTitleLines = [
+  const shareableResultLines = [
     `${ASTRONAUT} ${share.title}`,
     ...(share.subtitle == null ? [] : [`${STAR} ${share.subtitle}`]),
+    '',
+    ...results.map(resultToShareableLine),
   ];
-  const shareableResults = [
-    shareTitleLines,
-    results.map(resultToShareableLines),
-  ]
-    .map((lines) => lines.join('\n'))
-    .join('\n\n');
 
   const position = useMemo(
     () => ({
@@ -312,7 +311,7 @@ export const SoloPuzzle = ({
       <RenderWhen when={isResultsOpen}>
         <ResultsModal
           title={resultsTitle}
-          shareableResults={shareableResults}
+          shareableResultLines={shareableResultLines}
           actions={resultsActions}
           onViewAttempts={() =>
             window.open(
