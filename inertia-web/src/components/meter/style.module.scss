@@ -1,3 +1,4 @@
+@use 'sass:map';
 @use '../../styles/common.scss';
 
 .meter {
@@ -46,14 +47,8 @@
   background: #888888;
 }
 
-.yellow {
-  background: rgb(230, 200, 0);
-}
-
-.green {
-  background: rgb(0, 190, 0);
-}
-
-.blue {
-  background: common.$canonical-blue;
+@each $color-name in map.keys(common.$canonical-colors) {
+  .#{$color-name} {
+    background: common.palette($color-name, 'dark');
+  }
 }

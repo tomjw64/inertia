@@ -1,7 +1,7 @@
 import classNames from 'classnames';
 import style from './style.module.scss';
 
-export type MeterTone = 'muted' | 'yellow' | 'green' | 'blue';
+export type MeterTone = 'muted' | 'red' | 'yellow' | 'green' | 'blue';
 
 export type MeterProps = {
   labels: string[];
