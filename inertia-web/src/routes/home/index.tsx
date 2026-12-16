@@ -134,7 +134,7 @@ export const Home = () => {
     <FullScreen>
       <FlexCenter expand>
         <ThemedPanel>
-          <UpdateTag>The "Leave My Battery Alone" Update</UpdateTag>
+          <UpdateTag>The "Kinda Less Annoying Daily" Update</UpdateTag>
           <FlexCenter column>
             <div className={style.title}>Inertia</div>
             <SingleplayerSection />
