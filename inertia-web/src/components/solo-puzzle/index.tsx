@@ -1,3 +1,4 @@
+import { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { FlexCenter } from '../flex-center';
 import { PlayableBoard } from '../playable-board';
@@ -26,6 +27,7 @@ import { Popup } from '../popup';
 import { shake } from '../../animations/shake';
 import { Modal } from '../modal';
 import { getBoardExplorerUrl } from '../../utils/url-params';
+import { NamedSolution } from '../../types';
 import { Meter, MeterProps } from '../meter';
 
 type SolveResult = {
@@ -98,11 +100,15 @@ const resultToNamedSolution = (result: SolveResult) => ({
 });
 
 const ResultsModal = ({
+  title,
   shareableResultLines,
+  actions,
   onViewAttempts,
   onClose,
 }: {
+  title: string;
   shareableResultLines: string[];
+  actions?: ComponentChildren;
   onViewAttempts: () => void;
   onClose: () => void;
 }) => {
@@ -113,7 +119,7 @@ const ResultsModal = ({
     <Modal onClose={onClose}>
       <ThemedPanel>
         <FlexCenter column>
-          <PanelTitle>Results</PanelTitle>
+          <PanelTitle>{title}</PanelTitle>
           <Divider />
           <Inset>
             {shareableResultLines.map((line) => (
@@ -146,6 +152,7 @@ const ResultsModal = ({
               </Popup>
             </div>
             <ThemedButton onClick={onViewAttempts}>View Attempts</ThemedButton>
+            {actions}
             <ThemedButton onClick={onClose}>Close</ThemedButton>
           </FlexCenter>
         </FlexCenter>
@@ -156,14 +163,24 @@ const ResultsModal = ({
 
 export const SoloPuzzle = ({
   title,
+  resultsTitle = 'Results',
+  explorerName = title,
   share,
+  panelActions,
+  resultsActions,
   initialPosition,
   checkSolution,
+  revealedSolutions = [],
 }: {
   title: string;
-  share: { title: string; subtitle: string };
+  resultsTitle?: string;
+  explorerName?: string;
+  share: { title: string; subtitle?: string };
+  panelActions?: ComponentChildren;
+  resultsActions?: ComponentChildren;
   initialPosition: Position;
   checkSolution: (solution: Solution) => Promise<CheckSolutionResult>;
+  revealedSolutions?: NamedSolution[];
 }) => {
   const [solution, setSolution] = useState<Solution>([]);
   const [results, setResults] = useState<SolveResult[]>([]);
@@ -187,7 +204,7 @@ export const SoloPuzzle = ({
   )?.solution.length;
   const shareableResultLines = [
     `${ROCKET}${ASTRONAUT} ${share.title} ${ASTRONAUT}${ROCKET}`,
-    `${STAR} ${share.subtitle} ${STAR}`,
+    ...(share.subtitle == null ? [] : [`${STAR} ${share.subtitle} ${STAR}`]),
     ...results.map(resultToShareableLines),
   ];
 
@@ -276,6 +293,7 @@ export const SoloPuzzle = ({
               >
                 Results
               </ThemedButton>
+              {panelActions}
             </FlexCenter>
           </FlexCenter>
         </ThemedPanel>
@@ -287,12 +305,14 @@ export const SoloPuzzle = ({
       </FlexCenter>
       <RenderWhen when={isResultsOpen}>
         <ResultsModal
+          title={resultsTitle}
           shareableResultLines={shareableResultLines}
+          actions={resultsActions}
           onViewAttempts={() =>
             window.open(
               getBoardExplorerUrl(
-                { name: title, position: initialPosition },
-                results.map(resultToNamedSolution),
+                { name: explorerName, position: initialPosition },
+                [...results.map(resultToNamedSolution), ...revealedSolutions],
               ),
               '_blank',
             )

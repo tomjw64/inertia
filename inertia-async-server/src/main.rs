@@ -30,6 +30,7 @@ use db_utils::get_reproducible_random_db_position_coordinates_in_difficulty_rang
 use futures::SinkExt;
 use futures::StreamExt;
 use inertia_core::mechanics::B64EncodedCompressedPosition;
+use inertia_core::mechanics::B64EncodedCompressedSolvedPosition;
 use inertia_core::mechanics::CompressedPosition;
 use inertia_core::mechanics::SolvedPosition;
 use inertia_core::message::FromClientMessage;
@@ -185,16 +186,13 @@ async fn daily(
 async fn practice(
   State(state): State<AppState>,
   Json(bounds): Json<DifficultyBounds>,
-) -> Json<Value> {
+) -> Json<B64EncodedCompressedSolvedPosition> {
   let difficulty_range = DifficultyRange::from(bounds);
-  let SolvedPosition { position, solution } =
+  let solved_position =
     DifficultyDbBoardGenerator::new(state.db_pool, difficulty_range)
       .generate_solved_position()
       .await;
-  Json(json!({
-    "position": B64EncodedCompressedPosition::from(CompressedPosition::from(position)),
-    "solution": B64EncodedCompressedSolution::from(CompressedSolution::from(solution)),
-  }))
+  Json(B64EncodedCompressedSolvedPosition::from(solved_position))
 }
 
 async fn handle_socket(
