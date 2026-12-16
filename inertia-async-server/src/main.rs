@@ -89,6 +89,7 @@ async fn main() -> anyhow::Result<()> {
     .layer(CorsLayer::permissive())
     .route("/daily", get(daily))
     .route("/check-daily", put(check_daily))
+    // TODO: Route this with the QUERY method once axum supports it.
     .route("/practice", post(practice))
     .route("/ws", get(ws_handler))
     .with_state(app_state)
