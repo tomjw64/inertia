@@ -26,7 +26,6 @@ use chrono::Utc;
 use chrono_tz::US;
 use db_utils::DbPositionFetchError;
 use db_utils::get_position_from_db_coordinates;
-use db_utils::get_random_db_position_coordinates_in_difficulty_range;
 use db_utils::get_reproducible_random_db_position_coordinates_in_difficulty_range;
 use futures::SinkExt;
 use futures::StreamExt;
@@ -42,7 +41,6 @@ use inertia_core::solvers::DifficultyRange;
 use inertia_core::solvers::Solution;
 use inertia_core::state::event::apply_event::RoomEvent;
 use inertia_core::state::event::disconnect::Disconnect;
-use serde::Deserialize;
 use serde_json::Value;
 use serde_json::json;
 use sqlx::SqlitePool;
@@ -55,6 +53,7 @@ use tower_http::cors::CorsLayer;
 use tracing_subscriber::layer::SubscriberExt;
 use tracing_subscriber::util::SubscriberInitExt;
 
+use crate::difficulty_board_generator::DifficultyDbBoardGenerator;
 use crate::join::JoinInfo;
 use crate::join::join;
 
@@ -181,37 +180,18 @@ async fn daily(
     })
 }
 
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct PracticeQuery {
-  min_difficulty: Option<Difficulty>,
-  max_difficulty: Option<Difficulty>,
-}
-
 async fn practice(
   State(state): State<AppState>,
-  Query(PracticeQuery {
-    min_difficulty,
-    max_difficulty,
-  }): Query<PracticeQuery>,
-) -> Result<Json<Value>, StatusCode> {
-  let difficulty_range =
-    DifficultyRange::from_bounds(min_difficulty, max_difficulty).unwrap_or(
-      DifficultyRange::between(Difficulty::Easiest, Difficulty::Hard),
-    );
-  let SolvedPosition { position, solution } = get_position_from_db_coordinates(
-    &state.db_pool,
-    get_random_db_position_coordinates_in_difficulty_range(difficulty_range),
-  )
-  .await
-  .map_err(|err| {
-    tracing::error!("Error fetching solved position: {}", err);
-    StatusCode::INTERNAL_SERVER_ERROR
-  })?;
-  Ok(Json(json!({
+  Query(difficulty_range): Query<DifficultyRange>,
+) -> Json<Value> {
+  let SolvedPosition { position, solution } =
+    DifficultyDbBoardGenerator::new(state.db_pool, difficulty_range)
+      .generate_solved_position()
+      .await;
+  Json(json!({
     "position": B64EncodedCompressedPosition::from(CompressedPosition::from(position)),
     "solution": B64EncodedCompressedSolution::from(CompressedSolution::from(solution)),
-  })))
+  }))
 }
 
 async fn handle_socket(

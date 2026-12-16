@@ -47,7 +47,8 @@ impl Difficulty {
   }
 }
 
-#[derive(Debug, PartialEq, Eq, Copy, Clone)]
+#[derive(Debug, PartialEq, Eq, Copy, Clone, Deserialize)]
+#[serde(from = "DifficultyBounds")]
 pub struct DifficultyRange {
   min: Difficulty,
   max: Difficulty,
@@ -79,6 +80,30 @@ impl DifficultyRange {
       }
       (None, None) => None,
     }
+  }
+}
+
+impl Default for DifficultyRange {
+  fn default() -> Self {
+    Self::between(Difficulty::Easiest, Difficulty::Hard)
+  }
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct DifficultyBounds {
+  min_difficulty: Option<Difficulty>,
+  max_difficulty: Option<Difficulty>,
+}
+
+impl From<DifficultyBounds> for DifficultyRange {
+  fn from(
+    DifficultyBounds {
+      min_difficulty,
+      max_difficulty,
+    }: DifficultyBounds,
+  ) -> Self {
+    Self::from_bounds(min_difficulty, max_difficulty).unwrap_or_default()
   }
 }
 
