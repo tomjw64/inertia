@@ -54,19 +54,25 @@ const CHECK_SOLUTION_RESULT_TO_EMOJI = {
   [CHECK_SOLUTION_RESULTS.SuperiorSolution]: QUESTION_MARK,
 };
 
-type SolveProgress = 'unsolved' | 'solved' | 'optimal' | 'ace';
+type SolveProgress = 'unsolved' | 'solved' | 'optimal' | 'ace' | 'superior';
 
 const PROGRESS_LABELS = ['Unsolved', 'Solved', 'Optimal'];
+const ACE_PROGRESS_LABELS = ['Unsolved', 'Solved', 'Ace!'];
+const SUPERIOR_PROGRESS_LABELS = ['Unsolved', 'Solved', '???'];
 
 const SOLVE_PROGRESS_METERS: Record<SolveProgress, MeterProps> = {
   unsolved: { labels: PROGRESS_LABELS, level: 0, tone: 'muted' },
   solved: { labels: PROGRESS_LABELS, level: 1, tone: 'yellow' },
   optimal: { labels: PROGRESS_LABELS, level: 2, tone: 'green' },
-  ace: { labels: ['Unsolved', 'Solved', 'Ace!'], level: 2, tone: 'blue' },
+  ace: { labels: ACE_PROGRESS_LABELS, level: 2, tone: 'blue' },
+  superior: { labels: SUPERIOR_PROGRESS_LABELS, level: 2, tone: 'red' },
 };
 
 const getSolveProgress = (results: SolveResult[]): SolveProgress => {
   const outcomes = results.map((result) => result.outcome);
+  if (outcomes.includes(CHECK_SOLUTION_RESULTS.SuperiorSolution)) {
+    return 'superior';
+  }
   if (
     outcomes.length === 1 &&
     outcomes[0] === CHECK_SOLUTION_RESULTS.ComparableSolution
@@ -76,10 +82,7 @@ const getSolveProgress = (results: SolveResult[]): SolveProgress => {
   if (outcomes.includes(CHECK_SOLUTION_RESULTS.ComparableSolution)) {
     return 'optimal';
   }
-  if (
-    outcomes.includes(CHECK_SOLUTION_RESULTS.InferiorSolution) ||
-    outcomes.includes(CHECK_SOLUTION_RESULTS.SuperiorSolution)
-  ) {
+  if (outcomes.includes(CHECK_SOLUTION_RESULTS.InferiorSolution)) {
     return 'solved';
   }
   return 'unsolved';
