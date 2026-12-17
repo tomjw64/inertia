@@ -1,5 +1,4 @@
 import { apply_solution, SolutionStep } from 'inertia-core';
-import { range } from 'es-toolkit';
 import { useMemo, useState } from 'preact/hooks';
 import { Divider } from '../../components/divider';
 import { ErrorPage } from '../../components/error-page';
@@ -17,7 +16,7 @@ import {
 import { ThemedPanel } from '../../components/themed-panel';
 import { RenderWhen } from '../../components/utils/RenderWhen';
 import { NamedPosition, NamedSolution } from '../../types';
-import { useThrottledQueue } from '../../utils/hooks/use-throttled-queue';
+import { usePlayhead } from '../../utils/hooks/use-playhead';
 import {
   useUrlSyncedPositionsState,
   useUrlSyncedSolutionsState,
@@ -99,20 +98,16 @@ const NonEmptyBoardExplorer = ({
   const initialPosition = namedPosition.position;
   const [solutions, setSolutions] = useUrlSyncedSolutionsState();
   const [activeSolutionIndex, setActiveSolutionIndex] = useState(-1);
-  const [solutionStepIndex, setSolutionStepIndex] = useState(-1);
-
   const {
-    processQueue: processAnimationQueue,
-    setQueue: setAnimationQueue,
-    isProcessing: isAnimating,
-  } = useThrottledQueue<number>({
-    throttleMs: (ACTOR_FLIP_ANIMATE_DURATION + 0.1) * 1000,
-    onData: (data) => {
-      setSolutionStepIndex(data);
-    },
-  });
+    position: solutionStepIndex,
+    isPlaying,
+    seek: seekStep,
+    playTo: playToStep,
+    pause,
+  } = usePlayhead(-1, (ACTOR_FLIP_ANIMATE_DURATION + 0.1) * 1000);
 
   const activeSolution = solutions[activeSolutionIndex];
+  const lastStepIndex = (activeSolution?.solution.length ?? 0) - 1;
   const appliedSolution = activeSolution?.solution?.slice(
     0,
     solutionStepIndex + 1,
@@ -132,7 +127,7 @@ const NonEmptyBoardExplorer = ({
   );
 
   const onMoveActor = (step: SolutionStep) => {
-    setSolutionStepIndex((prev) => prev + 1);
+    seekStep(solutionStepIndex + 1);
     setSolutions((solutions) => {
       if (!activeSolution) {
         return [...solutions, { name: 'New solution', solution: [step] }];
@@ -148,6 +143,17 @@ const NonEmptyBoardExplorer = ({
       }
       return activeSolutionIndex;
     });
+  };
+
+  const handlePlayPause = () => {
+    if (isPlaying) {
+      pause();
+      return;
+    }
+    if (solutionStepIndex === lastStepIndex) {
+      seekStep(-1);
+    }
+    playToStep(lastStepIndex);
   };
 
   return (
@@ -177,6 +183,9 @@ const NonEmptyBoardExplorer = ({
                     onDelete={() => {
                       const remainingSolutions = solutions.toSpliced(idx, 1);
                       setSolutions(remainingSolutions);
+                      if (activeSolutionIndex === idx) {
+                        seekStep(-1);
+                      }
                       const adjustedIndex =
                         activeSolutionIndex < idx
                           ? activeSolutionIndex
@@ -191,16 +200,14 @@ const NonEmptyBoardExplorer = ({
                         return Math.max(0, adjustedIndex);
                       });
                     }}
-                    onSelectStep={(idx) => {
-                      setSolutionStepIndex(idx);
-                    }}
+                    onSelectStep={seekStep}
                     onSelect={() => {
                       setActiveSolutionIndex(idx);
-                      setSolutionStepIndex(-1);
+                      seekStep(-1);
                     }}
                     onHide={() => {
                       setActiveSolutionIndex(-1);
-                      setSolutionStepIndex(-1);
+                      seekStep(-1);
                     }}
                   />
                 );
@@ -220,7 +227,7 @@ const NonEmptyBoardExplorer = ({
                 <ThemedButton
                   disabled={!activeSolution}
                   onClick={() => {
-                    setSolutionStepIndex((last) => Math.max(-1, last - 1));
+                    seekStep(Math.max(-1, solutionStepIndex - 1));
                   }}
                 >
                   &lt;
@@ -228,9 +235,7 @@ const NonEmptyBoardExplorer = ({
                 <ThemedButton
                   disabled={!activeSolution}
                   onClick={() => {
-                    setSolutionStepIndex((last) =>
-                      Math.min(activeSolution!.solution.length - 1, last + 1),
-                    );
+                    seekStep(Math.min(lastStepIndex, solutionStepIndex + 1));
                   }}
                 >
                   &gt;
@@ -238,19 +243,16 @@ const NonEmptyBoardExplorer = ({
               </ThemedFormLine>
               <ThemedButton
                 disabled={!activeSolution}
-                onClick={() => {
-                  setAnimationQueue(range(-1, activeSolution!.solution.length));
-                  processAnimationQueue();
-                }}
+                onClick={handlePlayPause}
               >
-                Animate
+                {isPlaying ? 'Pause' : 'Play'}
               </ThemedButton>
             </FlexCenter>
           </FlexCenter>
         </ThemedPanel>
         <PlayableBoard
           position={position}
-          interactive={!isAnimating}
+          interactive={!isPlaying}
           onMoveActor={onMoveActor}
         />
       </FlexCenter>
