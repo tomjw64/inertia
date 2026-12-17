@@ -5,11 +5,14 @@ import { useLazyRef } from '../../utils/hooks/use-lazy-ref';
 import { useIsDocumentVisible } from '../../utils/hooks/use-is-document-visible';
 import { PixelSize, postStarfieldMessage } from './starfield-message';
 
+const MAX_PIXEL_RATIO = 2;
+
 const getElementPixelSize = (element: Element): PixelSize => {
   const { width, height } = element.getBoundingClientRect();
+  const pixelRatio = Math.min(window.devicePixelRatio, MAX_PIXEL_RATIO);
   return {
-    width: Math.round(width * window.devicePixelRatio),
-    height: Math.round(height * window.devicePixelRatio),
+    width: Math.round(width * pixelRatio),
+    height: Math.round(height * pixelRatio),
   };
 };
 

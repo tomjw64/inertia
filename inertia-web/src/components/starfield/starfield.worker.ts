@@ -113,6 +113,8 @@ class StarfieldAnimation {
     STAR_PARTY_COLOR_ITEM_SIZE,
   ).setUsage(DynamicDrawUsage);
   private starDeathDistances = new Float64Array(MAX_STAR_COUNT);
+  private pendingUploadStart = Infinity;
+  private pendingUploadEnd = -Infinity;
   private isPaused = false;
   private frameRequest: number | undefined;
   private previousTimestamp: number | undefined;
@@ -196,6 +198,7 @@ class StarfieldAnimation {
   }
 
   private render() {
+    this.uploadPendingStars();
     this.renderer.render(this.scene, this.camera);
   }
 
@@ -217,6 +220,16 @@ class StarfieldAnimation {
   }
 
   private markStarsForUpload(start: number, count: number) {
+    this.pendingUploadStart = Math.min(this.pendingUploadStart, start);
+    this.pendingUploadEnd = Math.max(this.pendingUploadEnd, start + count);
+  }
+
+  private uploadPendingStars() {
+    if (this.pendingUploadEnd <= this.pendingUploadStart) {
+      return;
+    }
+    const start = this.pendingUploadStart;
+    const count = this.pendingUploadEnd - start;
     this.starSpawns.addUpdateRange(
       start * STAR_SPAWN_ITEM_SIZE,
       count * STAR_SPAWN_ITEM_SIZE,
@@ -227,6 +240,8 @@ class StarfieldAnimation {
       count * STAR_PARTY_COLOR_ITEM_SIZE,
     );
     this.starPartyColors.needsUpdate = true;
+    this.pendingUploadStart = Infinity;
+    this.pendingUploadEnd = -Infinity;
   }
 
   private rebaseDistances() {
@@ -236,7 +251,6 @@ class StarfieldAnimation {
       this.starSpawns.setZ(index, this.starSpawns.getZ(index) - offset);
       this.starDeathDistances[index]! -= offset;
     }
-    this.starSpawns.clearUpdateRanges();
     this.markStarsForUpload(0, this.starCount);
   }
 
