@@ -29,6 +29,8 @@ import { Modal } from '../modal';
 import { getBoardExplorerUrl } from '../../utils/url-params';
 import { NamedSolution } from '../../types';
 import { Meter, MeterProps } from '../meter';
+import { signal } from '@preact/signals';
+import { defaultPosition } from '../../utils/board';
 
 type SolveResult = {
   time: number;
@@ -165,17 +167,7 @@ const ResultsModal = ({
   );
 };
 
-export const SoloPuzzle = ({
-  title,
-  resultsTitle = 'Results',
-  explorerName = title,
-  share,
-  panelActions,
-  resultsActions,
-  initialPosition,
-  checkSolution,
-  revealedSolutions = [],
-}: {
+type SoloPuzzleProps = {
   title: string;
   resultsTitle?: string;
   explorerName?: string;
@@ -185,7 +177,53 @@ export const SoloPuzzle = ({
   initialPosition: Position;
   checkSolution: (solution: Solution) => Promise<CheckSolutionResult>;
   revealedSolutions?: NamedSolution[];
-}) => {
+};
+
+const UNSTARTED_TIME = signal(0);
+const UNSTARTED_POSITION = defaultPosition();
+
+export const UnstartedSoloPuzzle = ({
+  title,
+  panelActions,
+  onStart,
+}: {
+  title: string;
+  panelActions?: ComponentChildren;
+  onStart?: () => void;
+}) => (
+  <FlexCenter wrap>
+    <ThemedPanel>
+      <FlexCenter column>
+        <PanelTitle>{title}</PanelTitle>
+        <Divider />
+        <SolveStats time={UNSTARTED_TIME} paused moves={0} tries={0} />
+        <div className={style.progress}>
+          <Meter {...SOLVE_PROGRESS_METERS.unsolved} />
+        </div>
+        <Divider />
+        <FlexCenter>
+          <ThemedButton disabled={onStart == null} onClick={onStart}>
+            Start
+          </ThemedButton>
+          {panelActions}
+        </FlexCenter>
+      </FlexCenter>
+    </ThemedPanel>
+    <PlayableBoard position={UNSTARTED_POSITION} />
+  </FlexCenter>
+);
+
+const StartedSoloPuzzle = ({
+  title,
+  resultsTitle = 'Results',
+  explorerName = title,
+  share,
+  panelActions,
+  resultsActions,
+  initialPosition,
+  checkSolution,
+  revealedSolutions = [],
+}: SoloPuzzleProps) => {
   const [solution, setSolution] = useState<Solution>([]);
   const [results, setResults] = useState<SolveResult[]>([]);
   const isFinished = results.some((result) =>
@@ -327,4 +365,23 @@ export const SoloPuzzle = ({
       </RenderWhen>
     </>
   );
+};
+
+export const SoloPuzzle = ({
+  autoStart = false,
+  ...props
+}: SoloPuzzleProps & { autoStart?: boolean }) => {
+  const [isStarted, setIsStarted] = useState(autoStart);
+
+  if (!isStarted) {
+    return (
+      <UnstartedSoloPuzzle
+        title={props.title}
+        panelActions={props.panelActions}
+        onStart={() => setIsStarted(true)}
+      />
+    );
+  }
+
+  return <StartedSoloPuzzle {...props} />;
 };

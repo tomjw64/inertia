@@ -10,10 +10,12 @@ import {
 } from 'inertia-core';
 import { AppControls } from '../../components/room-controls';
 import { ErrorPage } from '../../components/error-page';
-import { SoloPuzzle } from '../../components/solo-puzzle';
+import { SoloPuzzle, UnstartedSoloPuzzle } from '../../components/solo-puzzle';
 import { ThemedButton } from '../../components/themed-form';
 import { getBackendUrl } from '../../utils/backend';
 import { useUrlDifficultyBounds } from '../../utils/difficulty';
+
+const PRACTICE_TITLE = 'Practice Puzzle';
 
 const parseSolvedPosition = (
   encodedPosition: string | undefined,
@@ -45,6 +47,7 @@ export const Practice = () => {
   const { path, query, route } = useLocation();
   const bounds = useUrlDifficultyBounds();
   const [fetchError, setFetchError] = useState(false);
+  const [isNextPuzzleRequested, setIsNextPuzzleRequested] = useState(false);
   const puzzle = useMemo(
     () => parseSolvedPosition(query.position, query.solution),
     [query.position, query.solution],
@@ -78,8 +81,21 @@ export const Practice = () => {
     );
   }
 
+  const loadNextPuzzle = () => {
+    setIsNextPuzzleRequested(true);
+    loadNewPuzzle();
+  };
+  const nextPuzzleButton = (
+    <ThemedButton onClick={loadNextPuzzle}>Next Puzzle</ThemedButton>
+  );
+
   if (puzzle == null) {
-    return <AppControls />;
+    return (
+      <>
+        <AppControls />
+        <UnstartedSoloPuzzle title={PRACTICE_TITLE} />
+      </>
+    );
   }
 
   const { position, solution } = puzzle;
@@ -90,7 +106,8 @@ export const Practice = () => {
       <AppControls />
       <SoloPuzzle
         key={query.position}
-        title="Practice Puzzle"
+        autoStart={isNextPuzzleRequested}
+        title={PRACTICE_TITLE}
         resultsTitle={`Results - ${difficulty}`}
         explorerName={`Practice Puzzle - ${difficulty}`}
         share={{ title: 'Inertia Practice' }}
@@ -99,12 +116,8 @@ export const Practice = () => {
           Promise.resolve(check_solution(position, solution, candidate))
         }
         revealedSolutions={[{ name: 'Best solution', solution }]}
-        panelActions={
-          <ThemedButton onClick={loadNewPuzzle}>Next Puzzle</ThemedButton>
-        }
-        resultsActions={
-          <ThemedButton onClick={loadNewPuzzle}>Next Puzzle</ThemedButton>
-        }
+        panelActions={nextPuzzleButton}
+        resultsActions={nextPuzzleButton}
       />
     </>
   );
