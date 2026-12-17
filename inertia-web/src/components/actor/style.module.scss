@@ -1,0 +1,27 @@
+@use 'sass:map';
+@use '../../styles/common.scss';
+
+.actor {
+  .pack {
+    fill: var(--actor-shade);
+  }
+
+  .suit {
+    fill: var(--actor-fill);
+  }
+
+  .rim {
+    stroke: #222;
+  }
+
+  &.selected .rim {
+    stroke: #eee;
+  }
+
+  @each $color-name in map.keys(common.$canonical-colors) {
+    &.#{$color-name} {
+      --actor-fill: #{common.palette($color-name, 'base')};
+      --actor-shade: #{common.palette($color-name, 'darker')};
+    }
+  }
+}
