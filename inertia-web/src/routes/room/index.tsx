@@ -20,7 +20,7 @@ import {
   getPlayerName,
   getPlayerReconnectKey,
 } from '../../utils/storage';
-import { useThrottledQueue } from '../../utils/hooks/use-throttled-queue';
+import { useSteppedCounter } from '../../utils/hooks/use-stepped-counter';
 
 const RoomStateType = {
   NONE: 'None',
@@ -30,6 +30,16 @@ const RoomStateType = {
   ROUND_BIDDING: 'RoundBidding',
   ROUND_SOLVING: 'RoundSolving',
 } as const;
+
+const getServerSolution = (roomState: RoomState): SolutionStep[] => {
+  if (roomState.type === 'RoundSolving') {
+    return roomState.content.solution;
+  }
+  if (roomState.type === 'RoundSummary') {
+    return roomState.content.last_round_solution ?? [];
+  }
+  return [];
+};
 
 export const Room = ({ roomId: roomIdString }: { roomId: string }) => {
   const websocket = useRef<RoomWebSocket | null>(null);
@@ -62,18 +72,12 @@ export const Room = ({ roomId: roomIdString }: { roomId: string }) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [roomState.type]);
 
-  const serverSolution: SolutionStep[] = useMemo(() => {
-    if (roomState.type === 'RoundSolving') {
-      return roomState.content.solution;
-    } else if (roomState.type === 'RoundSummary') {
-      return roomState.content.last_round_solution ?? [];
-    } else {
-      return [];
-    }
-  }, [roomState]);
-  const [appliedServerSolution, setAppliedServerSolution] = useState<
-    SolutionStep[]
-  >([]);
+  const { value: appliedStepCount, animateTo: animateToStepCount } =
+    useSteppedCounter(0, (ACTOR_FLIP_ANIMATE_DURATION + 0.1) * 1000);
+  const appliedServerSolution = useMemo(
+    () => getServerSolution(roomState).slice(0, appliedStepCount),
+    [roomState, appliedStepCount],
+  );
   const [localSolution, setLocalSolution] = useState<SolutionStep[]>([]);
 
   const solver = (roomState as { content?: RoundSolvingState }).content?.solver;
@@ -82,39 +86,6 @@ export const Room = ({ roomId: roomIdString }: { roomId: string }) => {
   const solutionToApply = useLocalSolution
     ? localSolution
     : appliedServerSolution;
-
-  const {
-    clearQueue: clearAnimationQueue,
-    processQueue: processAnimationQueue,
-    setQueue: setAnimationQueue,
-  } = useThrottledQueue<SolutionStep>({
-    throttleMs: (ACTOR_FLIP_ANIMATE_DURATION + 0.1) * 1000,
-    onData: (data) => {
-      setAppliedServerSolution((previous) => [...previous, data]);
-    },
-  });
-
-  useEffect(() => {
-    // If the solution lengths are equal, nothing to do.
-    if (serverSolution.length === appliedServerSolution.length) {
-      return;
-    }
-    // If the solution to apply is smaller, apply it immediately
-    if (serverSolution.length < appliedServerSolution.length) {
-      clearAnimationQueue();
-      setAppliedServerSolution(serverSolution);
-      return;
-    }
-    // Otherwise, there are steps we haven't displayed yet. Queue them for animation
-    setAnimationQueue(serverSolution.slice(appliedServerSolution.length));
-    processAnimationQueue();
-  }, [
-    appliedServerSolution,
-    serverSolution,
-    clearAnimationQueue,
-    processAnimationQueue,
-    setAnimationQueue,
-  ]);
 
   useEffect(() => {
     setLocalSolution([]);
@@ -151,6 +122,7 @@ export const Room = ({ roomId: roomIdString }: { roomId: string }) => {
     ws.onMessage((msg: ToClientMessage) => {
       if (msg.type === 'RoomUpdate') {
         setRoomState(msg.content);
+        animateToStepCount(getServerSolution(msg.content).length);
       } else if (msg.type === 'CountdownUpdate') {
         setCountdownTimeLeft(msg.content.server_time_left_millis);
       }
@@ -164,6 +136,7 @@ export const Room = ({ roomId: roomIdString }: { roomId: string }) => {
     userPlayerReconnectKey,
     roomId,
     difficultyBounds,
+    animateToStepCount,
   ]);
 
   const withWs = (f: (ws: RoomWebSocket) => void) => {
