@@ -23,19 +23,25 @@ import {
 import { usePlayhead } from '../../utils/hooks/use-playhead';
 
 const RoomStateType = {
-  NONE: 'None',
-  CLOSED: 'Closed',
-  ROUND_SUMMARY: 'RoundSummary',
-  ROUND_START: 'RoundStart',
-  ROUND_BIDDING: 'RoundBidding',
-  ROUND_SOLVING: 'RoundSolving',
-} as const;
+  None: 'None',
+  Closed: 'Closed',
+  RoundSummary: 'RoundSummary',
+  RoundStart: 'RoundStart',
+  RoundBidding: 'RoundBidding',
+  RoundSolving: 'RoundSolving',
+} as const satisfies { [K in RoomState['type']]: K };
+
+const ToClientMessageType = {
+  RoomUpdate: 'RoomUpdate',
+  CountdownUpdate: 'CountdownUpdate',
+  ExplicitPong: 'ExplicitPong',
+} as const satisfies { [K in ToClientMessage['type']]: K };
 
 const getServerSolution = (roomState: RoomState): SolutionStep[] => {
-  if (roomState.type === 'RoundSolving') {
+  if (roomState.type === RoomStateType.RoundSolving) {
     return roomState.content.solution;
   }
-  if (roomState.type === 'RoundSummary') {
+  if (roomState.type === RoomStateType.RoundSummary) {
     return roomState.content.last_round_solution ?? [];
   }
   return [];
@@ -51,7 +57,7 @@ export const Room = ({ roomId: roomIdString }: { roomId: string }) => {
   const difficultyBounds = useUrlDifficultyBounds();
 
   const [roomState, setRoomState] = useState<RoomState>({
-    type: RoomStateType.NONE,
+    type: RoomStateType.None,
   });
 
   const [countdownTimeLeft, setCountdownTimeLeft] = useState<number | null>(
@@ -59,9 +65,12 @@ export const Room = ({ roomId: roomIdString }: { roomId: string }) => {
   );
 
   const initialPosition = useMemo(() => {
-    if (roomState.type === 'None' || roomState.type === 'Closed') {
+    if (
+      roomState.type === RoomStateType.None ||
+      roomState.type === RoomStateType.Closed
+    ) {
       return defaultPosition();
-    } else if (roomState.type === 'RoundSummary') {
+    } else if (roomState.type === RoomStateType.RoundSummary) {
       return roomState.content.last_round_board ?? defaultPosition();
     } else {
       return roomState.content.board;
@@ -122,10 +131,10 @@ export const Room = ({ roomId: roomIdString }: { roomId: string }) => {
       });
     });
     ws.onMessage((msg: ToClientMessage) => {
-      if (msg.type === 'RoomUpdate') {
+      if (msg.type === ToClientMessageType.RoomUpdate) {
         setRoomState(msg.content);
         playToStepCount(getServerSolution(msg.content).length);
-      } else if (msg.type === 'CountdownUpdate') {
+      } else if (msg.type === ToClientMessageType.CountdownUpdate) {
         setCountdownTimeLeft(msg.content.server_time_left_millis);
       }
     });
@@ -201,7 +210,7 @@ export const Room = ({ roomId: roomIdString }: { roomId: string }) => {
   };
 
   const getRoundStateComponent = () => {
-    if (roomState.type === RoomStateType.ROUND_SUMMARY) {
+    if (roomState.type === RoomStateType.RoundSummary) {
       return (
         <RoundSummary
           state={roomState.content}
@@ -212,7 +221,7 @@ export const Room = ({ roomId: roomIdString }: { roomId: string }) => {
       );
     }
 
-    if (roomState.type === RoomStateType.ROUND_START) {
+    if (roomState.type === RoomStateType.RoundStart) {
       return (
         <RoundBidding
           state={roomState.content}
@@ -226,7 +235,7 @@ export const Room = ({ roomId: roomIdString }: { roomId: string }) => {
       );
     }
 
-    if (roomState.type === RoomStateType.ROUND_BIDDING) {
+    if (roomState.type === RoomStateType.RoundBidding) {
       return (
         <RoundBidding
           state={roomState.content}
@@ -240,7 +249,7 @@ export const Room = ({ roomId: roomIdString }: { roomId: string }) => {
       );
     }
 
-    if (roomState.type === RoomStateType.ROUND_SOLVING) {
+    if (roomState.type === RoomStateType.RoundSolving) {
       return (
         <RoundSolving
           state={roomState.content}
@@ -253,11 +262,11 @@ export const Room = ({ roomId: roomIdString }: { roomId: string }) => {
       );
     }
 
-    if (roomState.type === RoomStateType.NONE) {
+    if (roomState.type === RoomStateType.None) {
       return <ErrorPage>Nothing here.</ErrorPage>;
     }
 
-    if (roomState.type === RoomStateType.CLOSED) {
+    if (roomState.type === RoomStateType.Closed) {
       return <ErrorPage>Room closed.</ErrorPage>;
     }
 

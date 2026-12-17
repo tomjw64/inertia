@@ -85,7 +85,9 @@ const toggleWall = (
 export const BoardEditor = () => {
   const [metaBoardType, setMetaBoardType] = useState('');
 
-  const [selection, setSelection] = useState(BoardSelection.NONE);
+  const [selection, setSelection] = useState<BoardSelection>(
+    BoardSelection.NONE,
+  );
   useClickAwayDeselect(setSelection);
 
   const [positions, setPositions] = useUrlSyncedPositionsState();
