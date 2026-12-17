@@ -1,6 +1,8 @@
 @use 'sass:map';
 @use '../../styles/common.scss';
 
+$ink: #222;
+
 .actor {
   .pack {
     fill: var(--actor-shade);
@@ -8,10 +10,31 @@
 
   .suit {
     fill: var(--actor-fill);
+    stroke: $ink;
+  }
+
+  .line {
+    fill: none;
+    stroke: $ink;
+    stroke-linecap: round;
+  }
+
+  .lamp {
+    fill: #fff6b0;
+    stroke: $ink;
+  }
+
+  .visor {
+    fill: $ink;
+  }
+
+  .sparkle {
+    fill: #fff;
   }
 
   .rim {
-    stroke: #222;
+    fill: none;
+    stroke: $ink;
   }
 
   &.selected .rim {

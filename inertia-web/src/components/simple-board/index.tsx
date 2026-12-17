@@ -465,6 +465,8 @@ const ActorSlot = ({ squareIndex, position, selection }: ActorSlotProps) => {
       selected={isSelected}
       corners={ACTOR_CORNERS}
       class={classNames(style.slot, style.actor)}
+      role="button"
+      aria-pressed={isSelected}
       tabindex={0}
       onFocus={() => {
         /* TODO */
