@@ -17,7 +17,7 @@ import { Actor, ActorCorners } from '../actor';
 export const ACTOR_FLIP_ANIMATE_DURATION = 0.2;
 export const MOVE_INDICATOR_ANIMATE_DURATION = 0.2;
 
-const ACTOR_CORNERS: ActorCorners = 'squarer';
+const ACTOR_CORNERS = ActorCorners.SQUARER;
 
 const BOARD_FLIP_ATTR = 'data-flip-board';
 const ACTOR_FLIP_ATTR = 'data-animate-actor-flip-key';

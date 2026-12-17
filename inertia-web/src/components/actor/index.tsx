@@ -4,16 +4,22 @@ import { useId } from 'preact/hooks';
 import { ActorColor } from '../../utils/actor-colors';
 import style from './style.module.scss';
 
-const OUTLINES = {
-  round:
+export const ActorCorners = {
+  ROUND: 'round',
+  SQUARER: 'squarer',
+  SQUARE: 'square',
+} as const;
+
+export type ActorCorners = (typeof ActorCorners)[keyof typeof ActorCorners];
+
+const OUTLINES: Record<ActorCorners, string> = {
+  [ActorCorners.ROUND]:
     'M31 3H69A28 28 0 0 1 97 31V69A28 28 0 0 1 69 97H31A28 28 0 0 1 3 69V31A28 28 0 0 1 31 3Z',
-  squarer:
+  [ActorCorners.SQUARER]:
     'M31 3H69A28 28 0 0 1 97 31V87A10 10 0 0 1 87 97H13A10 10 0 0 1 3 87V31A28 28 0 0 1 31 3Z',
-  square:
+  [ActorCorners.SQUARE]:
     'M31 3H69A28 28 0 0 1 97 31V94A3 3 0 0 1 94 97H6A3 3 0 0 1 3 94V31A28 28 0 0 1 31 3Z',
 };
-
-export type ActorCorners = keyof typeof OUTLINES;
 
 const SHOULDERS =
   'M0 79.6H3C9 74 16 70 26 69H74C84 70 91 74 97 79.6H100V100H0Z';
