@@ -41,8 +41,8 @@ const YELLOW_CIRCLE = '\u{1F7E1}';
 const GREEN_CIRCLE = '\u{1F7E2}';
 const QUESTION_MARK = '\u{2753}';
 const STAR = '\u{2B50}';
-const ROCKET = '\u{1F680}';
 const ASTRONAUT = '\u{1F9D1}\u{200D}\u{1F680}';
+const LINK = '\u{1F517}';
 
 const CHECK_SOLUTION_RESULT_TO_EMOJI = {
   [CHECK_SOLUTION_RESULTS.NotASolution]: RED_CIRCLE,
@@ -90,12 +90,12 @@ const getSolveProgress = (results: SolveResult[]): SolveProgress => {
   return 'unsolved';
 };
 
-const resultToShareableLines = (result: SolveResult) => {
+const resultToShareableLine = (result: SolveResult) => {
   return `${CHECK_SOLUTION_RESULT_TO_EMOJI[result.outcome]} ${mmssccFormat(result.time)}`;
 };
 
 const resultToNamedSolution = (result: SolveResult) => ({
-  name: resultToShareableLines(result),
+  name: resultToShareableLine(result),
   solution: result.solution,
 });
 
@@ -122,11 +122,9 @@ const ResultsModal = ({
           <PanelTitle>{title}</PanelTitle>
           <Divider />
           <Inset>
-            {shareableResultLines.map((line) => (
-              <p className={style.shareableResultLine} key={line}>
-                {line}
-              </p>
-            ))}
+            <pre className={style.shareableResults}>
+              {shareableResultLines.join('\n')}
+            </pre>
           </Inset>
           <p className={style.legend}>
             {RED_CIRCLE} No solution {YELLOW_CIRCLE} Solved {GREEN_CIRCLE}{' '}
@@ -138,7 +136,13 @@ const ResultsModal = ({
               <ThemedButton
                 onClick={() => {
                   navigator.clipboard
-                    .writeText(shareableResultLines.join('\n'))
+                    .writeText(
+                      [
+                        ...shareableResultLines,
+                        '',
+                        `${LINK} ${window.location.href}`,
+                      ].join('\n'),
+                    )
                     .then(() => popup(copiedPopupElement.current))
                     .catch((e) => {
                       throw new Error('Failed to write to clipboard: ', e);
@@ -203,9 +207,10 @@ export const SoloPuzzle = ({
     (result) => result.solution.length,
   )?.solution.length;
   const shareableResultLines = [
-    `${ROCKET}${ASTRONAUT} ${share.title} ${ASTRONAUT}${ROCKET}`,
-    ...(share.subtitle == null ? [] : [`${STAR} ${share.subtitle} ${STAR}`]),
-    ...results.map(resultToShareableLines),
+    `${ASTRONAUT} ${share.title}`,
+    ...(share.subtitle == null ? [] : [`${STAR} ${share.subtitle}`]),
+    '',
+    ...results.map(resultToShareableLine),
   ];
 
   const position = useMemo(
