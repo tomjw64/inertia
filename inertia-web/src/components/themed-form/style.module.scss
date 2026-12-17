@@ -103,8 +103,10 @@ $button-height: 2.5em;
     color: common.$muted-color;
   }
 
-  &:not([disabled]):hover {
-    background-color: common.$canonical-yellow;
+  @media (hover: hover) {
+    &:not([disabled]):hover {
+      background-color: common.$canonical-yellow;
+    }
   }
 
   &:not([disabled]):active {
