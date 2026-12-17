@@ -20,13 +20,16 @@ const BOARD_FLIP_ATTR = 'data-flip-board';
 const ACTOR_FLIP_ATTR = 'data-animate-actor-flip-key';
 const INDICATOR_ATTR = 'data-animate-indicator';
 
-export enum SquareRegionType {
-  TOP = 'top',
-  BOTTOM = 'bottom',
-  LEFT = 'left',
-  RIGHT = 'right',
-  CENTER = 'center',
-}
+export const SquareRegionType = {
+  TOP: 'top',
+  BOTTOM: 'bottom',
+  LEFT: 'left',
+  RIGHT: 'right',
+  CENTER: 'center',
+} as const;
+
+export type SquareRegionType =
+  (typeof SquareRegionType)[keyof typeof SquareRegionType];
 
 export type SquareMouseEvent = {
   row: number;
