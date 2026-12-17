@@ -113,13 +113,12 @@ export const Actor = ({
           stroke="#222"
           stroke-width="3.5"
         />
-        <rect x="16" y="26" width="68" height="44" rx="22" fill="#222" />
+        <rect x="13" y="25" width="74" height="52" rx="26" fill="#222" />
         <path
-          transform="translate(24 31) scale(0.75)"
+          transform="translate(22 31) scale(0.8)"
           fill="#fff"
           d={SPARKLE_PATH}
         />
-        <rect class={style.pack} x="38" y="78" width="24" height="7" rx="3.5" />
       </g>
       <path
         class={style.rim}
