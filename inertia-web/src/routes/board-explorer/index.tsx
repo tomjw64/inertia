@@ -16,7 +16,7 @@ import {
 import { ThemedPanel } from '../../components/themed-panel';
 import { RenderWhen } from '../../components/utils/RenderWhen';
 import { NamedPosition, NamedSolution } from '../../types';
-import { useSteppedCounter } from '../../utils/hooks/use-stepped-counter';
+import { usePlayhead } from '../../utils/hooks/use-playhead';
 import {
   useUrlSyncedPositionsState,
   useUrlSyncedSolutionsState,
@@ -99,12 +99,12 @@ const NonEmptyBoardExplorer = ({
   const [solutions, setSolutions] = useUrlSyncedSolutionsState();
   const [activeSolutionIndex, setActiveSolutionIndex] = useState(-1);
   const {
-    value: solutionStepIndex,
-    isAnimating,
-    jumpTo: jumpToStep,
-    animateTo: animateToStep,
-    stop: stopAnimation,
-  } = useSteppedCounter(-1, (ACTOR_FLIP_ANIMATE_DURATION + 0.1) * 1000);
+    position: solutionStepIndex,
+    isPlaying,
+    seek: seekStep,
+    playTo: playToStep,
+    pause,
+  } = usePlayhead(-1, (ACTOR_FLIP_ANIMATE_DURATION + 0.1) * 1000);
 
   const activeSolution = solutions[activeSolutionIndex];
   const lastStepIndex = (activeSolution?.solution.length ?? 0) - 1;
@@ -127,7 +127,7 @@ const NonEmptyBoardExplorer = ({
   );
 
   const onMoveActor = (step: SolutionStep) => {
-    jumpToStep(solutionStepIndex + 1);
+    seekStep(solutionStepIndex + 1);
     setSolutions((solutions) => {
       if (!activeSolution) {
         return [...solutions, { name: 'New solution', solution: [step] }];
@@ -146,14 +146,14 @@ const NonEmptyBoardExplorer = ({
   };
 
   const handlePlayPause = () => {
-    if (isAnimating) {
-      stopAnimation();
+    if (isPlaying) {
+      pause();
       return;
     }
     if (solutionStepIndex === lastStepIndex) {
-      jumpToStep(-1);
+      seekStep(-1);
     }
-    animateToStep(lastStepIndex);
+    playToStep(lastStepIndex);
   };
 
   return (
@@ -184,7 +184,7 @@ const NonEmptyBoardExplorer = ({
                       const remainingSolutions = solutions.toSpliced(idx, 1);
                       setSolutions(remainingSolutions);
                       if (activeSolutionIndex === idx) {
-                        jumpToStep(-1);
+                        seekStep(-1);
                       }
                       const adjustedIndex =
                         activeSolutionIndex < idx
@@ -200,14 +200,14 @@ const NonEmptyBoardExplorer = ({
                         return Math.max(0, adjustedIndex);
                       });
                     }}
-                    onSelectStep={jumpToStep}
+                    onSelectStep={seekStep}
                     onSelect={() => {
                       setActiveSolutionIndex(idx);
-                      jumpToStep(-1);
+                      seekStep(-1);
                     }}
                     onHide={() => {
                       setActiveSolutionIndex(-1);
-                      jumpToStep(-1);
+                      seekStep(-1);
                     }}
                   />
                 );
@@ -227,7 +227,7 @@ const NonEmptyBoardExplorer = ({
                 <ThemedButton
                   disabled={!activeSolution}
                   onClick={() => {
-                    jumpToStep(Math.max(-1, solutionStepIndex - 1));
+                    seekStep(Math.max(-1, solutionStepIndex - 1));
                   }}
                 >
                   &lt;
@@ -235,7 +235,7 @@ const NonEmptyBoardExplorer = ({
                 <ThemedButton
                   disabled={!activeSolution}
                   onClick={() => {
-                    jumpToStep(Math.min(lastStepIndex, solutionStepIndex + 1));
+                    seekStep(Math.min(lastStepIndex, solutionStepIndex + 1));
                   }}
                 >
                   &gt;
@@ -245,14 +245,14 @@ const NonEmptyBoardExplorer = ({
                 disabled={!activeSolution}
                 onClick={handlePlayPause}
               >
-                {isAnimating ? 'Pause' : 'Play'}
+                {isPlaying ? 'Pause' : 'Play'}
               </ThemedButton>
             </FlexCenter>
           </FlexCenter>
         </ThemedPanel>
         <PlayableBoard
           position={position}
-          interactive={!isAnimating}
+          interactive={!isPlaying}
           onMoveActor={onMoveActor}
         />
       </FlexCenter>

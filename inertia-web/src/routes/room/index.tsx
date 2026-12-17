@@ -20,7 +20,7 @@ import {
   getPlayerName,
   getPlayerReconnectKey,
 } from '../../utils/storage';
-import { useSteppedCounter } from '../../utils/hooks/use-stepped-counter';
+import { usePlayhead } from '../../utils/hooks/use-playhead';
 
 const RoomStateType = {
   NONE: 'None',
@@ -72,8 +72,10 @@ export const Room = ({ roomId: roomIdString }: { roomId: string }) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [roomState.type]);
 
-  const { value: appliedStepCount, animateTo: animateToStepCount } =
-    useSteppedCounter(0, (ACTOR_FLIP_ANIMATE_DURATION + 0.1) * 1000);
+  const { position: appliedStepCount, playTo: playToStepCount } = usePlayhead(
+    0,
+    (ACTOR_FLIP_ANIMATE_DURATION + 0.1) * 1000,
+  );
   const appliedServerSolution = useMemo(
     () => getServerSolution(roomState).slice(0, appliedStepCount),
     [roomState, appliedStepCount],
@@ -122,7 +124,7 @@ export const Room = ({ roomId: roomIdString }: { roomId: string }) => {
     ws.onMessage((msg: ToClientMessage) => {
       if (msg.type === 'RoomUpdate') {
         setRoomState(msg.content);
-        animateToStepCount(getServerSolution(msg.content).length);
+        playToStepCount(getServerSolution(msg.content).length);
       } else if (msg.type === 'CountdownUpdate') {
         setCountdownTimeLeft(msg.content.server_time_left_millis);
       }
@@ -136,7 +138,7 @@ export const Room = ({ roomId: roomIdString }: { roomId: string }) => {
     userPlayerReconnectKey,
     roomId,
     difficultyBounds,
-    animateToStepCount,
+    playToStepCount,
   ]);
 
   const withWs = (f: (ws: RoomWebSocket) => void) => {
