@@ -1,6 +1,6 @@
 import { useEffect } from 'preact/hooks';
 import { getActorIndex } from './actor-colors';
-import { StateSetter } from './types';
+import { StateSetter, ValueOf } from './types';
 
 export const BoardSelection = {
   GOAL: -2,
@@ -11,8 +11,7 @@ export const BoardSelection = {
   YELLOW: getActorIndex('yellow'),
 } as const;
 
-export type BoardSelection =
-  (typeof BoardSelection)[keyof typeof BoardSelection];
+export type BoardSelection = ValueOf<typeof BoardSelection>;
 
 export const useClickAwayDeselect = (
   setSelection: StateSetter<BoardSelection>,
