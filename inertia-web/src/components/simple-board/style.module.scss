@@ -169,21 +169,7 @@ $region-debug: false;
 }
 
 .actor {
-  box-sizing: border-box;
-  border-radius: 35%;
-  border: var(--actor-border-size) solid #222;
   z-index: 2;
-
   width: $actor-width;
   height: $actor-width;
-
-  &.selected {
-    border: var(--actor-border-size) solid #eee;
-  }
-
-  @each $color-name, $value in common.$canonical-colors {
-    &.actor-#{$color-name} {
-      background: $value;
-    }
-  }
 }
