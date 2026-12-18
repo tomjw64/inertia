@@ -12,6 +12,7 @@ import { getActorColor } from '../../utils/actor-colors';
 import style from './style.module.scss';
 import { FlexCenter } from '../flex-center';
 import { BoardSelection, isActorSelection } from '../../utils/selection';
+import { ValueOf } from '../../utils/types';
 
 export const ACTOR_FLIP_ANIMATE_DURATION = 0.2;
 export const MOVE_INDICATOR_ANIMATE_DURATION = 0.2;
@@ -28,8 +29,7 @@ export const SquareRegionType = {
   CENTER: 'center',
 } as const;
 
-export type SquareRegionType =
-  (typeof SquareRegionType)[keyof typeof SquareRegionType];
+export type SquareRegionType = ValueOf<typeof SquareRegionType>;
 
 export type SquareMouseEvent = {
   row: number;
