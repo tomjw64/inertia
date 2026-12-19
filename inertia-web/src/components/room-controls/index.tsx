@@ -10,34 +10,27 @@ export const AppControls = () => {
   const popup = usePopup();
 
   return (
-    <>
-      <div className={style.controls}>
-        <div className={style.controlGroup}>
-          <a href="/">
-            <HomeIcon className={style.control} />
-          </a>
-          <a
-            onClick={() => {
-              navigator.clipboard
-                .writeText(window.location.href)
-                .then(() => popup(sharePopupElement.current))
-                .catch((e) => {
-                  throw new Error('Failed to write to clipboard: ', e);
-                });
-            }}
-          >
-            <LinkIcon className={style.control} />
-            <Popup ref={sharePopupElement}>
-              Shareable link copied to clipboard!
-            </Popup>
-          </a>
-        </div>
-        {/* <div className={style.controlGroup}>
-          <a>
-            <SettingsIcon className={style.control} />
-          </a>
-        </div> */}
+    <div className={style.controls}>
+      <div className={style.controlGroup}>
+        <a href="/">
+          <HomeIcon className={style.control} />
+        </a>
+        <a
+          onClick={() => {
+            navigator.clipboard
+              .writeText(window.location.href)
+              .then(() => popup(sharePopupElement.current))
+              .catch((e) => {
+                throw new Error('Failed to write to clipboard: ', e);
+              });
+          }}
+        >
+          <LinkIcon className={style.control} />
+          <Popup ref={sharePopupElement}>
+            Shareable link copied to clipboard!
+          </Popup>
+        </a>
       </div>
-    </>
+    </div>
   );
 };
