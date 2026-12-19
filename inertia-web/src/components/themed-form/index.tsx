@@ -5,6 +5,7 @@ import {
   SelectHTMLAttributes,
 } from 'preact';
 import style from './style.module.scss';
+import classNames from 'classnames';
 
 export const ThemedFormLine = ({
   children,
@@ -81,7 +82,6 @@ export const ThemedInput = ({
   size?: 'short' | 'medium' | 'long';
   placeholder?: string;
 }) => {
-  const classNames = [style.input, style[size]];
   const numericProps: InputHTMLAttributes = numeric
     ? {
         type: 'number',
@@ -98,7 +98,7 @@ export const ThemedInput = ({
     <input
       autoFocus={autofocus}
       autofocus={autofocus}
-      className={classNames.join(' ')}
+      className={classNames(style.input, style[size])}
       value={value}
       onInput={onInput}
       placeholder={placeholder}

@@ -1,5 +1,6 @@
 import { PlayerBid, PlayerBids, PlayerId, PlayerInfo } from 'inertia-core';
 import style from './style.module.scss';
+import classNames from 'classnames';
 import { Divider } from '../divider';
 import { ThemedPanel } from '../themed-panel';
 import { FlexCenter } from '../flex-center';
@@ -96,11 +97,6 @@ const PlayerItem = ({
   const isFailed = bidType === 'Failed';
   const ReadyBoxIcon = isBidReady ? CheckBoxIcon : CheckBoxOutlineBlankIcon;
 
-  const playerBidClassNames = [style.playerBid];
-  if (isFailed) {
-    playerBidClassNames.push(style.failed);
-  }
-
   return (
     <PlayerListItem
       userPlayerId={userPlayerId}
@@ -119,7 +115,11 @@ const PlayerItem = ({
         </>
       }
     >
-      <span className={playerBidClassNames.join(' ')}>{bidText}</span>
+      <span
+        className={classNames(style.playerBid, { [style.failed]: isFailed })}
+      >
+        {bidText}
+      </span>
     </PlayerListItem>
   );
 };

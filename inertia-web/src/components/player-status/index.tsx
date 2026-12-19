@@ -1,3 +1,4 @@
+import classNames from 'classnames';
 import { PlayerId, PlayerInfo } from 'inertia-core';
 import style from './style.module.scss';
 import { ComponentChild, ComponentChildren } from 'preact';
@@ -20,15 +21,12 @@ export const PlayerListItem = ({
   children?: ComponentChildren;
   modifier?: ComponentChild;
 }) => {
-  const isPlayer = playerInfo.player_id === userPlayerId;
-
-  const playerItemClassNames = [style.playerItem];
-  if (isPlayer) {
-    playerItemClassNames.push(style.isPlayer);
-  }
-
   return (
-    <div className={playerItemClassNames.join(' ')}>
+    <div
+      className={classNames(style.playerItem, {
+        [style.isPlayer]: playerInfo.player_id === userPlayerId,
+      })}
+    >
       <div className={style.playerNameAndStatus}>
         <div className={style.playerMetaStatus}>
           <RenderWhen when={playerInfo.player_connected}>
