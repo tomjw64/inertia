@@ -73,7 +73,7 @@ export const RoundBidding = ({
   ]);
 
   const playerBid = playerBids?.bids?.[userPlayerId] ?? { type: 'None' };
-  const bidType = playerBid.type ?? 'None';
+  const bidType = playerBid.type;
   const currentBidValue =
     'content' in playerBid ? playerBid.content.value : null;
   const isBidReady = bidType === 'ProspectiveReady' || bidType === 'NoneReady';
@@ -153,13 +153,7 @@ export const RoundBidding = ({
             <ThemedFormLine>
               <ThemedButton
                 disabled={!canChangeReadyStatus}
-                onClick={() => {
-                  if (isBidReady) {
-                    onUnreadyBid();
-                  } else {
-                    onReadyBid();
-                  }
-                }}
+                onClick={isBidReady ? onUnreadyBid : onReadyBid}
               >
                 {isBidReady ? 'Unready' : 'Ready'}
               </ThemedButton>
@@ -168,9 +162,7 @@ export const RoundBidding = ({
                 size="short"
                 value={pendingBid}
                 numeric
-                onInput={(e) => {
-                  setPendingBid(e.currentTarget.value);
-                }}
+                onInput={(e) => setPendingBid(e.currentTarget.value)}
               />
               <ThemedButton disabled={isBidReady} onClick={handleSubmitBid}>
                 Bid

@@ -1,4 +1,3 @@
-import { TargetedEvent } from 'preact';
 import { useStarfieldSettings } from '../starfield/settings';
 import { FlexCenter } from '../flex-center';
 import { ThemedButton } from '../themed-form';
@@ -13,26 +12,6 @@ export const StarfieldControls = ({ onBack }: { onBack: () => void }) => {
   const { settings, updateSettings } = useStarfieldSettings();
   const { numStars, speed: starSpeed, isPaused, isPartyTime } = settings.value;
 
-  const handleStarSpeedChange = (e: TargetedEvent<HTMLInputElement>) => {
-    updateSettings({ speed: parseFloat(e.currentTarget.value) });
-  };
-
-  const handleNumStarsChange = (e: TargetedEvent<HTMLInputElement>) => {
-    updateSettings({ numStars: parseInt(e.currentTarget.value) });
-  };
-
-  const handlePauseToggle = () => {
-    updateSettings({ isPaused: !isPaused });
-  };
-
-  const handlePartyTimeToggle = () => {
-    updateSettings({ isPartyTime: !isPartyTime });
-  };
-
-  const handleReset = () => {
-    updateSettings(DEFAULT_STARFIELD_SETTINGS);
-  };
-
   return (
     <div>
       <div class={style.sliders}>
@@ -41,7 +20,9 @@ export const StarfieldControls = ({ onBack }: { onBack: () => void }) => {
           type="range"
           {...STAR_SPEED_RANGE}
           value={starSpeed}
-          onInput={handleStarSpeedChange}
+          onInput={(e) =>
+            updateSettings({ speed: parseFloat(e.currentTarget.value) })
+          }
         />
         <div class={style.sliderValue}>[{starSpeed.toFixed(1)}]</div>
         <label>Number of Stars</label>
@@ -49,18 +30,26 @@ export const StarfieldControls = ({ onBack }: { onBack: () => void }) => {
           type="range"
           {...NUM_STARS_RANGE}
           value={numStars}
-          onInput={handleNumStarsChange}
+          onInput={(e) =>
+            updateSettings({ numStars: parseInt(e.currentTarget.value) })
+          }
         />
         <div class={style.sliderValue}>[{numStars}]</div>
       </div>
       <FlexCenter>
-        <ThemedButton onClick={handlePauseToggle}>
+        <ThemedButton onClick={() => updateSettings({ isPaused: !isPaused })}>
           {isPaused ? 'Resume' : 'Pause'}
         </ThemedButton>
-        <ThemedButton onClick={handlePartyTimeToggle}>
+        <ThemedButton
+          onClick={() => updateSettings({ isPartyTime: !isPartyTime })}
+        >
           {isPartyTime ? 'End Party' : 'Party Time'}
         </ThemedButton>
-        <ThemedButton onClick={handleReset}>Reset</ThemedButton>
+        <ThemedButton
+          onClick={() => updateSettings(DEFAULT_STARFIELD_SETTINGS)}
+        >
+          Reset
+        </ThemedButton>
         <ThemedButton onClick={onBack}>Back</ThemedButton>
       </FlexCenter>
     </div>
