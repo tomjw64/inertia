@@ -5,7 +5,7 @@ import {
   encode_solution,
 } from 'inertia-core';
 import { debounce } from 'es-toolkit';
-import { useEffect, useMemo, useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import { NamedPosition, NamedSolution } from '../types';
 
 const encodeNamedPosition = (position: NamedPosition) =>
@@ -49,27 +49,6 @@ export const setUrlParam = (param: string, values: string[]) => {
 
 export const debouncedSetUrlParam = debounce(setUrlParam, 200);
 
-export const useUrlSyncedPositionsState = () => {
-  const initialUrlPositions = useInitialUrlPositions();
-  const [positions, setPositions] = useState<NamedPosition[]>(
-    initialUrlPositions.length ? initialUrlPositions : [],
-  );
-  useEffect(() => {
-    debouncedSetUrlParam('position', positions.map(encodeNamedPosition));
-  }, [positions]);
-  return [positions, setPositions] as [typeof positions, typeof setPositions];
-};
-
-export const useUrlSyncedSolutionsState = () => {
-  const initialUrlSolutions = useInitialUrlSolutions();
-  const [solutions, setSolutions] =
-    useState<NamedSolution[]>(initialUrlSolutions);
-  useEffect(() => {
-    debouncedSetUrlParam('solution', solutions.map(encodeNamedSolution));
-  }, [solutions]);
-  return [solutions, setSolutions] as [typeof solutions, typeof setSolutions];
-};
-
 const splitNamedParam = (param: string) => {
   const separatorIndex = param.indexOf(':');
   if (separatorIndex === -1) {
@@ -81,42 +60,34 @@ const splitNamedParam = (param: string) => {
   };
 };
 
-export const useInitialUrlPositions = () => {
-  return useMemo(
-    () =>
-      new URLSearchParams(window.location.search)
-        .getAll('position')
-        .flatMap((param) => {
-          const { encoded, name } = splitNamedParam(param);
-          if (!encoded) {
-            return [];
-          }
-          const position = decode_position(encoded);
-          if (!position) {
-            return [];
-          }
-          return [{ name, position }];
-        }),
-    [],
-  );
+const parseNamedPosition = (param: string): NamedPosition[] => {
+  const { encoded, name } = splitNamedParam(param);
+  const position = encoded ? decode_position(encoded) : undefined;
+  return position ? [{ name, position }] : [];
 };
 
-export const useInitialUrlSolutions = () => {
-  return useMemo(
-    () =>
-      new URLSearchParams(window.location.search)
-        .getAll('solution')
-        .flatMap((param) => {
-          const { encoded, name } = splitNamedParam(param);
-          if (!encoded) {
-            return [];
-          }
-          const solution = decode_solution(encoded);
-          if (!solution) {
-            return [];
-          }
-          return [{ name, solution }];
-        }),
-    [],
-  );
+const parseNamedSolution = (param: string): NamedSolution[] => {
+  const { encoded, name } = splitNamedParam(param);
+  const solution = encoded ? decode_solution(encoded) : undefined;
+  return solution ? [{ name, solution }] : [];
 };
+
+const useUrlSyncedState = <T>(
+  param: string,
+  parse: (value: string) => T[],
+  encode: (item: T) => string,
+) => {
+  const [items, setItems] = useState(() =>
+    new URLSearchParams(window.location.search).getAll(param).flatMap(parse),
+  );
+  useEffect(() => {
+    debouncedSetUrlParam(param, items.map(encode));
+  }, [param, items, encode]);
+  return [items, setItems] as const;
+};
+
+export const useUrlSyncedPositionsState = () =>
+  useUrlSyncedState('position', parseNamedPosition, encodeNamedPosition);
+
+export const useUrlSyncedSolutionsState = () =>
+  useUrlSyncedState('solution', parseNamedSolution, encodeNamedSolution);
