@@ -1,12 +1,11 @@
 import { set_panic_hook } from 'inertia-core';
 import { ErrorBoundary, LocationProvider, Route, Router } from 'preact-iso';
-import { FlexCenter } from './components/flex-center';
+import { ErrorPage } from './components/error-page';
 import { Starfield } from './components/starfield';
 import {
   StarfieldSettingsProvider,
   useStarfieldSettings,
 } from './components/starfield/settings';
-import { ThemedPanel } from './components/themed-panel';
 import { BoardEditor } from './routes/board-editor';
 import { BoardExplorer } from './routes/board-explorer';
 import { Home } from './routes/home';
@@ -18,15 +17,7 @@ import { Practice } from './routes/practice';
 
 set_panic_hook();
 
-const NotFound = () => {
-  return (
-    <div style={{ height: '100vh', width: '100vw' }}>
-      <FlexCenter expand>
-        <ThemedPanel>Nothing here.</ThemedPanel>
-      </FlexCenter>
-    </div>
-  );
-};
+const NotFound = () => <ErrorPage>Nothing here.</ErrorPage>;
 
 const AppStarfield = () => {
   const { settings } = useStarfieldSettings();
