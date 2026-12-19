@@ -1,7 +1,7 @@
 import {
   apply_solution,
+  FromClientMessage,
   RoomState,
-  RoundSolving as RoundSolvingState,
   SolutionStep,
   ToClientMessage,
 } from 'inertia-core';
@@ -51,18 +51,16 @@ export const Room = ({ roomId: roomIdString }: { roomId: string }) => {
   const websocket = useRef<RoomWebSocket | null>(null);
   const roomId = parseInt(roomIdString);
 
-  const userPlayerId = useMemo(() => getPlayerId(), []);
-  const userPlayerReconnectKey = useMemo(() => getPlayerReconnectKey(), []);
-  const userPlayerName = useMemo(() => getPlayerName(), []);
+  const [userPlayerId] = useState(getPlayerId);
+  const [userPlayerReconnectKey] = useState(getPlayerReconnectKey);
+  const [userPlayerName] = useState(getPlayerName);
   const difficultyBounds = useUrlDifficultyBounds();
 
   const [roomState, setRoomState] = useState<RoomState>({
     type: RoomStateType.None,
   });
 
-  const [countdownTimeLeft, setCountdownTimeLeft] = useState<number | null>(
-    null,
-  );
+  const [countdownTimeLeft, setCountdownTimeLeft] = useState(0);
 
   const initialPosition = useMemo(() => {
     if (
@@ -91,12 +89,12 @@ export const Room = ({ roomId: roomIdString }: { roomId: string }) => {
   );
   const [localSolution, setLocalSolution] = useState<SolutionStep[]>([]);
 
-  const solver = (roomState as { content?: RoundSolvingState }).content?.solver;
-  const isUserSolver = solver === userPlayerId;
-  const useLocalSolution = isUserSolver;
-  const solutionToApply = useLocalSolution
-    ? localSolution
-    : appliedServerSolution;
+  const solver =
+    roomState.type === RoomStateType.RoundSolving
+      ? roomState.content.solver
+      : undefined;
+  const solutionToApply =
+    solver === userPlayerId ? localSolution : appliedServerSolution;
 
   useEffect(() => {
     setLocalSolution([]);
@@ -150,62 +148,11 @@ export const Room = ({ roomId: roomIdString }: { roomId: string }) => {
     playToStepCount,
   ]);
 
-  const withWs = (f: (ws: RoomWebSocket) => void) => {
-    const ws = websocket.current;
-    if (ws == null) {
-      return;
-    }
-    f(ws);
-  };
-
-  const onStartRound = () =>
-    withWs((ws) => {
-      ws.send({
-        type: 'StartRound',
-      });
-    });
-
-  const onBid = (bid: number) =>
-    withWs((ws) => {
-      ws.send({
-        type: 'Bid',
-        content: {
-          bid_value: bid,
-        },
-      });
-    });
-
-  const onReadyBid = () =>
-    withWs((ws) => {
-      ws.send({
-        type: 'ReadyBid',
-      });
-    });
-
-  const onUnreadyBid = () =>
-    withWs((ws) => {
-      ws.send({
-        type: 'UnreadyBid',
-      });
-    });
-
-  const onYieldSolve = () =>
-    withWs((ws) => {
-      ws.send({
-        type: 'YieldSolve',
-      });
-    });
+  const send = (msg: FromClientMessage) => websocket.current?.send(msg);
 
   const onMoveActor = (step: SolutionStep) => {
     const updated = [...localSolution, step];
-    withWs((ws) => {
-      ws.send({
-        type: 'UpdateSolution',
-        content: {
-          solution: updated,
-        },
-      });
-    });
+    send({ type: 'UpdateSolution', content: { solution: updated } });
     setLocalSolution(updated);
   };
 
@@ -216,35 +163,24 @@ export const Room = ({ roomId: roomIdString }: { roomId: string }) => {
           state={roomState.content}
           userPlayerId={userPlayerId}
           position={position}
-          onStartRound={onStartRound}
+          onStartRound={() => send({ type: 'StartRound' })}
         />
       );
     }
 
-    if (roomState.type === RoomStateType.RoundStart) {
+    if (
+      roomState.type === RoomStateType.RoundStart ||
+      roomState.type === RoomStateType.RoundBidding
+    ) {
       return (
         <RoundBidding
           state={roomState.content}
           userPlayerId={userPlayerId}
           position={position}
-          onBid={onBid}
-          onReadyBid={onReadyBid}
-          onUnreadyBid={onUnreadyBid}
-          countdownTimeLeft={countdownTimeLeft ?? 0}
-        />
-      );
-    }
-
-    if (roomState.type === RoomStateType.RoundBidding) {
-      return (
-        <RoundBidding
-          state={roomState.content}
-          userPlayerId={userPlayerId}
-          position={position}
-          onBid={onBid}
-          onReadyBid={onReadyBid}
-          onUnreadyBid={onUnreadyBid}
-          countdownTimeLeft={countdownTimeLeft ?? 0}
+          onBid={(bid) => send({ type: 'Bid', content: { bid_value: bid } })}
+          onReadyBid={() => send({ type: 'ReadyBid' })}
+          onUnreadyBid={() => send({ type: 'UnreadyBid' })}
+          countdownTimeLeft={countdownTimeLeft}
         />
       );
     }
@@ -255,8 +191,8 @@ export const Room = ({ roomId: roomIdString }: { roomId: string }) => {
           state={roomState.content}
           userPlayerId={userPlayerId}
           position={position}
-          countdownTimeLeft={countdownTimeLeft ?? 0}
-          onYieldSolve={onYieldSolve}
+          countdownTimeLeft={countdownTimeLeft}
+          onYieldSolve={() => send({ type: 'YieldSolve' })}
           onMoveActor={onMoveActor}
         />
       );
@@ -273,12 +209,10 @@ export const Room = ({ roomId: roomIdString }: { roomId: string }) => {
     return <ErrorPage>Unknown state.</ErrorPage>;
   };
 
-  const roundState = getRoundStateComponent();
-
   return (
     <>
       <AppControls />
-      {roundState}
+      {getRoundStateComponent()}
     </>
   );
 };
