@@ -6,7 +6,6 @@ import {
   Solution,
 } from 'inertia-core';
 import { AppControls } from '../../components/room-controls';
-import { RenderWhen } from '../../components/utils/RenderWhen';
 import { ErrorPage } from '../../components/error-page';
 import { SoloPuzzle } from '../../components/solo-puzzle';
 import { defaultPosition } from '../../utils/board';
@@ -49,17 +48,16 @@ export const Daily = () => {
   return (
     <>
       <AppControls />
-      <RenderWhen when={fetchError}>
+      {fetchError ? (
         <ErrorPage>Server error. Try again later.</ErrorPage>
-      </RenderWhen>
-      <RenderWhen when={!fetchError}>
+      ) : (
         <SoloPuzzle
           title={`Daily Puzzle - ${date}`}
           share={{ title: 'Inertia Daily', subtitle: date }}
           initialPosition={initialPosition}
           checkSolution={checkDailySolution}
         />
-      </RenderWhen>
+      )}
     </>
   );
 };
