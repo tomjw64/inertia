@@ -84,6 +84,9 @@ export const Practice = () => {
 
   const { position, solution } = puzzle;
   const difficulty = get_difficulty(solution);
+  const nextPuzzleButton = (
+    <ThemedButton onClick={loadNewPuzzle}>Next Puzzle</ThemedButton>
+  );
 
   return (
     <>
@@ -99,12 +102,8 @@ export const Practice = () => {
           Promise.resolve(check_solution(position, solution, candidate))
         }
         revealedSolutions={[{ name: 'Best solution', solution }]}
-        panelActions={
-          <ThemedButton onClick={loadNewPuzzle}>Next Puzzle</ThemedButton>
-        }
-        resultsActions={
-          <ThemedButton onClick={loadNewPuzzle}>Next Puzzle</ThemedButton>
-        }
+        panelActions={nextPuzzleButton}
+        resultsActions={nextPuzzleButton}
       />
     </>
   );
