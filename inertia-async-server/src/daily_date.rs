@@ -17,7 +17,7 @@ impl DailyDate {
   }
 
   pub fn parse_started(input: &str, now: DateTime<Utc>) -> Option<Self> {
-    let date = NaiveDate::parse_from_str(input, FORMAT).ok()?;
+    let date = parse_full_date(input)?;
     let latest_offset = FixedOffset::east_opt(LATEST_UTC_OFFSET_SECONDS)?;
     let latest_started_date = now.with_timezone(&latest_offset).date_naive();
     (date <= latest_started_date).then_some(Self(date))
@@ -32,6 +32,21 @@ impl DailyDate {
   pub fn format(self) -> String {
     self.0.format(FORMAT).to_string()
   }
+}
+
+fn parse_full_date(input: &str) -> Option<NaiveDate> {
+  if !is_yyyy_mm_dd(input) {
+    return None;
+  }
+  NaiveDate::parse_from_str(input, FORMAT).ok()
+}
+
+fn is_yyyy_mm_dd(input: &str) -> bool {
+  input.len() == 10
+    && input.bytes().enumerate().all(|(index, byte)| match index {
+      4 | 7 => byte == b'-',
+      _ => byte.is_ascii_digit(),
+    })
 }
 
 #[cfg(test)]
@@ -50,8 +65,6 @@ mod tests {
   #[case("2026-03-01T10:00:00Z", "2026-03-02", Some(date(2026, 3, 2)))]
   #[case("2026-03-01T10:00:00Z", "2026-03-03", None)]
   #[case("2026-03-01T10:00:00Z", "2019-07-04", Some(date(2019, 7, 4)))]
-  #[case("2026-03-01T10:00:00Z", "2026-3-1x", None)]
-  #[case("2026-03-01T10:00:00Z", "", None)]
   fn test_parse_started(
     #[case] now: &str,
     #[case] input: &str,
@@ -59,6 +72,25 @@ mod tests {
   ) {
     let now = DateTime::parse_from_rfc3339(now).unwrap().to_utc();
     assert_eq!(DailyDate::parse_started(input, now), expected);
+  }
+
+  #[rstest]
+  #[case("2026-03-01", Some(date(2026, 3, 1)))]
+  #[case("0001-01-01", Some(date(1, 1, 1)))]
+  #[case("2026-02-30", None)]
+  #[case("2026-3-1", None)]
+  #[case("+2026-03-01", None)]
+  #[case("+10000-01-01", None)]
+  #[case("-0001-01-01", None)]
+  #[case(" 2026-03-01", None)]
+  #[case("20260301", None)]
+  #[case("2026-03-01T00:00:00Z", None)]
+  #[case("", None)]
+  fn test_parse_full_date(
+    #[case] input: &str,
+    #[case] expected: Option<DailyDate>,
+  ) {
+    assert_eq!(parse_full_date(input).map(DailyDate), expected);
   }
 
   #[test]
