@@ -30,6 +30,7 @@ use futures::SinkExt;
 use futures::StreamExt;
 use inertia_core::mechanics::B64EncodedCompressedPosition;
 use inertia_core::mechanics::B64EncodedCompressedSolvedPosition;
+use inertia_core::mechanics::CheckSolutionResult;
 use inertia_core::mechanics::CompressedPosition;
 use inertia_core::mechanics::SolvedPosition;
 use inertia_core::message::FromClientMessage;
@@ -43,6 +44,7 @@ use inertia_core::solvers::Solution;
 use inertia_core::state::event::apply_event::RoomEvent;
 use inertia_core::state::event::disconnect::Disconnect;
 use serde::Deserialize;
+use serde::Serialize;
 use serde_json::Value;
 use serde_json::json;
 use sqlx::SqlitePool;
@@ -150,6 +152,17 @@ struct CheckDailyRequest {
   solution: B64EncodedCompressedSolution,
 }
 
+#[derive(Serialize)]
+struct DailyResponse {
+  date: DailyDate,
+  position: B64EncodedCompressedPosition,
+}
+
+#[derive(Serialize)]
+struct CheckDailyResponse {
+  result: CheckSolutionResult,
+}
+
 fn started_daily_date(date: RequestedDate) -> Result<DailyDate, StatusCode> {
   date.started_by(Utc::now()).ok_or(StatusCode::BAD_REQUEST)
 }
@@ -157,7 +170,7 @@ fn started_daily_date(date: RequestedDate) -> Result<DailyDate, StatusCode> {
 async fn check_daily(
   State(state): State<AppState>,
   Json(request): Json<CheckDailyRequest>,
-) -> Result<Json<Value>, StatusCode> {
+) -> Result<Json<CheckDailyResponse>, StatusCode> {
   let date = started_daily_date(request.date)?;
   let solution = Solution::try_from(
     CompressedSolution::try_from(request.solution)
@@ -167,7 +180,7 @@ async fn check_daily(
   get_daily_solved_position(&state.db_pool, date)
     .await
     .map(|solved_position| solved_position.check_solution(&solution))
-    .map(|result| json!({ "result": result }))
+    .map(|result| CheckDailyResponse { result })
     .map(Json)
     .map_err(|err| {
       tracing::error!("Error fetching solved position: {}", err);
@@ -178,16 +191,16 @@ async fn check_daily(
 async fn daily(
   State(state): State<AppState>,
   Json(request): Json<DailyRequest>,
-) -> Result<Json<Value>, StatusCode> {
+) -> Result<Json<DailyResponse>, StatusCode> {
   let date = started_daily_date(request.date)?;
   get_daily_solved_position(&state.db_pool, date)
     .await
-    .map(|solved_position| {
-      B64EncodedCompressedPosition::from(CompressedPosition::from(
+    .map(|solved_position| DailyResponse {
+      date,
+      position: B64EncodedCompressedPosition::from(CompressedPosition::from(
         solved_position.position,
-      ))
+      )),
     })
-    .map(|position| json!({ "date": date.format(), "position": position }))
     .map(Json)
     .map_err(|err| {
       tracing::error!("Error fetching solved position: {}", err);

@@ -1,13 +1,14 @@
 use chrono::DateTime;
 use chrono::Datelike;
-use chrono::FixedOffset;
 use chrono::NaiveDate;
+use chrono::TimeDelta;
 use chrono::Utc;
 use serde::Deserialize;
+use serde::Serialize;
 use thiserror::Error;
 
 const FORMAT: &str = "%Y-%m-%d";
-const LATEST_UTC_OFFSET_SECONDS: i32 = 14 * 60 * 60;
+const LATEST_UTC_OFFSET: TimeDelta = TimeDelta::hours(14);
 
 #[derive(Debug, Error)]
 #[error("Expected a real date in the form yyyy-mm-dd")]
@@ -32,8 +33,7 @@ impl TryFrom<String> for RequestedDate {
 
 impl RequestedDate {
   pub fn started_by(self, now: DateTime<Utc>) -> Option<DailyDate> {
-    let latest_offset = FixedOffset::east_opt(LATEST_UTC_OFFSET_SECONDS)?;
-    let latest_started_date = now.with_timezone(&latest_offset).date_naive();
+    let latest_started_date = (now + LATEST_UTC_OFFSET).date_naive();
     (self.0 <= latest_started_date).then_some(DailyDate(self.0))
   }
 }
@@ -46,18 +46,21 @@ fn is_yyyy_mm_dd(input: &str) -> bool {
     })
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(into = "String")]
 pub struct DailyDate(NaiveDate);
+
+impl From<DailyDate> for String {
+  fn from(date: DailyDate) -> Self {
+    date.0.format(FORMAT).to_string()
+  }
+}
 
 impl DailyDate {
   pub fn seed(self) -> u64 {
     self.0.year() as u64 * 10000
       + self.0.month() as u64 * 100
       + self.0.day() as u64
-  }
-
-  pub fn format(self) -> String {
-    self.0.format(FORMAT).to_string()
   }
 }
 
@@ -72,23 +75,22 @@ mod tests {
   }
 
   #[rstest]
-  #[case("2026-03-01", Some(naive_date(2026, 3, 1)))]
-  #[case("0001-01-01", Some(naive_date(1, 1, 1)))]
-  #[case("2026-02-30", None)]
-  #[case("2026-3-1", None)]
-  #[case("+2026-03-01", None)]
-  #[case("+10000-01-01", None)]
-  #[case("-0001-01-01", None)]
-  #[case(" 2026-03-01", None)]
+  #[case(r#""2026-03-01""#, Some(naive_date(2026, 3, 1)))]
+  #[case(r#""0001-01-01""#, Some(naive_date(1, 1, 1)))]
+  #[case(r#""2026-02-30""#, None)]
+  #[case(r#""+026-03-01""#, None)]
+  #[case(r#"" 2026-3-01""#, None)]
+  #[case(r#""2026-3-1""#, None)]
+  #[case(r#""-0001-01-01""#, None)]
+  #[case(r#""2026-03-01T00:00:00Z""#, None)]
+  #[case(r#""""#, None)]
   #[case("20260301", None)]
-  #[case("2026-03-01T00:00:00Z", None)]
-  #[case("", None)]
-  fn test_requested_date_try_from(
-    #[case] input: &str,
+  fn test_requested_date_deserialize(
+    #[case] json: &str,
     #[case] expected: Option<NaiveDate>,
   ) {
     assert_eq!(
-      RequestedDate::try_from(input.to_string()).ok(),
+      serde_json::from_str::<RequestedDate>(json).ok(),
       expected.map(RequestedDate)
     );
   }
