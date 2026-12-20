@@ -13,3 +13,10 @@ export const mmssccFormat = (millis: number) => {
   const centis = pad(centisTotal % 100, 2);
   return `${minutes}:${seconds}.${centis}`;
 };
+
+export const formatLocalDate = (date: Date) =>
+  [
+    pad(date.getFullYear(), 4),
+    pad(date.getMonth() + 1, 2),
+    pad(date.getDate(), 2),
+  ].join('-');
