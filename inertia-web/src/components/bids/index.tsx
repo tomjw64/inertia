@@ -37,7 +37,7 @@ export const Bids = ({
     return !isCompact || isLeader || isUserPlayer;
   });
 
-  const numOmittedPlayers = Object.keys(players).length - compactPlayers.length;
+  const numOmittedPlayers = allPlayers.length - compactPlayers.length;
   const useCompactPlayers = numOmittedPlayers > 1;
 
   const displayedPlayers = useCompactPlayers ? compactPlayers : allPlayers;
@@ -50,20 +50,18 @@ export const Bids = ({
           <Divider />
           <FullWidth>
             <PlayerList>
-              {displayedPlayers.map(([playerId, playerInfo]) => {
-                return (
-                  <PlayerItem
-                    key={playerId}
-                    userPlayerId={userPlayerId}
-                    playerInfo={playerInfo}
-                    playerBid={
-                      playerBids?.bids?.[parseInt(playerId)] ?? { type: 'None' }
-                    }
-                    isLeader={leader?.toString() === playerId}
-                    solving={solving}
-                  />
-                );
-              })}
+              {displayedPlayers.map(([playerId, playerInfo]) => (
+                <PlayerItem
+                  key={playerId}
+                  userPlayerId={userPlayerId}
+                  playerInfo={playerInfo}
+                  playerBid={
+                    playerBids?.bids?.[parseInt(playerId)] ?? { type: 'None' }
+                  }
+                  isLeader={leader?.toString() === playerId}
+                  solving={solving}
+                />
+              ))}
             </PlayerList>
             <RenderWhen when={useCompactPlayers}>
               <BlockText>{numOmittedPlayers} more players</BlockText>
