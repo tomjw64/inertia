@@ -1,5 +1,6 @@
 import { ComponentChildren } from 'preact';
 import style from './style.module.scss';
+import classNames from 'classnames';
 
 type CommonProps = {
   wrap?: boolean;
@@ -31,21 +32,14 @@ export const FlexCenter = ({
   justify,
   expand,
   align,
-}: Props) => {
-  const classes = [style.wrapper];
-  if (column) {
-    classes.push(style.column);
-  }
-  if (expand) {
-    classes.push(style.expand);
-  }
-  classes.push(wrap ? style.wrap : style.nowrap);
-  return (
-    <div
-      className={classes.join(' ')}
-      style={{ justifyContent: justify, alignItems: align }}
-    >
-      {children}
-    </div>
-  );
-};
+}: Props) => (
+  <div
+    className={classNames(style.wrapper, wrap ? style.wrap : style.nowrap, {
+      [style.column]: column,
+      [style.expand]: expand,
+    })}
+    style={{ justifyContent: justify, alignItems: align }}
+  >
+    {children}
+  </div>
+);
