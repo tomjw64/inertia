@@ -1,3 +1,4 @@
+mod daily_date;
 mod db_utils;
 mod difficulty_board_generator;
 mod join;
@@ -11,6 +12,7 @@ use std::sync::Arc;
 use axum::Json;
 use axum::Router;
 use axum::extract::ConnectInfo;
+use axum::extract::Query;
 use axum::extract::State;
 use axum::extract::WebSocketUpgrade;
 use axum::extract::ws;
@@ -20,10 +22,8 @@ use axum::response::Response;
 use axum::routing::get;
 use axum::routing::post;
 use axum::routing::put;
-use chrono::Datelike;
-use chrono::NaiveDate;
 use chrono::Utc;
-use chrono_tz::US;
+use daily_date::DailyDate;
 use db_utils::DbPositionFetchError;
 use db_utils::get_position_from_db_coordinates;
 use db_utils::get_reproducible_random_db_position_coordinates_in_difficulty_range;
@@ -43,6 +43,7 @@ use inertia_core::solvers::DifficultyRange;
 use inertia_core::solvers::Solution;
 use inertia_core::state::event::apply_event::RoomEvent;
 use inertia_core::state::event::disconnect::Disconnect;
+use serde::Deserialize;
 use serde_json::Value;
 use serde_json::json;
 use sqlx::SqlitePool;
@@ -121,17 +122,11 @@ async fn status(State(state): State<AppState>) -> Json<Value> {
   Json(json!({ "room_count": room_count }))
 }
 
-fn get_canonical_date() -> NaiveDate {
-  Utc::now().with_timezone(&US::Pacific).date_naive()
-}
-
 async fn get_daily_solved_position(
   db_pool: &SqlitePool,
+  date: DailyDate,
 ) -> Result<SolvedPosition, DbPositionFetchError> {
-  let today_date = get_canonical_date();
-  let seed = today_date.year() as u64 * 10000
-    + today_date.month() as u64 * 100
-    + today_date.day() as u64;
+  let seed = date.seed();
   tracing::info!("Fetching daily with seed: {}", seed);
   get_position_from_db_coordinates(
     db_pool,
@@ -143,16 +138,33 @@ async fn get_daily_solved_position(
   .await
 }
 
+#[derive(Deserialize)]
+struct DailyParams {
+  date: Option<String>,
+}
+
+impl DailyParams {
+  fn date(&self) -> Result<DailyDate, StatusCode> {
+    match &self.date {
+      None => Ok(DailyDate::today_in_pacific()),
+      Some(date) => DailyDate::parse_started(date, Utc::now())
+        .ok_or(StatusCode::BAD_REQUEST),
+    }
+  }
+}
+
 async fn check_daily(
   State(state): State<AppState>,
+  Query(params): Query<DailyParams>,
   body: String,
 ) -> Result<Json<Value>, StatusCode> {
+  let date = params.date()?;
   let solution = Solution::try_from(
     CompressedSolution::try_from(B64EncodedCompressedSolution(body))
       .map_err(|_err| StatusCode::BAD_REQUEST)?,
   )
   .map_err(|_err| StatusCode::BAD_REQUEST)?;
-  get_daily_solved_position(&state.db_pool)
+  get_daily_solved_position(&state.db_pool, date)
     .await
     .map(|solved_position| solved_position.check_solution(&solution))
     .map(|result| json!({ "result": result }))
@@ -165,17 +177,17 @@ async fn check_daily(
 
 async fn daily(
   State(state): State<AppState>,
+  Query(params): Query<DailyParams>,
 ) -> Result<Json<Value>, StatusCode> {
-  get_daily_solved_position(&state.db_pool)
+  let date = params.date()?;
+  get_daily_solved_position(&state.db_pool, date)
     .await
     .map(|solved_position| {
       B64EncodedCompressedPosition::from(CompressedPosition::from(
         solved_position.position,
       ))
     })
-    .map(
-      |position| json!({ "date": get_canonical_date().format("%Y-%m-%d").to_string(), "position": position }),
-    )
+    .map(|position| json!({ "date": date.format(), "position": position }))
     .map(Json)
     .map_err(|err| {
       tracing::error!("Error fetching solved position: {}", err);
