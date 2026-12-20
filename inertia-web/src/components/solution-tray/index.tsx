@@ -39,32 +39,26 @@ export const SolutionTray = ({
               className={classnames(style.stepIcon, style.neutral, {
                 [style.selected]: selectedStep === -1,
               })}
-              onClick={() => {
-                onSelectStep?.(-1);
-              }}
+              onClick={() => onSelectStep?.(-1)}
             >
               <FlagCircleIcon />
             </div>
-            {solution.map((step, idx) => {
-              return (
-                <div
-                  className={classnames(
-                    style.stepIcon,
-                    style[getActorColor(step.actor)],
-                    {
-                      [style.selected]: selectedStep === idx,
-                      [style.selectable]: !!onSelectStep,
-                    },
-                  )}
-                  key={idx}
-                  onClick={() => {
-                    onSelectStep?.(idx);
-                  }}
-                >
-                  {DIRECTION_TO_COMPONENT[step.direction]}
-                </div>
-              );
-            })}
+            {solution.map((step, idx) => (
+              <div
+                className={classnames(
+                  style.stepIcon,
+                  style[getActorColor(step.actor)],
+                  {
+                    [style.selected]: selectedStep === idx,
+                    [style.selectable]: !!onSelectStep,
+                  },
+                )}
+                key={idx}
+                onClick={() => onSelectStep?.(idx)}
+              >
+                {DIRECTION_TO_COMPONENT[step.direction]}
+              </div>
+            ))}
           </FlexCenter>
         </Inset>
       </Expandable>

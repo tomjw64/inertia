@@ -20,16 +20,15 @@ export const Scoreboard = ({
         <Divider />
         <FullWidth>
           <PlayerList>
-            {Object.values(players).map((playerInfo) => {
-              return (
-                <PlayerListItem
-                  userPlayerId={userPlayerId}
-                  playerInfo={playerInfo}
-                >
-                  <span>{playerInfo.player_score}</span>
-                </PlayerListItem>
-              );
-            })}
+            {Object.values(players).map((playerInfo) => (
+              <PlayerListItem
+                key={playerInfo.player_id}
+                userPlayerId={userPlayerId}
+                playerInfo={playerInfo}
+              >
+                <span>{playerInfo.player_score}</span>
+              </PlayerListItem>
+            ))}
           </PlayerList>
         </FullWidth>
       </FlexCenter>
