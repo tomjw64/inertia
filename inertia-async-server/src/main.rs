@@ -12,7 +12,6 @@ use std::sync::Arc;
 use axum::Json;
 use axum::Router;
 use axum::extract::ConnectInfo;
-use axum::extract::Query;
 use axum::extract::State;
 use axum::extract::WebSocketUpgrade;
 use axum::extract::ws;
@@ -21,9 +20,9 @@ use axum::http::StatusCode;
 use axum::response::Response;
 use axum::routing::get;
 use axum::routing::post;
-use axum::routing::put;
 use chrono::Utc;
 use daily_date::DailyDate;
+use daily_date::RequestedDate;
 use db_utils::DbPositionFetchError;
 use db_utils::get_position_from_db_coordinates;
 use db_utils::get_reproducible_random_db_position_coordinates_in_difficulty_range;
@@ -89,8 +88,10 @@ async fn main() -> anyhow::Result<()> {
     .route("/healthcheck", get(healthcheck))
     .route("/status", get(status))
     .layer(CorsLayer::permissive())
-    .route("/daily", get(daily))
-    .route("/check-daily", put(check_daily))
+    // TODO: Route this with the QUERY method once axum supports it.
+    .route("/daily", post(daily))
+    // TODO: Route this with the QUERY method once axum supports it.
+    .route("/check-daily", post(check_daily))
     // TODO: Route this with the QUERY method once axum supports it.
     .route("/practice", post(practice))
     .route("/ws", get(ws_handler))
@@ -139,28 +140,27 @@ async fn get_daily_solved_position(
 }
 
 #[derive(Deserialize)]
-struct DailyParams {
-  date: Option<String>,
+struct DailyRequest {
+  date: RequestedDate,
 }
 
-impl DailyParams {
-  fn date(&self) -> Result<DailyDate, StatusCode> {
-    match &self.date {
-      None => Ok(DailyDate::today_in_pacific()),
-      Some(date) => DailyDate::parse_started(date, Utc::now())
-        .ok_or(StatusCode::BAD_REQUEST),
-    }
-  }
+#[derive(Deserialize)]
+struct CheckDailyRequest {
+  date: RequestedDate,
+  solution: B64EncodedCompressedSolution,
+}
+
+fn started_daily_date(date: RequestedDate) -> Result<DailyDate, StatusCode> {
+  date.started_by(Utc::now()).ok_or(StatusCode::BAD_REQUEST)
 }
 
 async fn check_daily(
   State(state): State<AppState>,
-  Query(params): Query<DailyParams>,
-  body: String,
+  Json(request): Json<CheckDailyRequest>,
 ) -> Result<Json<Value>, StatusCode> {
-  let date = params.date()?;
+  let date = started_daily_date(request.date)?;
   let solution = Solution::try_from(
-    CompressedSolution::try_from(B64EncodedCompressedSolution(body))
+    CompressedSolution::try_from(request.solution)
       .map_err(|_err| StatusCode::BAD_REQUEST)?,
   )
   .map_err(|_err| StatusCode::BAD_REQUEST)?;
@@ -177,9 +177,9 @@ async fn check_daily(
 
 async fn daily(
   State(state): State<AppState>,
-  Query(params): Query<DailyParams>,
+  Json(request): Json<DailyRequest>,
 ) -> Result<Json<Value>, StatusCode> {
-  let date = params.date()?;
+  let date = started_daily_date(request.date)?;
   get_daily_solved_position(&state.db_pool, date)
     .await
     .map(|solved_position| {
