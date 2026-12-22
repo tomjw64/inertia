@@ -19,23 +19,23 @@ use axum::http::StatusCode;
 use axum::response::Response;
 use axum::routing::get;
 use axum::routing::post;
-use axum::routing::put;
-use chrono::Datelike;
-use chrono::NaiveDate;
 use chrono::Utc;
-use chrono_tz::US;
 use db_utils::DbPositionFetchError;
 use db_utils::get_position_from_db_coordinates;
 use db_utils::get_reproducible_random_db_position_coordinates_in_difficulty_range;
 use futures::SinkExt;
 use futures::StreamExt;
+use inertia_core::daily_date::DailyDate;
 use inertia_core::mechanics::B64EncodedCompressedPosition;
 use inertia_core::mechanics::B64EncodedCompressedSolvedPosition;
 use inertia_core::mechanics::CompressedPosition;
 use inertia_core::mechanics::SolvedPosition;
+use inertia_core::message::CheckDailyRequest;
+use inertia_core::message::CheckDailyResponse;
+use inertia_core::message::DailyRequest;
+use inertia_core::message::DailyResponse;
 use inertia_core::message::FromClientMessage;
 use inertia_core::message::ToClientMessage;
-use inertia_core::solvers::B64EncodedCompressedSolution;
 use inertia_core::solvers::CompressedSolution;
 use inertia_core::solvers::Difficulty;
 use inertia_core::solvers::DifficultyBounds;
@@ -88,9 +88,9 @@ async fn main() -> anyhow::Result<()> {
     .route("/healthcheck", get(healthcheck))
     .route("/status", get(status))
     .layer(CorsLayer::permissive())
-    .route("/daily", get(daily))
-    .route("/check-daily", put(check_daily))
-    // TODO: Route this with the QUERY method once axum supports it.
+    // TODO: Route these with the QUERY method once axum supports it.
+    .route("/daily", post(daily))
+    .route("/check-daily", post(check_daily))
     .route("/practice", post(practice))
     .route("/ws", get(ws_handler))
     .with_state(app_state)
@@ -121,17 +121,11 @@ async fn status(State(state): State<AppState>) -> Json<Value> {
   Json(json!({ "room_count": room_count }))
 }
 
-fn get_canonical_date() -> NaiveDate {
-  Utc::now().with_timezone(&US::Pacific).date_naive()
-}
-
 async fn get_daily_solved_position(
   db_pool: &SqlitePool,
+  date: DailyDate,
 ) -> Result<SolvedPosition, DbPositionFetchError> {
-  let today_date = get_canonical_date();
-  let seed = today_date.year() as u64 * 10000
-    + today_date.month() as u64 * 100
-    + today_date.day() as u64;
+  let seed = date.as_date_int() as u64;
   tracing::info!("Fetching daily with seed: {}", seed);
   get_position_from_db_coordinates(
     db_pool,
@@ -145,17 +139,17 @@ async fn get_daily_solved_position(
 
 async fn check_daily(
   State(state): State<AppState>,
-  body: String,
-) -> Result<Json<Value>, StatusCode> {
+  Json(request): Json<CheckDailyRequest>,
+) -> Result<Json<CheckDailyResponse>, StatusCode> {
   let solution = Solution::try_from(
-    CompressedSolution::try_from(B64EncodedCompressedSolution(body))
+    CompressedSolution::try_from(request.solution)
       .map_err(|_err| StatusCode::BAD_REQUEST)?,
   )
   .map_err(|_err| StatusCode::BAD_REQUEST)?;
-  get_daily_solved_position(&state.db_pool)
+  get_daily_solved_position(&state.db_pool, request.date)
     .await
     .map(|solved_position| solved_position.check_solution(&solution))
-    .map(|result| json!({ "result": result }))
+    .map(|result| CheckDailyResponse { result })
     .map(Json)
     .map_err(|err| {
       tracing::error!("Error fetching solved position: {}", err);
@@ -165,17 +159,17 @@ async fn check_daily(
 
 async fn daily(
   State(state): State<AppState>,
-) -> Result<Json<Value>, StatusCode> {
-  get_daily_solved_position(&state.db_pool)
+  Json(request): Json<DailyRequest>,
+) -> Result<Json<DailyResponse>, StatusCode> {
+  let date = DailyDate::new(request.date, Utc::now());
+  get_daily_solved_position(&state.db_pool, date)
     .await
-    .map(|solved_position| {
-      B64EncodedCompressedPosition::from(CompressedPosition::from(
+    .map(|solved_position| DailyResponse {
+      date,
+      position: B64EncodedCompressedPosition::from(CompressedPosition::from(
         solved_position.position,
-      ))
+      )),
     })
-    .map(
-      |position| json!({ "date": get_canonical_date().format("%Y-%m-%d").to_string(), "position": position }),
-    )
     .map(Json)
     .map_err(|err| {
       tracing::error!("Error fetching solved position: {}", err);
