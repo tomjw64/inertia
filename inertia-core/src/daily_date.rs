@@ -6,10 +6,16 @@ use chrono::Utc;
 use serde::Deserialize;
 use serde::Serialize;
 
+#[cfg(feature = "web")]
+use {tsify::Tsify, wasm_bindgen::prelude::wasm_bindgen};
+
 const MAX_UTC_OFFSET: TimeDelta = TimeDelta::hours(14);
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
-pub struct RequestedDate(NaiveDate);
+#[cfg_attr(feature = "web", derive(Tsify))]
+pub struct RequestedDate(
+  #[cfg_attr(feature = "web", tsify(type = "string"))] NaiveDate,
+);
 
 impl RequestedDate {
   pub fn clamp_to_started(self, now: DateTime<Utc>) -> DailyDate {
@@ -19,7 +25,10 @@ impl RequestedDate {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
-pub struct DailyDate(NaiveDate);
+#[cfg_attr(feature = "web", derive(Tsify))]
+pub struct DailyDate(
+  #[cfg_attr(feature = "web", tsify(type = "string"))] NaiveDate,
+);
 
 impl DailyDate {
   pub fn as_date_int(self) -> i64 {

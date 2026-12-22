@@ -1,11 +1,14 @@
 import { useEffect, useState } from 'preact/hooks';
 import {
-  B64EncodedCompressedPosition,
+  CheckDailyRequest,
+  CheckDailyResponse,
   CheckSolutionResult,
+  DailyDate,
+  DailyRequest,
+  DailyResponse,
   decode_position,
   encode_solution,
   Position,
-  Solution,
 } from 'inertia-core';
 import { AppControls } from '../../components/room-controls';
 import { ErrorPage } from '../../components/error-page';
@@ -13,25 +16,18 @@ import { SoloPuzzle } from '../../components/solo-puzzle';
 import { getBackendUrl } from '../../utils/backend';
 import { formatLocalDate } from '../../utils/time';
 
-type DailyResponse = {
-  date: string;
-  position: B64EncodedCompressedPosition;
-};
-
-type CheckDailyResponse = {
-  result: CheckSolutionResult;
-};
-
 type DailyPuzzle = {
-  date: string;
+  date: DailyDate;
   position: Position;
 };
 
-const fetchDailyPuzzle = async (date: string): Promise<DailyPuzzle> => {
+const fetchDailyPuzzle = async (
+  request: DailyRequest,
+): Promise<DailyPuzzle> => {
   const response = await fetch(getBackendUrl('daily'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ date }),
+    body: JSON.stringify(request),
   });
   const data = (await response.json()) as DailyResponse;
   const position = decode_position(data.position);
@@ -42,13 +38,12 @@ const fetchDailyPuzzle = async (date: string): Promise<DailyPuzzle> => {
 };
 
 const checkDailySolution = async (
-  date: string,
-  solution: Solution,
+  request: CheckDailyRequest,
 ): Promise<CheckSolutionResult> => {
   const response = await fetch(getBackendUrl('check-daily'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ date, solution: encode_solution(solution) }),
+    body: JSON.stringify(request),
   });
   const data = (await response.json()) as CheckDailyResponse;
   return data.result;
@@ -59,7 +54,7 @@ export const Daily = () => {
   const [puzzle, setPuzzle] = useState<DailyPuzzle>();
 
   useEffect(() => {
-    fetchDailyPuzzle(formatLocalDate(new Date()))
+    fetchDailyPuzzle({ date: formatLocalDate(new Date()) })
       .then(setPuzzle)
       .catch((err) => {
         console.error(err);
@@ -87,7 +82,12 @@ export const Daily = () => {
         title={`Daily Puzzle - ${puzzle.date}`}
         share={{ title: 'Inertia Daily', subtitle: puzzle.date }}
         initialPosition={puzzle.position}
-        checkSolution={(solution) => checkDailySolution(puzzle.date, solution)}
+        checkSolution={(solution) =>
+          checkDailySolution({
+            date: puzzle.date,
+            solution: encode_solution(solution),
+          })
+        }
       />
     </>
   );

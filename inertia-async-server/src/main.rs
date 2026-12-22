@@ -1,4 +1,3 @@
-mod daily_date;
 mod db_utils;
 mod difficulty_board_generator;
 mod join;
@@ -21,21 +20,22 @@ use axum::response::Response;
 use axum::routing::get;
 use axum::routing::post;
 use chrono::Utc;
-use daily_date::DailyDate;
-use daily_date::RequestedDate;
 use db_utils::DbPositionFetchError;
 use db_utils::get_position_from_db_coordinates;
 use db_utils::get_reproducible_random_db_position_coordinates_in_difficulty_range;
 use futures::SinkExt;
 use futures::StreamExt;
+use inertia_core::daily_date::DailyDate;
 use inertia_core::mechanics::B64EncodedCompressedPosition;
 use inertia_core::mechanics::B64EncodedCompressedSolvedPosition;
-use inertia_core::mechanics::CheckSolutionResult;
 use inertia_core::mechanics::CompressedPosition;
 use inertia_core::mechanics::SolvedPosition;
+use inertia_core::message::CheckDailyRequest;
+use inertia_core::message::CheckDailyResponse;
+use inertia_core::message::DailyRequest;
+use inertia_core::message::DailyResponse;
 use inertia_core::message::FromClientMessage;
 use inertia_core::message::ToClientMessage;
-use inertia_core::solvers::B64EncodedCompressedSolution;
 use inertia_core::solvers::CompressedSolution;
 use inertia_core::solvers::Difficulty;
 use inertia_core::solvers::DifficultyBounds;
@@ -43,8 +43,6 @@ use inertia_core::solvers::DifficultyRange;
 use inertia_core::solvers::Solution;
 use inertia_core::state::event::apply_event::RoomEvent;
 use inertia_core::state::event::disconnect::Disconnect;
-use serde::Deserialize;
-use serde::Serialize;
 use serde_json::Value;
 use serde_json::json;
 use sqlx::SqlitePool;
@@ -137,28 +135,6 @@ async fn get_daily_solved_position(
     ),
   )
   .await
-}
-
-#[derive(Deserialize)]
-struct DailyRequest {
-  date: RequestedDate,
-}
-
-#[derive(Deserialize)]
-struct CheckDailyRequest {
-  date: RequestedDate,
-  solution: B64EncodedCompressedSolution,
-}
-
-#[derive(Serialize)]
-struct DailyResponse {
-  date: DailyDate,
-  position: B64EncodedCompressedPosition,
-}
-
-#[derive(Serialize)]
-struct CheckDailyResponse {
-  result: CheckSolutionResult,
 }
 
 async fn check_daily(
