@@ -8,7 +8,7 @@ import {
   Solution,
 } from 'inertia-core';
 import { AppControls } from '../../components/room-controls';
-import { ErrorPage } from '../../components/error-page';
+import { MessagePage } from '../../components/message-page';
 import { SoloPuzzle } from '../../components/solo-puzzle';
 import { getBackendUrl } from '../../utils/backend';
 import { formatLocalDate } from '../../utils/time';
@@ -71,13 +71,18 @@ export const Daily = () => {
     return (
       <>
         <AppControls />
-        <ErrorPage>Server error. Try again later.</ErrorPage>
+        <MessagePage>Server error. Try again later.</MessagePage>
       </>
     );
   }
 
   if (puzzle == null) {
-    return <AppControls />;
+    return (
+      <>
+        <AppControls />
+        <MessagePage>Loading puzzle...</MessagePage>
+      </>
+    );
   }
 
   return (

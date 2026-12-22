@@ -1,6 +1,6 @@
 import { set_panic_hook } from 'inertia-core';
 import { ErrorBoundary, LocationProvider, Route, Router } from 'preact-iso';
-import { ErrorPage } from './components/error-page';
+import { MessagePage } from './components/message-page';
 import { Starfield } from './components/starfield';
 import {
   StarfieldSettingsProvider,
@@ -17,7 +17,7 @@ import { Practice } from './routes/practice';
 
 set_panic_hook();
 
-const NotFound = () => <ErrorPage>Nothing here.</ErrorPage>;
+const NotFound = () => <MessagePage>Nothing here.</MessagePage>;
 
 const AppStarfield = () => {
   const { settings } = useStarfieldSettings();

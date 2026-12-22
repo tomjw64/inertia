@@ -90,11 +90,9 @@ async fn main() -> anyhow::Result<()> {
     .route("/healthcheck", get(healthcheck))
     .route("/status", get(status))
     .layer(CorsLayer::permissive())
-    // TODO: Route this with the QUERY method once axum supports it.
+    // TODO: Route these with the QUERY method once axum supports it.
     .route("/daily", post(daily))
-    // TODO: Route this with the QUERY method once axum supports it.
     .route("/check-daily", post(check_daily))
-    // TODO: Route this with the QUERY method once axum supports it.
     .route("/practice", post(practice))
     .route("/ws", get(ws_handler))
     .with_state(app_state)
@@ -129,7 +127,7 @@ async fn get_daily_solved_position(
   db_pool: &SqlitePool,
   date: DailyDate,
 ) -> Result<SolvedPosition, DbPositionFetchError> {
-  let seed = date.seed();
+  let seed = date.as_date_int() as u64;
   tracing::info!("Fetching daily with seed: {}", seed);
   get_position_from_db_coordinates(
     db_pool,
@@ -163,15 +161,11 @@ struct CheckDailyResponse {
   result: CheckSolutionResult,
 }
 
-fn started_daily_date(date: RequestedDate) -> Result<DailyDate, StatusCode> {
-  date.started_by(Utc::now()).ok_or(StatusCode::BAD_REQUEST)
-}
-
 async fn check_daily(
   State(state): State<AppState>,
   Json(request): Json<CheckDailyRequest>,
 ) -> Result<Json<CheckDailyResponse>, StatusCode> {
-  let date = started_daily_date(request.date)?;
+  let date = request.date.clamp_to_started(Utc::now());
   let solution = Solution::try_from(
     CompressedSolution::try_from(request.solution)
       .map_err(|_err| StatusCode::BAD_REQUEST)?,
@@ -192,7 +186,7 @@ async fn daily(
   State(state): State<AppState>,
   Json(request): Json<DailyRequest>,
 ) -> Result<Json<DailyResponse>, StatusCode> {
-  let date = started_daily_date(request.date)?;
+  let date = request.date.clamp_to_started(Utc::now());
   get_daily_solved_position(&state.db_pool, date)
     .await
     .map(|solved_position| DailyResponse {

@@ -14,7 +14,7 @@ import {
 } from 'inertia-core';
 import { useEffect, useState } from 'preact/hooks';
 import { Divider } from '../../components/divider';
-import { ErrorPage } from '../../components/error-page';
+import { MessagePage } from '../../components/message-page';
 import { FlexCenter } from '../../components/flex-center';
 import { PanelTitle } from '../../components/panel-title';
 import { PositionNameInput } from '../../components/position-name-input';
@@ -111,7 +111,7 @@ export const BoardEditor = () => {
 
   const namedPosition = positions[0];
   if (!namedPosition) {
-    return <ErrorPage>Could not parse position from url.</ErrorPage>;
+    return <MessagePage>Could not parse position from url.</MessagePage>;
   }
   const { position } = namedPosition;
 

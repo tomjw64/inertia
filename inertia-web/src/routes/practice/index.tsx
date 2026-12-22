@@ -9,7 +9,7 @@ import {
   get_difficulty,
 } from 'inertia-core';
 import { AppControls } from '../../components/room-controls';
-import { ErrorPage } from '../../components/error-page';
+import { MessagePage } from '../../components/message-page';
 import { SoloPuzzle } from '../../components/solo-puzzle';
 import { ThemedButton } from '../../components/themed-form';
 import { getBackendUrl } from '../../utils/backend';
@@ -73,13 +73,18 @@ export const Practice = () => {
     return (
       <>
         <AppControls />
-        <ErrorPage>Server error. Try again later.</ErrorPage>
+        <MessagePage>Server error. Try again later.</MessagePage>
       </>
     );
   }
 
   if (puzzle == null) {
-    return <AppControls />;
+    return (
+      <>
+        <AppControls />
+        <MessagePage>Loading puzzle...</MessagePage>
+      </>
+    );
   }
 
   const { position, solution } = puzzle;

@@ -6,7 +6,7 @@ import {
   ToClientMessage,
 } from 'inertia-core';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { ErrorPage } from '../../components/error-page';
+import { MessagePage } from '../../components/message-page';
 import { AppControls } from '../../components/room-controls';
 import { RoundBidding } from '../../components/round-bidding';
 import { RoundSolving } from '../../components/round-solving';
@@ -199,14 +199,14 @@ export const Room = ({ roomId: roomIdString }: { roomId: string }) => {
     }
 
     if (roomState.type === RoomStateType.None) {
-      return <ErrorPage>Nothing here.</ErrorPage>;
+      return <MessagePage>Nothing here.</MessagePage>;
     }
 
     if (roomState.type === RoomStateType.Closed) {
-      return <ErrorPage>Room closed.</ErrorPage>;
+      return <MessagePage>Room closed.</MessagePage>;
     }
 
-    return <ErrorPage>Unknown state.</ErrorPage>;
+    return <MessagePage>Unknown state.</MessagePage>;
   };
 
   return (
