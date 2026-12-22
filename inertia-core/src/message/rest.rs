@@ -1,7 +1,10 @@
 use crate::daily_date::DailyDate;
 use crate::mechanics::B64EncodedCompressedPosition;
 use crate::mechanics::CheckSolutionResult;
+use crate::mechanics::CompressedPosition;
+use crate::mechanics::SolvedPosition;
 use crate::solvers::B64EncodedCompressedSolution;
+use crate::solvers::CompressedSolution;
 use chrono::NaiveDate;
 use serde::Deserialize;
 use serde::Serialize;
@@ -34,4 +37,20 @@ pub struct CheckDailyRequest {
 #[cfg_attr(feature = "web", derive(Tsify))]
 pub struct CheckDailyResponse {
   pub result: CheckSolutionResult,
+}
+
+#[derive(Serialize, Debug)]
+#[cfg_attr(feature = "web", derive(Tsify))]
+pub struct PracticeResponse {
+  pub position: B64EncodedCompressedPosition,
+  pub solution: B64EncodedCompressedSolution,
+}
+
+impl From<SolvedPosition> for PracticeResponse {
+  fn from(SolvedPosition { position, solution }: SolvedPosition) -> Self {
+    Self {
+      position: CompressedPosition::from(position).into(),
+      solution: CompressedSolution::from(solution).into(),
+    }
+  }
 }

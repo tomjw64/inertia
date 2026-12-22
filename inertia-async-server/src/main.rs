@@ -27,7 +27,6 @@ use futures::SinkExt;
 use futures::StreamExt;
 use inertia_core::daily_date::DailyDate;
 use inertia_core::mechanics::B64EncodedCompressedPosition;
-use inertia_core::mechanics::B64EncodedCompressedSolvedPosition;
 use inertia_core::mechanics::CompressedPosition;
 use inertia_core::mechanics::SolvedPosition;
 use inertia_core::message::CheckDailyRequest;
@@ -35,6 +34,7 @@ use inertia_core::message::CheckDailyResponse;
 use inertia_core::message::DailyRequest;
 use inertia_core::message::DailyResponse;
 use inertia_core::message::FromClientMessage;
+use inertia_core::message::PracticeResponse;
 use inertia_core::message::ToClientMessage;
 use inertia_core::solvers::CompressedSolution;
 use inertia_core::solvers::Difficulty;
@@ -180,13 +180,13 @@ async fn daily(
 async fn practice(
   State(state): State<AppState>,
   Json(bounds): Json<DifficultyBounds>,
-) -> Json<B64EncodedCompressedSolvedPosition> {
+) -> Json<PracticeResponse> {
   let difficulty_range = DifficultyRange::from(bounds);
   let solved_position =
     DifficultyDbBoardGenerator::new(state.db_pool, difficulty_range)
       .generate_solved_position()
       .await;
-  Json(B64EncodedCompressedSolvedPosition::from(solved_position))
+  Json(PracticeResponse::from(solved_position))
 }
 
 async fn handle_socket(
