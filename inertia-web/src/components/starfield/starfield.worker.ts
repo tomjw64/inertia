@@ -89,6 +89,9 @@ void main() {
 }
 `;
 
+const getRandomPartyStarColor = () =>
+  PARTY_STAR_COLORS[Math.floor(Math.random() * PARTY_STAR_COLORS.length)]!;
+
 const getStarLifetimeDistance = (
   farPlaneFractionX: number,
   farPlaneFractionY: number,
@@ -109,9 +112,13 @@ class StarfieldAnimation {
     STAR_SPAWN_ITEM_SIZE,
   ).setUsage(DynamicDrawUsage);
   private starPartyColors = new InstancedBufferAttribute(
-    new Float32Array(MAX_STAR_COUNT * STAR_PARTY_COLOR_ITEM_SIZE),
+    Float32Array.from(
+      Array.from({ length: MAX_STAR_COUNT }, () =>
+        getRandomPartyStarColor().toArray(),
+      ).flat(),
+    ),
     STAR_PARTY_COLOR_ITEM_SIZE,
-  ).setUsage(DynamicDrawUsage);
+  );
   private starDeathDistances = new Float64Array(MAX_STAR_COUNT);
   private isPaused = false;
   private frameRequest: number | undefined;
@@ -208,9 +215,6 @@ class StarfieldAnimation {
       farPlaneFractionY,
       spawnDistance,
     );
-    const { r, g, b } =
-      PARTY_STAR_COLORS[Math.floor(Math.random() * PARTY_STAR_COLORS.length)]!;
-    this.starPartyColors.setXYZ(index, r, g, b);
     this.starDeathDistances[index] =
       spawnDistance +
       getStarLifetimeDistance(farPlaneFractionX, farPlaneFractionY);
@@ -222,11 +226,6 @@ class StarfieldAnimation {
       count * STAR_SPAWN_ITEM_SIZE,
     );
     this.starSpawns.needsUpdate = true;
-    this.starPartyColors.addUpdateRange(
-      start * STAR_PARTY_COLOR_ITEM_SIZE,
-      count * STAR_PARTY_COLOR_ITEM_SIZE,
-    );
-    this.starPartyColors.needsUpdate = true;
   }
 
   private rebaseDistances() {
