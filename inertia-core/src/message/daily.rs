@@ -25,7 +25,7 @@ pub struct DailyResponse {
 #[derive(Deserialize, Debug)]
 #[cfg_attr(feature = "web", derive(Tsify))]
 pub struct CheckDailyRequest {
-  pub date: RequestedDate,
+  pub date: DailyDate,
   pub solution: B64EncodedCompressedSolution,
 }
 

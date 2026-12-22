@@ -141,13 +141,12 @@ async fn check_daily(
   State(state): State<AppState>,
   Json(request): Json<CheckDailyRequest>,
 ) -> Result<Json<CheckDailyResponse>, StatusCode> {
-  let date = request.date.clamp_to_started(Utc::now());
   let solution = Solution::try_from(
     CompressedSolution::try_from(request.solution)
       .map_err(|_err| StatusCode::BAD_REQUEST)?,
   )
   .map_err(|_err| StatusCode::BAD_REQUEST)?;
-  get_daily_solved_position(&state.db_pool, date)
+  get_daily_solved_position(&state.db_pool, request.date)
     .await
     .map(|solved_position| solved_position.check_solution(&solution))
     .map(|result| CheckDailyResponse { result })
@@ -162,7 +161,7 @@ async fn daily(
   State(state): State<AppState>,
   Json(request): Json<DailyRequest>,
 ) -> Result<Json<DailyResponse>, StatusCode> {
-  let date = request.date.clamp_to_started(Utc::now());
+  let date = request.date.clamp_to_current(Utc::now());
   get_daily_solved_position(&state.db_pool, date)
     .await
     .map(|solved_position| DailyResponse {
