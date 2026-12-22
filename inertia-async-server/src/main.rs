@@ -161,7 +161,7 @@ async fn daily(
   State(state): State<AppState>,
   Json(request): Json<DailyRequest>,
 ) -> Result<Json<DailyResponse>, StatusCode> {
-  let date = request.date.clamp_to_current(Utc::now());
+  let date = DailyDate::new(request.date, Utc::now());
   get_daily_solved_position(&state.db_pool, date)
     .await
     .map(|solved_position| DailyResponse {

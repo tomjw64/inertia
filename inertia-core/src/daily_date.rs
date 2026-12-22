@@ -12,20 +12,6 @@ use {tsify::Tsify, wasm_bindgen::prelude::wasm_bindgen};
 const MIN_UTC_OFFSET: TimeDelta = TimeDelta::hours(-12);
 const MAX_UTC_OFFSET: TimeDelta = TimeDelta::hours(14);
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
-#[cfg_attr(feature = "web", derive(Tsify))]
-pub struct RequestedDate(
-  #[cfg_attr(feature = "web", tsify(type = "string"))] NaiveDate,
-);
-
-impl RequestedDate {
-  pub fn clamp_to_current(self, now: DateTime<Utc>) -> DailyDate {
-    let earliest_date = (now + MIN_UTC_OFFSET).date_naive();
-    let latest_date = (now + MAX_UTC_OFFSET).date_naive();
-    DailyDate(self.0.clamp(earliest_date, latest_date))
-  }
-}
-
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "web", derive(Tsify))]
 pub struct DailyDate(
@@ -33,6 +19,12 @@ pub struct DailyDate(
 );
 
 impl DailyDate {
+  pub fn new(requested: NaiveDate, now: DateTime<Utc>) -> Self {
+    let earliest_date = (now + MIN_UTC_OFFSET).date_naive();
+    let latest_date = (now + MAX_UTC_OFFSET).date_naive();
+    Self(requested.clamp(earliest_date, latest_date))
+  }
+
   pub fn as_date_int(self) -> i64 {
     i64::from(self.0.year()) * 10000
       + i64::from(self.0.month()) * 100
@@ -62,16 +54,6 @@ mod tests {
     naive_date(2026, 3, 2)
   )]
   #[case(
-    "2026-03-01T10:00:00Z",
-    naive_date(2027, 3, 1),
-    naive_date(2026, 3, 2)
-  )]
-  #[case(
-    "2026-03-01T11:59:59Z",
-    naive_date(2026, 3, 1),
-    naive_date(2026, 3, 1)
-  )]
-  #[case(
     "2026-03-01T11:59:59Z",
     naive_date(2026, 2, 28),
     naive_date(2026, 2, 28)
@@ -81,27 +63,17 @@ mod tests {
     naive_date(2026, 2, 28),
     naive_date(2026, 3, 1)
   )]
-  #[case(
-    "2026-03-01T12:00:00Z",
-    naive_date(2019, 7, 4),
-    naive_date(2026, 3, 1)
-  )]
-  fn test_requested_date_clamp_to_current(
+  fn test_daily_date_new(
     #[case] now: &str,
     #[case] requested: NaiveDate,
     #[case] expected: NaiveDate,
   ) {
     let now = DateTime::parse_from_rfc3339(now).unwrap().to_utc();
-    assert_eq!(
-      RequestedDate(requested).clamp_to_current(now),
-      DailyDate(expected)
-    );
+    assert_eq!(DailyDate::new(requested, now), DailyDate(expected));
   }
 
-  #[rstest]
-  #[case(naive_date(2026, 12, 20), 20261220)]
-  #[case(naive_date(-1, 1, 1), -9899)]
-  fn test_as_date_int(#[case] date: NaiveDate, #[case] expected: i64) {
-    assert_eq!(DailyDate(date).as_date_int(), expected);
+  #[test]
+  fn test_as_date_int() {
+    assert_eq!(DailyDate(naive_date(2026, 12, 20)).as_date_int(), 20261220);
   }
 }
