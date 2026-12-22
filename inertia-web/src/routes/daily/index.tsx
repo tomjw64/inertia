@@ -14,11 +14,23 @@ import { AppControls } from '../../components/room-controls';
 import { ErrorPage } from '../../components/error-page';
 import { SoloPuzzle } from '../../components/solo-puzzle';
 import { getBackendUrl } from '../../utils/backend';
+import {
+  clearDailyProgress,
+  createDailyProgressStorage,
+} from '../../utils/daily-progress-storage';
+import {
+  createSoloProgressStore,
+  SoloProgressStore,
+} from '../../utils/solo-progress-store';
 import { formatLocalDate } from '../../utils/time';
+import { clearUrlParams } from '../../utils/url-params';
+
+const RESET_PARAM = 'reset';
 
 type DailyPuzzle = {
   date: DailyDate;
   position: Position;
+  store: SoloProgressStore;
 };
 
 const fetchDailyPuzzle = async (
@@ -34,7 +46,21 @@ const fetchDailyPuzzle = async (
   if (!position) {
     throw new Error('Failed to decode daily position');
   }
-  return { date: data.date, position };
+  return {
+    date: data.date,
+    position,
+    store: createSoloProgressStore(
+      createDailyProgressStorage(data.date, position),
+    ),
+  };
+};
+
+const consumeResetParam = () => {
+  if (!new URLSearchParams(window.location.search).has(RESET_PARAM)) {
+    return;
+  }
+  clearDailyProgress();
+  clearUrlParams([RESET_PARAM]);
 };
 
 const checkDailySolution = async (
@@ -54,6 +80,7 @@ export const Daily = () => {
   const [puzzle, setPuzzle] = useState<DailyPuzzle>();
 
   useEffect(() => {
+    consumeResetParam();
     fetchDailyPuzzle({ date: formatLocalDate(new Date()) })
       .then(setPuzzle)
       .catch((err) => {
@@ -82,6 +109,7 @@ export const Daily = () => {
         title={`Daily Puzzle - ${puzzle.date}`}
         share={{ title: 'Inertia Daily', subtitle: puzzle.date }}
         initialPosition={puzzle.position}
+        store={puzzle.store}
         checkSolution={(solution) =>
           checkDailySolution({
             date: puzzle.date,

@@ -18,7 +18,12 @@ import { ThemedButton } from '../themed-form';
 import { Inset } from '../inset';
 import { CHECK_SOLUTION_RESULTS } from '../../utils/check-solution-result';
 import { mmssccFormat } from '../../utils/time';
-import { useStopwatch } from '../../utils/hooks/use-stopwatch';
+import {
+  isFinished as getIsFinished,
+  isFinishingOutcome,
+  SoloAttempt,
+} from '../../utils/solo-progress';
+import { SoloProgressStore } from '../../utils/solo-progress-store';
 import style from './style.module.scss';
 import { SolveStats } from '../solve-stats';
 import { minBy } from 'es-toolkit';
@@ -29,12 +34,6 @@ import { Modal } from '../modal';
 import { getBoardExplorerUrl } from '../../utils/url-params';
 import { NamedSolution } from '../../types';
 import { Meter, MeterProps } from '../meter';
-
-type SolveResult = {
-  time: number;
-  outcome: CheckSolutionResult;
-  solution: Solution;
-};
 
 const RED_CIRCLE = '\u{1F534}';
 const YELLOW_CIRCLE = '\u{1F7E1}';
@@ -51,11 +50,6 @@ const CHECK_SOLUTION_RESULT_TO_EMOJI = {
   [CHECK_SOLUTION_RESULTS.SuperiorSolution]: QUESTION_MARK,
 };
 
-const FINISHING_OUTCOMES: CheckSolutionResult[] = [
-  CHECK_SOLUTION_RESULTS.ComparableSolution,
-  CHECK_SOLUTION_RESULTS.SuperiorSolution,
-];
-
 type SolveProgress = 'unsolved' | 'solved' | 'optimal' | 'ace' | 'superior';
 
 const PROGRESS_LABELS = ['Unsolved', 'Solved', 'Optimal'];
@@ -70,8 +64,8 @@ const SOLVE_PROGRESS_METERS: Record<SolveProgress, MeterProps> = {
   superior: { labels: SUPERIOR_PROGRESS_LABELS, level: 2, tone: 'red' },
 };
 
-const getSolveProgress = (results: SolveResult[]): SolveProgress => {
-  const outcomes = results.map((result) => result.outcome);
+const getSolveProgress = (attempts: SoloAttempt[]): SolveProgress => {
+  const outcomes = attempts.map((attempt) => attempt.outcome);
   if (outcomes.includes(CHECK_SOLUTION_RESULTS.SuperiorSolution)) {
     return 'superior';
   }
@@ -90,13 +84,13 @@ const getSolveProgress = (results: SolveResult[]): SolveProgress => {
   return 'unsolved';
 };
 
-const resultToShareableLine = (result: SolveResult) => {
-  return `${CHECK_SOLUTION_RESULT_TO_EMOJI[result.outcome]} ${mmssccFormat(result.time)}`;
+const attemptToShareableLine = (attempt: SoloAttempt) => {
+  return `${CHECK_SOLUTION_RESULT_TO_EMOJI[attempt.outcome]} ${mmssccFormat(attempt.timeMillis)}`;
 };
 
-const resultToNamedSolution = (result: SolveResult) => ({
-  name: resultToShareableLine(result),
-  solution: result.solution,
+const attemptToNamedSolution = (attempt: SoloAttempt) => ({
+  name: attemptToShareableLine(attempt),
+  solution: attempt.solution,
 });
 
 const ResultsModal = ({
@@ -173,6 +167,7 @@ export const SoloPuzzle = ({
   panelActions,
   resultsActions,
   initialPosition,
+  store,
   checkSolution,
   revealedSolutions = [],
 }: {
@@ -183,15 +178,14 @@ export const SoloPuzzle = ({
   panelActions?: ComponentChildren;
   resultsActions?: ComponentChildren;
   initialPosition: Position;
+  store: SoloProgressStore;
   checkSolution: (solution: Solution) => Promise<CheckSolutionResult>;
   revealedSolutions?: NamedSolution[];
 }) => {
-  const [solution, setSolution] = useState<Solution>([]);
-  const [results, setResults] = useState<SolveResult[]>([]);
-  const isFinished = results.some((result) =>
-    FINISHING_OUTCOMES.includes(result.outcome),
-  );
-  const { timeMillis } = useStopwatch({ paused: isFinished });
+  const { timeMillis, dispatch } = store;
+  const progress = store.progress.value;
+  const { moves, attempts, timer } = progress;
+  const isFinished = getIsFinished(progress);
 
   const [isResultsOpen, setIsResultsOpen] = useState(false);
 
@@ -200,20 +194,20 @@ export const SoloPuzzle = ({
 
   const position = {
     ...initialPosition,
-    actor_squares: apply_solution(initialPosition, solution),
+    actor_squares: apply_solution(initialPosition, moves),
   };
-  const isSolution = is_solution(initialPosition, solution);
+  const isSolution = is_solution(initialPosition, moves);
   const bestMoves = minBy(
-    results.filter(
-      (result) => result.outcome !== CHECK_SOLUTION_RESULTS.NotASolution,
+    attempts.filter(
+      (attempt) => attempt.outcome !== CHECK_SOLUTION_RESULTS.NotASolution,
     ),
-    (result) => result.solution.length,
+    (attempt) => attempt.solution.length,
   )?.solution.length;
   const shareableResultLines = [
     `${ASTRONAUT} ${share.title}`,
     ...(share.subtitle == null ? [] : [`${STAR} ${share.subtitle}`]),
     '',
-    ...results.map(resultToShareableLine),
+    ...attempts.map(attemptToShareableLine),
   ];
 
   useEffect(() => {
@@ -225,39 +219,30 @@ export const SoloPuzzle = ({
   }, [isFinished, isSolution]);
 
   const onMoveActor = (step: SolutionStep) => {
-    const updatedSolution = [...solution, step];
-    if (is_solution(initialPosition, updatedSolution)) {
-      checkSolution(updatedSolution)
-        .then((result) => {
-          if (FINISHING_OUTCOMES.includes(result)) {
-            setIsResultsOpen(true);
-          }
-          setResults((currentResults) => [
-            ...currentResults,
-            {
-              time: timeMillis.peek(),
-              outcome: result,
-              solution: updatedSolution,
-            },
-          ]);
-        })
-        .catch((err) => console.log(err));
+    dispatch({ type: 'move', step });
+    const solution = store.progress.peek().moves;
+    if (!is_solution(initialPosition, solution)) {
+      return;
     }
-    setSolution(updatedSolution);
+    checkSolution(solution)
+      .then((outcome) => {
+        if (isFinishingOutcome(outcome)) {
+          setIsResultsOpen(true);
+        }
+        dispatch({ type: 'attemptChecked', solution, outcome });
+      })
+      .catch((err) => console.log(err));
   };
 
   const handleReset = () => {
     if (!isSolution) {
-      setResults([
-        ...results,
-        {
-          time: timeMillis.peek(),
-          outcome: CHECK_SOLUTION_RESULTS.NotASolution,
-          solution,
-        },
-      ]);
+      dispatch({
+        type: 'attemptChecked',
+        solution: moves,
+        outcome: CHECK_SOLUTION_RESULTS.NotASolution,
+      });
     }
-    setSolution([]);
+    dispatch({ type: 'reset' });
   };
 
   return (
@@ -269,26 +254,26 @@ export const SoloPuzzle = ({
             <Divider />
             <SolveStats
               time={timeMillis}
-              paused={isFinished}
-              moves={solution.length}
+              paused={timer.state === 'paused'}
+              moves={moves.length}
               best={bestMoves}
-              tries={results.length}
+              tries={attempts.length}
             />
             <div className={style.progress}>
-              <Meter {...SOLVE_PROGRESS_METERS[getSolveProgress(results)]} />
+              <Meter {...SOLVE_PROGRESS_METERS[getSolveProgress(attempts)]} />
             </div>
             <Divider />
             <FlexCenter>
               <div ref={resetButton}>
                 <ThemedButton
-                  disabled={solution.length === 0 || isFinished}
+                  disabled={moves.length === 0 || isFinished}
                   onClick={handleReset}
                 >
                   Reset
                 </ThemedButton>
               </div>
               <ThemedButton
-                disabled={results.length === 0}
+                disabled={attempts.length === 0}
                 onClick={() => setIsResultsOpen(true)}
               >
                 Results
@@ -312,7 +297,7 @@ export const SoloPuzzle = ({
             window.open(
               getBoardExplorerUrl(
                 { name: explorerName, position: initialPosition },
-                [...results.map(resultToNamedSolution), ...revealedSolutions],
+                [...attempts.map(attemptToNamedSolution), ...revealedSolutions],
               ),
               '_blank',
             )

@@ -14,8 +14,9 @@ import { SoloPuzzle } from '../../components/solo-puzzle';
 import { ThemedButton } from '../../components/themed-form';
 import { getBackendUrl } from '../../utils/backend';
 import { useUrlDifficultyBounds } from '../../utils/difficulty';
+import { createSoloProgressStore } from '../../utils/solo-progress-store';
 
-const parseSolvedPosition = (
+const parsePracticePuzzle = (
   encodedPosition: string | undefined,
   encodedSolution: string | undefined,
 ) => {
@@ -27,7 +28,7 @@ const parseSolvedPosition = (
   if (position == null || solution == null) {
     return undefined;
   }
-  return { position, solution };
+  return { position, solution, store: createSoloProgressStore() };
 };
 
 const fetchPracticePuzzle = async (
@@ -46,7 +47,7 @@ export const Practice = () => {
   const bounds = useUrlDifficultyBounds();
   const [fetchError, setFetchError] = useState(false);
   const puzzle = useMemo(
-    () => parseSolvedPosition(query.position, query.solution),
+    () => parsePracticePuzzle(query.position, query.solution),
     [query.position, query.solution],
   );
 
@@ -82,7 +83,7 @@ export const Practice = () => {
     return <AppControls />;
   }
 
-  const { position, solution } = puzzle;
+  const { position, solution, store } = puzzle;
   const difficulty = get_difficulty(solution);
   const nextPuzzleButton = (
     <ThemedButton onClick={loadNewPuzzle}>Next Puzzle</ThemedButton>
@@ -98,6 +99,7 @@ export const Practice = () => {
         explorerName={`Practice Puzzle - ${difficulty}`}
         share={{ title: 'Inertia Practice' }}
         initialPosition={position}
+        store={store}
         checkSolution={(candidate) =>
           Promise.resolve(check_solution(position, solution, candidate))
         }
