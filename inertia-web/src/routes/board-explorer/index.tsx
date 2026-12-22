@@ -1,7 +1,7 @@
 import { apply_solution, Solution, SolutionStep } from 'inertia-core';
 import { useState } from 'preact/hooks';
 import { Divider } from '../../components/divider';
-import { MessagePage } from '../../components/message-page';
+import { ErrorPage } from '../../components/error-page';
 import { FlexCenter } from '../../components/flex-center';
 import { PanelTitle } from '../../components/panel-title';
 import { PositionNameInput } from '../../components/position-name-input';
@@ -71,7 +71,7 @@ export const BoardExplorer = () => {
   const namedPosition = positions[0];
 
   if (!namedPosition) {
-    return <MessagePage>Could not parse position from url.</MessagePage>;
+    return <ErrorPage>Could not parse position from url.</ErrorPage>;
   }
 
   return (
