@@ -92,6 +92,13 @@ void main() {
 const getRandomPartyStarColor = () =>
   PARTY_STAR_COLORS[Math.floor(Math.random() * PARTY_STAR_COLORS.length)]!;
 
+const createPartyStarColors = (count: number) =>
+  new Float32Array(
+    Array.from({ length: count }, getRandomPartyStarColor).flatMap((color) =>
+      color.toArray(),
+    ),
+  );
+
 const getStarLifetimeDistance = (
   farPlaneFractionX: number,
   farPlaneFractionY: number,
@@ -112,11 +119,7 @@ class StarfieldAnimation {
     STAR_SPAWN_ITEM_SIZE,
   ).setUsage(DynamicDrawUsage);
   private starPartyColors = new InstancedBufferAttribute(
-    Float32Array.from(
-      Array.from({ length: MAX_STAR_COUNT }, () =>
-        getRandomPartyStarColor().toArray(),
-      ).flat(),
-    ),
+    createPartyStarColors(MAX_STAR_COUNT),
     STAR_PARTY_COLOR_ITEM_SIZE,
   );
   private starDeathDistances = new Float64Array(MAX_STAR_COUNT);
