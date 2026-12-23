@@ -66,12 +66,12 @@ const createStoredProgressSchema = (encodedPosition: string) =>
     FRESH_PROGRESS,
   );
 
-export const parseDailyProgress = (
+const parseDailyProgress = (
   encodedPosition: string,
   stored: string,
 ): SoloProgress => v.parse(createStoredProgressSchema(encodedPosition), stored);
 
-export const serializeDailyProgress = (
+const serializeDailyProgress = (
   encodedPosition: string,
   { moves, attempts, timer }: SoloProgress,
 ) =>
