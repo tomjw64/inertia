@@ -2,7 +2,6 @@ import { Difficulty, DifficultyBounds } from 'inertia-core';
 import { useLocation } from 'preact-iso';
 import { useMemo } from 'preact/hooks';
 import { Nullable } from './types';
-import { createRangeHook } from './hooks/use-range';
 
 const DIFFICULTY_RANKS = {
   Easiest: 0,
@@ -29,30 +28,4 @@ export const useUrlDifficultyBounds = (): DifficultyBounds => {
     }),
     [minDifficulty, maxDifficulty],
   );
-};
-
-export const DIFFICULTY_OPTIONS = DIFFICULTIES.map((difficulty) => ({
-  text: difficulty,
-  value: difficulty,
-}));
-
-const useOrderedDifficultyRange = createRangeHook(
-  (difficulty: Difficulty) => DIFFICULTY_RANKS[difficulty],
-);
-
-export const useDifficultyRange = (
-  initialMin: Difficulty,
-  initialMax: Difficulty,
-) => {
-  const { min, setMin, max, setMax } = useOrderedDifficultyRange(
-    initialMin,
-    initialMax,
-  );
-
-  return {
-    minDifficulty: min,
-    setMinDifficulty: setMin,
-    maxDifficulty: max,
-    setMaxDifficulty: setMax,
-  };
 };

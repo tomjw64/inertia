@@ -1,0 +1,131 @@
+@use '../../styles/common.scss';
+
+$night-color: #2b2f47;
+$lit-color: common.$canonical-yellow;
+
+.card {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  padding: 0.95em 1.1em 0.4em;
+  border-radius: 1em;
+  background-color: $night-color;
+  box-shadow:
+    inset 0 4px 0 #171a2b,
+    inset 0 0 0 2px #1d2034;
+  color: white;
+
+  @media (hover: hover) {
+    &:hover {
+      background-color: #333856;
+    }
+  }
+
+  &:active {
+    transform: translateY(2px);
+  }
+}
+
+.backgroundStars {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: white;
+  opacity: 0.6;
+}
+
+.name {
+  position: relative;
+  display: block;
+  font-size: 1.4em;
+  font-weight: bold;
+}
+
+.status {
+  position: relative;
+  display: block;
+  margin-top: 0.25em;
+  font-size: 0.82em;
+  color: #c3c8e6;
+}
+
+.result {
+  display: block;
+  font-weight: bold;
+  color: white;
+}
+
+.action {
+  position: absolute;
+  top: 1em;
+  right: 1em;
+  display: flex;
+  align-items: center;
+  gap: 0.3em;
+  height: 2.1em;
+  padding: 0 0.95em 0 0.7em;
+  border-radius: 1em / 2em;
+  background-color: common.palette('yellow', 'dark');
+  box-shadow: 0 3px 0 common.palette('yellow', 'darker');
+  font-weight: bold;
+  color: black;
+
+  > svg {
+    font-size: 1.15em;
+  }
+
+  &.solved {
+    background: none;
+    box-shadow: inset 0 0 0 2px common.palette('yellow', 'darker');
+    color: $lit-color;
+  }
+}
+
+.constellation {
+  position: relative;
+  display: block;
+  width: 100%;
+  margin-top: -0.7em;
+  overflow: visible;
+}
+
+.line {
+  stroke: rgba(255, 255, 255, 0.3);
+  stroke-width: 1.5;
+  stroke-dasharray: 2 4;
+
+  &.lit {
+    stroke: $lit-color;
+    stroke-width: 2;
+    stroke-dasharray: none;
+  }
+}
+
+.day {
+  fill: #a9b0d6;
+
+  text {
+    fill: #c9cee9;
+    font-size: 13.5px;
+    font-weight: bold;
+    text-anchor: middle;
+  }
+
+  &.today {
+    circle {
+      fill: $night-color;
+      stroke: white;
+      stroke-width: 2.5;
+    }
+
+    text {
+      fill: white;
+    }
+  }
+
+  &.lit,
+  &.lit text {
+    fill: $lit-color;
+  }
+}

@@ -67,8 +67,25 @@ $canonical-palette: (
 }
 
 $transparent: rgb(255, 255, 255, 0);
+
+@mixin rainbow-background($base) {
+  background:
+    linear-gradient(45deg, $canonical-red, $transparent 50%),
+    linear-gradient(135deg, $canonical-green, $transparent 50%),
+    linear-gradient(225deg, $canonical-yellow, $transparent 50%),
+    linear-gradient(315deg, $canonical-blue, $transparent 50%), $base;
+}
+
+$space-color: #373b55;
 $board-border-color: #888;
 $square-color: #aaa;
 $muted-color: rgba(50, 50, 50, 0.5);
+
+$shade-layer: 1;
+$popover-layer: 2;
+
+$control-track-color: #c2c2c2;
+$control-track-shadow: inset 0 2px 0 #a3a3a3;
+$control-thumb-shadow: 0 2px 0 #969696;
 
 $mono-font: 'Chivo Mono', monospace;

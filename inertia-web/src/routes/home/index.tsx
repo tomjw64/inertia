@@ -1,157 +1,240 @@
-import RefreshIcon from '@material-symbols/svg-600/outlined/refresh.svg';
-import KeyboardArrowDownIcon from '@material-symbols/svg-600/outlined/keyboard_arrow_down.svg';
-import KeyboardArrowUpIcon from '@material-symbols/svg-600/outlined/keyboard_arrow_up.svg';
-import { ComponentChildren } from 'preact';
+import { useLocation } from 'preact-iso';
 import { useState } from 'preact/hooks';
+import AddIcon from '@material-symbols/svg-600/outlined/add.svg';
+import AllInclusiveIcon from '@material-symbols/svg-600/outlined/all_inclusive.svg';
+import ArrowForwardIcon from '@material-symbols/svg-600/outlined/arrow_forward.svg';
+import LoginIcon from '@material-symbols/svg-600/outlined/login.svg';
+import PlanetIcon from '@material-symbols/svg-600/outlined/planet.svg';
+import PlayArrowIcon from '@material-symbols/svg-600/outlined/play_arrow.svg';
+import { Difficulty } from 'inertia-core';
 import style from './style.module.scss';
-import { savePlayerName, getPlayerName } from '../../utils/storage';
-import { generatePlayerName } from '../../utils/player-gen';
-import { Divider } from '../../components/divider';
-import { ThemedPanel } from '../../components/themed-panel';
-import { FlexCenter } from '../../components/flex-center';
+import { Actor, ActorCorners } from '../../components/actor';
+import { DailyCard } from '../../components/daily-card';
+import { FieldLabel } from '../../components/field-label';
+import { MenuLayout } from '../../components/menu-layout';
+import {
+  MenuLinkRow,
+  MenuList,
+  MenuPopoverRow,
+  MenuRowPair,
+  MenuSection,
+} from '../../components/menu-list';
+import { NameEditor } from '../../components/name-editor';
+import { PillRangeSelect, Range } from '../../components/pill-range-select';
+import { PopoverShade } from '../../components/popover';
+import { RoomPopoverContent } from '../../components/room-popover-content';
 import {
   ThemedButton,
-  ThemedFormLabel,
   ThemedFormLine,
   ThemedInput,
   ThemedLinkButton,
 } from '../../components/themed-form';
-import { Expandable } from '../../components/expandable';
-import { Inset } from '../../components/inset';
-import { FullWidth } from '../../components/full-width';
-import { useDifficultyRange } from '../../utils/difficulty';
-import { FullScreen } from '../../components/full-screen';
 import { UpdateTag } from '../../components/update-tag';
-import { DifficultyRangeSelect } from '../../components/difficulty-select';
+import { RenderWhen } from '../../components/utils/RenderWhen';
+import { loadDailyResults } from '../../utils/daily-results';
+import { DIFFICULTIES } from '../../utils/difficulty';
+import { usePlayerName } from '../../utils/hooks/use-player-name';
 
-const SingleplayerSection = () => {
-  return (
-    <>
-      <Divider text={'Singleplayer'} />
-      <ThemedLinkButton path="/daily">Daily Puzzle</ThemedLinkButton>
-      <Divider text={'or'} narrow />
-      <DifficultyRangeLinkButton path="/practice">
-        Practice
-      </DifficultyRangeLinkButton>
-    </>
-  );
+type Row = 'practice' | 'startRoom' | 'joinRoom' | 'settings';
+
+type RowState = {
+  isOpen: boolean;
+  onOpen: () => void;
+  onClose: () => void;
 };
 
-const DifficultyRangeLinkButton = ({
-  children,
-  path,
+type Player = ReturnType<typeof usePlayerName>;
+
+const DEFAULT_DIFFICULTIES: Range<Difficulty> = { min: 'Easiest', max: 'Hard' };
+
+const DifficultySelect = ({
+  value,
+  onChange,
 }: {
-  children: ComponentChildren;
-  path: string;
-}) => {
-  const [isOptionsExpanded, setIsOptionsExpanded] = useState(false);
-  const difficultyRange = useDifficultyRange('Easiest', 'Hard');
-  const { minDifficulty, maxDifficulty } = difficultyRange;
+  value: Range<Difficulty>;
+  onChange: (value: Range<Difficulty>) => void;
+}) => (
+  <PillRangeSelect
+    label="Difficulty"
+    options={DIFFICULTIES}
+    value={value}
+    onChange={onChange}
+  />
+);
 
-  const OptionsIcon = isOptionsExpanded
-    ? KeyboardArrowUpIcon
-    : KeyboardArrowDownIcon;
+const toDifficultySearch = ({ min, max }: Range<Difficulty>) => ({
+  minDifficulty: min,
+  maxDifficulty: max,
+});
 
-  return (
-    <>
-      <ThemedFormLine>
-        <ThemedLinkButton path={path} search={{ minDifficulty, maxDifficulty }}>
-          {children}
-        </ThemedLinkButton>
-        <ThemedButton onClick={() => setIsOptionsExpanded(!isOptionsExpanded)}>
-          <OptionsIcon />
-        </ThemedButton>
-      </ThemedFormLine>
-      <FullWidth>
-        <Expandable expanded={isOptionsExpanded}>
-          <Inset>
-            <DifficultyRangeSelect {...difficultyRange} />
-          </Inset>
-        </Expandable>
-      </FullWidth>
-    </>
-  );
-};
-
-const MultiplayerSection = () => {
-  const [joinGameInput, setJoinGameInput] = useState('');
+const PracticeRow = (rowState: RowState) => {
+  const [difficulties, setDifficulties] = useState(DEFAULT_DIFFICULTIES);
 
   return (
-    <>
-      <Divider text={'Multiplayer'} />
-      <DifficultyRangeLinkButton path="/new-room">
-        Start Game
-      </DifficultyRangeLinkButton>
-      <Divider text={'or'} narrow />
-      <ThemedFormLine>
-        <ThemedLinkButton
-          path={`/room/${joinGameInput}`}
-          disabled={!joinGameInput}
-        >
-          Join Game
-        </ThemedLinkButton>
-        <ThemedInput
-          size="short"
-          numeric
-          value={joinGameInput}
-          onInput={(e) => setJoinGameInput(e.currentTarget.value)}
-          placeholder="Room #"
-        />
-      </ThemedFormLine>
-    </>
-  );
-};
-
-const SettingsSection = () => {
-  const [nameInput, setNameInput] = useState(() => getPlayerName());
-
-  const generateNewName = () => {
-    const generatedName = generatePlayerName();
-    setNameInput(generatedName);
-    savePlayerName(generatedName);
-  };
-
-  return (
-    <>
-      <Divider text={'Settings'} />
-      <FlexCenter>
-        <ThemedFormLabel>Name:</ThemedFormLabel>
+    <MenuPopoverRow
+      {...rowState}
+      icon={<AllInclusiveIcon />}
+      name="Practice"
+      description="Endless puzzles"
+    >
+      <div className={style.options}>
+        <DifficultySelect value={difficulties} onChange={setDifficulties} />
         <ThemedFormLine>
-          <ThemedInput
-            value={nameInput}
-            onInput={(e) => {
-              setNameInput(e.currentTarget.value);
-              savePlayerName(e.currentTarget.value);
-            }}
-          />
-          <ThemedButton onClick={generateNewName}>
-            <RefreshIcon />
-          </ThemedButton>
+          <ThemedLinkButton
+            fill
+            path="/practice"
+            search={toDifficultySearch(difficulties)}
+          >
+            <PlayArrowIcon />
+            Start Practice
+          </ThemedLinkButton>
         </ThemedFormLine>
-      </FlexCenter>
-      <div className={style.starfieldSettings}>
-        <ThemedLinkButton path="/starfield-settings">
-          Starfield Settings
-        </ThemedLinkButton>
       </div>
-    </>
+    </MenuPopoverRow>
   );
 };
+
+const StartRoomRow = ({
+  player,
+  ...rowState
+}: RowState & { player: Player }) => {
+  const [difficulties, setDifficulties] = useState(DEFAULT_DIFFICULTIES);
+
+  return (
+    <MenuPopoverRow
+      {...rowState}
+      icon={<AddIcon />}
+      name="Start Room"
+      description="Host a live race"
+    >
+      <RoomPopoverContent player={player}>
+        <DifficultySelect value={difficulties} onChange={setDifficulties} />
+        <ThemedFormLine>
+          <ThemedLinkButton
+            fill
+            path="/new-room"
+            search={toDifficultySearch(difficulties)}
+          >
+            <AddIcon />
+            Create Room
+          </ThemedLinkButton>
+        </ThemedFormLine>
+      </RoomPopoverContent>
+    </MenuPopoverRow>
+  );
+};
+
+const JoinRoomRow = ({
+  player,
+  ...rowState
+}: RowState & { player: Player }) => {
+  const { route } = useLocation();
+  const [roomId, setRoomId] = useState('');
+
+  return (
+    <MenuPopoverRow
+      {...rowState}
+      icon={<LoginIcon />}
+      name="Join Room"
+      description="Enter a live race"
+    >
+      <RoomPopoverContent player={player}>
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            route(`/room/${roomId}`);
+          }}
+        >
+          <FieldLabel text="Room number" />
+          <ThemedFormLine>
+            <ThemedInput
+              numeric
+              size="fill"
+              label="Room number"
+              placeholder="Room #"
+              value={roomId}
+              onInput={(event) => setRoomId(event.currentTarget.value)}
+            />
+            <ThemedButton disabled={!roomId}>
+              Join
+              <ArrowForwardIcon />
+            </ThemedButton>
+          </ThemedFormLine>
+        </form>
+      </RoomPopoverContent>
+    </MenuPopoverRow>
+  );
+};
+
+const SettingsRow = ({
+  player,
+  ...rowState
+}: RowState & { player: Player }) => (
+  <MenuPopoverRow
+    {...rowState}
+    icon={
+      <Actor
+        class={style.avatar}
+        color="yellow"
+        corners={ActorCorners.SQUARER}
+        selected={false}
+      />
+    }
+    name={player.name}
+    description="Settings"
+  >
+    <div className={style.options}>
+      <NameEditor name={player.name} onChange={player.updateName} />
+      <MenuList>
+        <MenuLinkRow
+          path="/starfield-settings"
+          icon={<PlanetIcon />}
+          name="Starfield"
+          description="Change the view outside"
+        />
+      </MenuList>
+    </div>
+  </MenuPopoverRow>
+);
 
 export const Home = () => {
+  const [now] = useState(() => new Date());
+  const [dailyResults] = useState(loadDailyResults);
+  const [openRow, setOpenRow] = useState<Row>();
+  const player = usePlayerName();
+
+  const closeRow = () => {
+    player.replaceBlankName();
+    setOpenRow(undefined);
+  };
+
+  const getRowState = (row: Row): RowState => ({
+    isOpen: openRow === row,
+    onOpen: () => setOpenRow(row),
+    onClose: closeRow,
+  });
+
   return (
-    <FullScreen>
-      <FlexCenter expand>
-        <ThemedPanel>
-          <UpdateTag>The "Practice Makes Perfect" Update</UpdateTag>
-          <FlexCenter column>
-            <div className={style.title}>Inertia</div>
-            <SingleplayerSection />
-            <MultiplayerSection />
-            <SettingsSection />
-          </FlexCenter>
-        </ThemedPanel>
-      </FlexCenter>
-    </FullScreen>
+    <MenuLayout>
+      <UpdateTag>The "Practice Makes Perfect" Update</UpdateTag>
+      <DailyCard now={now} results={dailyResults} />
+      <MenuSection title="Solo">
+        <PracticeRow {...getRowState('practice')} />
+      </MenuSection>
+      <MenuSection title="Space Race">
+        <MenuRowPair>
+          <StartRoomRow player={player} {...getRowState('startRoom')} />
+          <JoinRoomRow player={player} {...getRowState('joinRoom')} />
+        </MenuRowPair>
+      </MenuSection>
+      <div className={style.settings}>
+        <MenuList>
+          <SettingsRow player={player} {...getRowState('settings')} />
+        </MenuList>
+      </div>
+      <RenderWhen when={openRow != null}>
+        <PopoverShade onClick={closeRow} />
+      </RenderWhen>
+    </MenuLayout>
   );
 };

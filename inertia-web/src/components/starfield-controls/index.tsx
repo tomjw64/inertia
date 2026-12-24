@@ -1,5 +1,5 @@
 import { useStarfieldSettings } from '../starfield/settings';
-import { FlexCenter } from '../flex-center';
+import { GrooveSlider } from '../groove-slider';
 import { ThemedButton } from '../themed-form';
 import style from './style.module.scss';
 import {
@@ -8,50 +8,46 @@ import {
   STAR_SPEED_RANGE,
 } from '../../utils/starfield-settings';
 
-export const StarfieldControls = ({ onBack }: { onBack: () => void }) => {
+export const StarfieldControls = () => {
   const { settings, updateSettings } = useStarfieldSettings();
-  const { numStars, speed: starSpeed, isPaused, isPartyTime } = settings.value;
+  const { numStars, speed, isPaused, isPartyTime } = settings.value;
 
   return (
-    <div>
-      <div class={style.sliders}>
-        <label>Star Speed</label>
-        <input
-          type="range"
-          {...STAR_SPEED_RANGE}
-          value={starSpeed}
-          onInput={(e) =>
-            updateSettings({ speed: parseFloat(e.currentTarget.value) })
-          }
-        />
-        <div class={style.sliderValue}>[{starSpeed.toFixed(1)}]</div>
-        <label>Number of Stars</label>
-        <input
-          type="range"
-          {...NUM_STARS_RANGE}
-          value={numStars}
-          onInput={(e) =>
-            updateSettings({ numStars: parseInt(e.currentTarget.value) })
-          }
-        />
-        <div class={style.sliderValue}>[{numStars}]</div>
-      </div>
-      <FlexCenter>
-        <ThemedButton onClick={() => updateSettings({ isPaused: !isPaused })}>
+    <div className={style.controls}>
+      <GrooveSlider
+        label="Speed"
+        {...STAR_SPEED_RANGE}
+        value={speed}
+        format={(value) => value.toFixed(1)}
+        onChange={(speed) => updateSettings({ speed, isPaused: false })}
+      />
+      <GrooveSlider
+        label="Stars"
+        {...NUM_STARS_RANGE}
+        value={numStars}
+        format={(value) => value.toLocaleString('en-US')}
+        onChange={(numStars) => updateSettings({ numStars })}
+      />
+      <div className={style.buttons}>
+        <ThemedButton
+          fill
+          onClick={() => updateSettings({ isPaused: !isPaused })}
+        >
           {isPaused ? 'Resume' : 'Pause'}
         </ThemedButton>
         <ThemedButton
+          fill
           onClick={() => updateSettings({ isPartyTime: !isPartyTime })}
         >
           {isPartyTime ? 'End Party' : 'Party Time'}
         </ThemedButton>
-        <ThemedButton
-          onClick={() => updateSettings(DEFAULT_STARFIELD_SETTINGS)}
-        >
-          Reset
-        </ThemedButton>
-        <ThemedButton onClick={onBack}>Back</ThemedButton>
-      </FlexCenter>
+      </div>
+      <button
+        className={style.reset}
+        onClick={() => updateSettings(DEFAULT_STARFIELD_SETTINGS)}
+      >
+        Reset
+      </button>
     </div>
   );
 };

@@ -20,3 +20,14 @@ export const formatLocalDate = (date: Date) =>
     pad(date.getMonth() + 1, 2),
     pad(date.getDate(), 2),
   ].join('-');
+
+export const millisUntilTomorrow = (now: Date) =>
+  new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime() -
+  now.getTime();
+
+export const formatDuration = (millis: number) => {
+  const minutesTotal = Math.ceil(millis / 60_000);
+  const hours = Math.floor(minutesTotal / 60);
+  const minutes = minutesTotal % 60;
+  return hours > 0 ? `${hours}h ${minutes}m` : `${minutes}m`;
+};

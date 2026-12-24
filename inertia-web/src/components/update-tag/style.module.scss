@@ -17,7 +17,8 @@ $sine-in-out: cubic-bezier(0.37, 0, 0.63, 1);
 .updateTag {
   position: absolute;
   top: calc(-0.75 * $tag-height);
-  right: -3.5em;
+  right: 0.4em;
+  z-index: common.$popover-layer;
   display: flex;
   align-items: center;
   white-space: nowrap;

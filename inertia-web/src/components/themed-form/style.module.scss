@@ -79,6 +79,11 @@ $button-height: 2.5em;
     max-width: 16em;
   }
 
+  &.fill {
+    flex: 1;
+    width: 0;
+  }
+
   &[type='number']::-webkit-outer-spin-button,
   &[type='number']::-webkit-inner-spin-button {
     -webkit-appearance: none;
@@ -92,11 +97,17 @@ $button-height: 2.5em;
 .button {
   display: flex;
   align-items: center;
+  gap: 0.4em;
   white-space: nowrap;
   background-color: common.palette('yellow', 'dark');
   filter: drop-shadow(0px 4px 0px common.palette('yellow', 'darker'));
   padding: 0.5em 1em;
   text-decoration: none;
+
+  &.fill {
+    flex: 1;
+    justify-content: center;
+  }
 
   &[disabled] {
     cursor: not-allowed;
@@ -118,10 +129,4 @@ $button-height: 2.5em;
   > svg {
     font-size: 1.2em;
   }
-}
-
-.select {
-  border-radius: 1em / 2em;
-  border: 1px solid #333;
-  padding: 0.25em 0.5em;
 }

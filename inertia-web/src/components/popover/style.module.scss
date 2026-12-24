@@ -1,0 +1,38 @@
+@use '../../styles/common.scss';
+
+$background-color: #e8e8e8;
+$tip-size: 0.65em;
+
+.shade {
+  position: absolute;
+  inset: 0.25em;
+  z-index: common.$shade-layer;
+  border-radius: 10px;
+  background-color: rgba(0, 0, 0, 0.5);
+}
+
+.popover {
+  position: absolute;
+  bottom: calc(100% + $tip-size + 0.3em);
+  left: var(--popover-overhang);
+  right: var(--popover-overhang);
+  z-index: common.$popover-layer;
+  padding: 1em;
+  border-radius: 0.9em;
+  background-color: $background-color;
+  filter: drop-shadow(0 4px 0 #8d8d8d) drop-shadow(0 8px 12px #0008);
+
+  &:focus {
+    outline: none;
+  }
+
+  &::after {
+    content: '';
+    position: absolute;
+    top: 100%;
+    left: calc(var(--popover-tip) - var(--popover-overhang) - $tip-size);
+    border: $tip-size solid transparent;
+    border-top-color: $background-color;
+    border-bottom: 0;
+  }
+}

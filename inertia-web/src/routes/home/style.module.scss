@@ -1,16 +1,14 @@
-@use '../../styles/common.scss';
-
-.joinGameSection {
-  display: flex;
-  justify-content: center;
-  align-items: center;
+.options {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1em;
 }
 
-.title {
-  font-size: 2em;
-  font-weight: bold;
+.settings {
+  margin-top: 0.8em;
 }
 
-.starfieldSettings {
-  margin-top: 0.5em;
+.avatar {
+  width: 1.5em;
+  height: 1.5em;
 }

@@ -1,12 +1,20 @@
-.sliders {
+.controls {
   display: grid;
-  grid-template-columns: auto 1fr auto;
-  align-items: center;
-  gap: 1ch;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1em;
 }
 
-.sliderValue {
-  min-width: 7ch;
-  text-align: right;
-  font-variant-numeric: tabular-nums;
+.buttons {
+  display: flex;
+}
+
+.reset {
+  justify-self: center;
+  min-height: 44px;
+  margin: -0.5em 0;
+  padding: 0 1em;
+  border: 0;
+  background: none;
+  font-size: 0.85em;
+  color: #5a5a5a;
 }

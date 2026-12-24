@@ -2,7 +2,6 @@ import {
   ComponentChildren,
   InputHTMLAttributes,
   MouseEventHandler,
-  SelectHTMLAttributes,
 } from 'preact';
 import style from './style.module.scss';
 import classNames from 'classnames';
@@ -34,18 +33,28 @@ export const ThemedLinkButton = ({
   search = {},
   onClick,
   disabled = false,
+  fill = false,
 }: {
   children?: ComponentChildren;
   disabled?: boolean;
+  fill?: boolean;
   onClick?: MouseEventHandler<HTMLAnchorElement>;
   path: string;
   search?: Record<string, string>;
 }) => {
   if (disabled) {
-    return <ThemedButton disabled>{children}</ThemedButton>;
+    return (
+      <ThemedButton disabled fill={fill}>
+        {children}
+      </ThemedButton>
+    );
   }
   return (
-    <a className={style.button} onClick={onClick} href={toHref(path, search)}>
+    <a
+      className={classNames(style.button, { [style.fill]: fill })}
+      onClick={onClick}
+      href={toHref(path, search)}
+    >
       {children}
     </a>
   );
@@ -55,13 +64,22 @@ export const ThemedButton = ({
   children,
   onClick,
   disabled = false,
+  fill = false,
+  label,
 }: {
   children?: ComponentChildren;
   onClick?: MouseEventHandler<HTMLButtonElement>;
   disabled?: boolean;
+  fill?: boolean;
+  label?: string;
 }) => {
   return (
-    <button className={style.button} onClick={onClick} disabled={disabled}>
+    <button
+      className={classNames(style.button, { [style.fill]: fill })}
+      onClick={onClick}
+      disabled={disabled}
+      aria-label={label}
+    >
       {children}
     </button>
   );
@@ -74,13 +92,15 @@ export const ThemedInput = ({
   size = 'medium',
   autofocus = false,
   placeholder,
+  label,
 }: {
   value?: InputHTMLAttributes['value'];
   onInput?: InputHTMLAttributes['onInput'];
   numeric?: boolean;
   autofocus?: boolean;
-  size?: 'short' | 'medium' | 'long';
+  size?: 'short' | 'medium' | 'long' | 'fill';
   placeholder?: string;
+  label?: string;
 }) => {
   const numericProps: InputHTMLAttributes = numeric
     ? {
@@ -88,7 +108,7 @@ export const ThemedInput = ({
         pattern: '[0-9]*',
         inputmode: 'numeric',
         onKeyPress: (event: KeyboardEvent) => {
-          if (!/[0-9]/.test(event.key)) {
+          if (/^\D$/.test(event.key)) {
             event.preventDefault();
           }
         },
@@ -102,33 +122,8 @@ export const ThemedInput = ({
       value={value}
       onInput={onInput}
       placeholder={placeholder}
+      aria-label={label}
       {...numericProps}
     />
-  );
-};
-
-export type SelectOption<T> = {
-  text: string;
-  value: T;
-};
-export const ThemedSelect = <T extends SelectHTMLAttributes['value']>({
-  options,
-  value,
-  onChange,
-}: {
-  options: SelectOption<T>[];
-  value: T;
-  onChange: (selected: T) => void;
-}) => {
-  return (
-    <select
-      className={style.select}
-      value={value}
-      onChange={(e) => onChange(e.currentTarget.value as T)}
-    >
-      {options.map(({ text, value }) => (
-        <option value={value}>{text}</option>
-      ))}
-    </select>
   );
 };

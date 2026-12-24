@@ -1,0 +1,46 @@
+@use '../../styles/common.scss';
+
+$track-padding: 4px;
+
+.track {
+  position: relative;
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  padding: $track-padding;
+  border-radius: 0.9em;
+  background-color: common.$control-track-color;
+  box-shadow: common.$control-track-shadow;
+  cursor: pointer;
+  touch-action: pan-y;
+  user-select: none;
+}
+
+.thumb {
+  position: absolute;
+  top: 5px;
+  bottom: 6px;
+  left: calc(var(--start) * 100% + $track-padding);
+  right: calc(var(--end) * 100% + $track-padding);
+  border-radius: 0.65em;
+  background-color: white;
+  box-shadow: common.$control-thumb-shadow;
+  transition:
+    left 0.16s ease-out,
+    right 0.16s ease-out;
+}
+
+.option {
+  position: relative;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 0.8em;
+  color: #555;
+
+  &.selected {
+    font-weight: bold;
+    color: black;
+  }
+}
