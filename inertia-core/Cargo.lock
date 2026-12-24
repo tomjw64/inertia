@@ -360,6 +360,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "indoc"
+version = "2.0.9"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "76e7217d10630ccd0e2f599fb4093264334839c620648a103ac60b863438b05d"
+dependencies = [
+ "rustversion",
+]
+
+[[package]]
 name = "inertia-core"
 version = "0.1.0"
 dependencies = [
@@ -367,6 +376,7 @@ dependencies = [
  "chrono",
  "console_error_panic_hook",
  "getrandom 0.2.17",
+ "indoc",
  "inertia-fixtures",
  "insta",
  "itertools",
