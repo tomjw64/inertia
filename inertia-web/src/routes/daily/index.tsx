@@ -9,11 +9,14 @@ import {
   decode_position,
   encode_solution,
   Position,
+  Solution,
 } from 'inertia-core';
 import { AppControls } from '../../components/room-controls';
 import { ErrorPage } from '../../components/error-page';
 import { SoloPuzzle, UnstartedSoloPuzzle } from '../../components/solo-puzzle';
 import { getBackendUrl } from '../../utils/backend';
+import { CHECK_SOLUTION_RESULTS } from '../../utils/check-solution-result';
+import { saveDailyResult } from '../../utils/daily-results';
 import { formatLocalDate } from '../../utils/time';
 
 type DailyPuzzle = {
@@ -47,6 +50,20 @@ const checkDailySolution = async (
   });
   const data = (await response.json()) as CheckDailyResponse;
   return data.result;
+};
+
+const submitDailySolution = async (
+  date: DailyDate,
+  solution: Solution,
+): Promise<CheckSolutionResult> => {
+  const result = await checkDailySolution({
+    date,
+    solution: encode_solution(solution),
+  });
+  if (result !== CHECK_SOLUTION_RESULTS.NotASolution) {
+    saveDailyResult(date, solution.length);
+  }
+  return result;
 };
 
 export const Daily = () => {
@@ -87,12 +104,7 @@ export const Daily = () => {
         title={`Daily Puzzle - ${puzzle.date}`}
         share={{ title: 'Inertia Daily', subtitle: puzzle.date }}
         initialPosition={puzzle.position}
-        checkSolution={(solution) =>
-          checkDailySolution({
-            date: puzzle.date,
-            solution: encode_solution(solution),
-          })
-        }
+        checkSolution={(solution) => submitDailySolution(puzzle.date, solution)}
       />
     </>
   );
