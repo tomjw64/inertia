@@ -40,7 +40,7 @@ const createClock = () => {
   return now;
 };
 
-const isDocumentVisible = () => document.visibilityState === 'visible';
+export const isDocumentVisible = () => document.visibilityState === 'visible';
 
 export const createSoloProgressStore = ({
   storage = IN_MEMORY_STORAGE,
@@ -58,14 +58,16 @@ export const createSoloProgressStore = ({
     progress.value = next;
   };
 
-  const dispatchVisibility = () =>
-    dispatch({ type: isDocumentVisible() ? 'visible' : 'hidden' });
+  const refresh = () => {
+    progress.value = storage.load() ?? progress.peek();
+  };
 
-  const handleStorageChange = (changed: SoloProgress) => {
-    progress.value = changed;
+  const handleVisibilityChange = () => {
     if (isDocumentVisible()) {
-      dispatch({ type: 'visible' });
+      refresh();
+      return;
     }
+    dispatch({ type: 'pause' });
   };
 
   let unsubscribe = () => {};
@@ -74,16 +76,16 @@ export const createSoloProgressStore = ({
   // so navigating to another route pauses the timer like hiding the tab does.
   const progress = signal(storage.load() ?? initialProgress, {
     watched: () => {
-      unsubscribe = storage.subscribe(handleStorageChange);
-      document.addEventListener('visibilitychange', dispatchVisibility);
-      if (isDocumentVisible()) {
-        dispatch({ type: 'visible' });
-      }
+      unsubscribe = storage.subscribe((changed) => {
+        progress.value = changed;
+      });
+      document.addEventListener('visibilitychange', handleVisibilityChange);
+      refresh();
     },
     unwatched: () => {
       unsubscribe();
-      document.removeEventListener('visibilitychange', dispatchVisibility);
-      dispatch({ type: 'hidden' });
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      dispatch({ type: 'pause' });
     },
   });
 

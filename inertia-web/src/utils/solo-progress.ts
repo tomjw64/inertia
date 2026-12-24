@@ -19,26 +19,20 @@ export type SoloProgress = {
 };
 
 export type SoloProgressEvent =
-  | { type: 'start' }
+  | { type: 'play' }
+  | { type: 'pause' }
   | { type: 'move'; step: SolutionStep }
   | { type: 'reset' }
   | {
       type: 'attemptChecked';
       solution: Solution;
       outcome: CheckSolutionResult;
-    }
-  | { type: 'visible' }
-  | { type: 'hidden' };
+    };
 
 export const FRESH_PROGRESS: SoloProgress = {
   moves: [],
   attempts: [],
   timer: { state: 'notStarted' },
-};
-
-export const STARTED_PROGRESS: SoloProgress = {
-  ...FRESH_PROGRESS,
-  timer: { state: 'paused', elapsedMillis: 0 },
 };
 
 const FINISHING_OUTCOMES: CheckSolutionResult[] = [
@@ -51,9 +45,6 @@ export const isFinishingOutcome = (outcome: CheckSolutionResult) =>
 
 export const isFinished = ({ attempts }: SoloProgress) =>
   attempts.some(({ outcome }) => isFinishingOutcome(outcome));
-
-export const isStarted = ({ timer }: SoloProgress) =>
-  timer.state !== 'notStarted';
 
 export const getElapsedMillis = (timer: SoloTimer, now: number) => {
   if (timer.state === 'notStarted') {
@@ -76,14 +67,27 @@ export const reduceSoloProgress = (
   now: number,
 ): SoloProgress => {
   const { moves, attempts, timer } = progress;
-  if (timer.state === 'notStarted') {
-    return event.type === 'start'
-      ? reduceSoloProgress(STARTED_PROGRESS, { type: 'visible' }, now)
-      : progress;
+  if (timer.state === 'notStarted' && event.type !== 'play') {
+    return progress;
   }
   switch (event.type) {
-    case 'start':
-      return progress;
+    case 'play':
+      if (timer.state === 'running' || isFinished(progress)) {
+        return progress;
+      }
+      return {
+        ...progress,
+        timer: {
+          state: 'running',
+          elapsedMillis: getElapsedMillis(timer, now),
+          since: now,
+        },
+      };
+    case 'pause':
+      if (timer.state === 'paused') {
+        return progress;
+      }
+      return { ...progress, timer: pauseTimer(timer, now) };
     case 'move':
       return { ...progress, moves: [...moves, event.step] };
     case 'reset':
@@ -97,15 +101,5 @@ export const reduceSoloProgress = (
         timer: isFinishingOutcome(outcome) ? pauseTimer(timer, now) : timer,
       };
     }
-    case 'visible':
-      if (timer.state === 'running' || isFinished(progress)) {
-        return progress;
-      }
-      return { ...progress, timer: { ...timer, state: 'running', since: now } };
-    case 'hidden':
-      if (timer.state === 'paused') {
-        return progress;
-      }
-      return { ...progress, timer: pauseTimer(timer, now) };
   }
 };

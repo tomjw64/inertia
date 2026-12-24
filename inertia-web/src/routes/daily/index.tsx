@@ -12,7 +12,7 @@ import {
 } from 'inertia-core';
 import { AppControls } from '../../components/room-controls';
 import { ErrorPage } from '../../components/error-page';
-import { SoloPuzzle, UnstartedSoloPuzzle } from '../../components/solo-puzzle';
+import { SoloPuzzle, IdleSoloPuzzle } from '../../components/solo-puzzle';
 import { getBackendUrl } from '../../utils/backend';
 import {
   clearDailyProgress,
@@ -102,7 +102,7 @@ export const Daily = () => {
     return (
       <>
         <AppControls />
-        <UnstartedSoloPuzzle title="Daily Puzzle" />
+        <IdleSoloPuzzle title="Daily Puzzle" />
       </>
     );
   }

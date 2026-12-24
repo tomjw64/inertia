@@ -13,13 +13,16 @@ import { ErrorPage } from '../../components/error-page';
 import {
   SoloPuzzle,
   SoloPuzzleProps,
-  UnstartedSoloPuzzle,
+  IdleSoloPuzzle,
 } from '../../components/solo-puzzle';
 import { ThemedButton } from '../../components/themed-form';
 import { getBackendUrl } from '../../utils/backend';
 import { useUrlDifficultyBounds } from '../../utils/difficulty';
-import { FRESH_PROGRESS, STARTED_PROGRESS } from '../../utils/solo-progress';
-import { createSoloProgressStore } from '../../utils/solo-progress-store';
+import { FRESH_PROGRESS, reduceSoloProgress } from '../../utils/solo-progress';
+import {
+  createSoloProgressStore,
+  isDocumentVisible,
+} from '../../utils/solo-progress-store';
 
 const PRACTICE_TITLE = 'Practice Puzzle';
 
@@ -55,7 +58,10 @@ const InMemorySoloPuzzle = ({
 }: Omit<SoloPuzzleProps, 'store'> & { autoStart: boolean }) => {
   const [store] = useState(() =>
     createSoloProgressStore({
-      initialProgress: autoStart ? STARTED_PROGRESS : FRESH_PROGRESS,
+      initialProgress:
+        autoStart && isDocumentVisible()
+          ? reduceSoloProgress(FRESH_PROGRESS, { type: 'play' }, Date.now())
+          : FRESH_PROGRESS,
     }),
   );
   return <SoloPuzzle {...props} store={store} />;
@@ -104,7 +110,7 @@ export const Practice = () => {
     return (
       <>
         <AppControls />
-        <UnstartedSoloPuzzle title={PRACTICE_TITLE} />
+        <IdleSoloPuzzle title={PRACTICE_TITLE} />
       </>
     );
   }

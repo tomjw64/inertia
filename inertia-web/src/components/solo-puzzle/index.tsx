@@ -21,8 +21,9 @@ import { mmssccFormat } from '../../utils/time';
 import {
   isFinished as getIsFinished,
   isFinishingOutcome,
-  isStarted,
+  FRESH_PROGRESS,
   SoloAttempt,
+  SoloProgress,
 } from '../../utils/solo-progress';
 import { SoloProgressStore } from '../../utils/solo-progress-store';
 import style from './style.module.scss';
@@ -35,7 +36,7 @@ import { Modal } from '../modal';
 import { getBoardExplorerUrl } from '../../utils/url-params';
 import { NamedSolution } from '../../types';
 import { Meter, MeterProps } from '../meter';
-import { signal } from '@preact/signals';
+import { ReadonlySignal, signal } from '@preact/signals';
 import { defaultPosition } from '../../utils/board';
 
 const RED_CIRCLE = '\u{1F534}';
@@ -86,6 +87,14 @@ const getSolveProgress = (attempts: SoloAttempt[]): SolveProgress => {
   }
   return 'unsolved';
 };
+
+const getBestMoves = (attempts: SoloAttempt[]) =>
+  minBy(
+    attempts.filter(
+      (attempt) => attempt.outcome !== CHECK_SOLUTION_RESULTS.NotASolution,
+    ),
+    (attempt) => attempt.solution.length,
+  )?.solution.length;
 
 const attemptToShareableLine = (attempt: SoloAttempt) => {
   return `${CHECK_SOLUTION_RESULT_TO_EMOJI[attempt.outcome]} ${mmssccFormat(attempt.timeMillis)}`;
@@ -176,40 +185,53 @@ export type SoloPuzzleProps = {
 };
 
 const UNSTARTED_TIME = signal(0);
-const UNSTARTED_POSITION = defaultPosition();
+const HIDDEN_POSITION = defaultPosition();
 
-export const UnstartedSoloPuzzle = ({
+export const IdleSoloPuzzle = ({
   title,
   panelActions,
-  onStart,
+  progress = FRESH_PROGRESS,
+  timeMillis = UNSTARTED_TIME,
+  onPlay,
 }: {
   title: string;
   panelActions?: ComponentChildren;
-  onStart?: () => void;
-}) => (
-  <FlexCenter wrap>
-    <ThemedPanel>
-      <FlexCenter column>
-        <PanelTitle>{title}</PanelTitle>
-        <Divider />
-        <SolveStats time={UNSTARTED_TIME} paused moves={0} tries={0} />
-        <div className={style.progress}>
-          <Meter {...SOLVE_PROGRESS_METERS.unsolved} />
-        </div>
-        <Divider />
-        <FlexCenter>
-          <ThemedButton disabled={onStart == null} onClick={onStart}>
-            Start
-          </ThemedButton>
-          {panelActions}
+  progress?: SoloProgress;
+  timeMillis?: ReadonlySignal<number>;
+  onPlay?: () => void;
+}) => {
+  const { moves, attempts, timer } = progress;
+  return (
+    <FlexCenter wrap>
+      <ThemedPanel>
+        <FlexCenter column>
+          <PanelTitle>{title}</PanelTitle>
+          <Divider />
+          <SolveStats
+            time={timeMillis}
+            paused
+            moves={moves.length}
+            best={getBestMoves(attempts)}
+            tries={attempts.length}
+          />
+          <div className={style.progress}>
+            <Meter {...SOLVE_PROGRESS_METERS[getSolveProgress(attempts)]} />
+          </div>
+          <Divider />
+          <FlexCenter>
+            <ThemedButton disabled={onPlay == null} onClick={onPlay}>
+              {timer.state === 'notStarted' ? 'Start' : 'Resume'}
+            </ThemedButton>
+            {panelActions}
+          </FlexCenter>
         </FlexCenter>
-      </FlexCenter>
-    </ThemedPanel>
-    <PlayableBoard position={UNSTARTED_POSITION} />
-  </FlexCenter>
-);
+      </ThemedPanel>
+      <PlayableBoard position={HIDDEN_POSITION} />
+    </FlexCenter>
+  );
+};
 
-const StartedSoloPuzzle = ({
+const ActiveSoloPuzzle = ({
   title,
   resultsTitle = 'Results',
   explorerName = title,
@@ -236,12 +258,6 @@ const StartedSoloPuzzle = ({
     actor_squares: apply_solution(initialPosition, moves),
   };
   const isSolution = is_solution(initialPosition, moves);
-  const bestMoves = minBy(
-    attempts.filter(
-      (attempt) => attempt.outcome !== CHECK_SOLUTION_RESULTS.NotASolution,
-    ),
-    (attempt) => attempt.solution.length,
-  )?.solution.length;
   const shareableResultLines = [
     `${ASTRONAUT} ${share.title}`,
     ...(share.subtitle == null ? [] : [`${STAR} ${share.subtitle}`]),
@@ -295,7 +311,7 @@ const StartedSoloPuzzle = ({
               time={timeMillis}
               paused={timer.state === 'paused'}
               moves={moves.length}
-              best={bestMoves}
+              best={getBestMoves(attempts)}
               tries={attempts.length}
             />
             <div className={style.progress}>
@@ -350,16 +366,19 @@ const StartedSoloPuzzle = ({
 
 export const SoloPuzzle = (props: SoloPuzzleProps) => {
   const { title, panelActions, store } = props;
+  const progress = store.progress.value;
 
-  if (!isStarted(store.progress.value)) {
+  if (progress.timer.state !== 'running' && !getIsFinished(progress)) {
     return (
-      <UnstartedSoloPuzzle
+      <IdleSoloPuzzle
         title={title}
         panelActions={panelActions}
-        onStart={() => store.dispatch({ type: 'start' })}
+        progress={progress}
+        timeMillis={store.timeMillis}
+        onPlay={() => store.dispatch({ type: 'play' })}
       />
     );
   }
 
-  return <StartedSoloPuzzle {...props} />;
+  return <ActiveSoloPuzzle {...props} />;
 };
