@@ -10,13 +10,20 @@ import {
 } from 'inertia-core';
 import { AppControls } from '../../components/room-controls';
 import { ErrorPage } from '../../components/error-page';
-import { SoloPuzzle } from '../../components/solo-puzzle';
+import {
+  SoloPuzzle,
+  SoloPuzzleProps,
+  UnstartedSoloPuzzle,
+} from '../../components/solo-puzzle';
 import { ThemedButton } from '../../components/themed-form';
 import { getBackendUrl } from '../../utils/backend';
 import { useUrlDifficultyBounds } from '../../utils/difficulty';
+import { FRESH_PROGRESS, STARTED_PROGRESS } from '../../utils/solo-progress';
 import { createSoloProgressStore } from '../../utils/solo-progress-store';
 
-const parsePracticePuzzle = (
+const PRACTICE_TITLE = 'Practice Puzzle';
+
+const parseSolvedPosition = (
   encodedPosition: string | undefined,
   encodedSolution: string | undefined,
 ) => {
@@ -28,7 +35,7 @@ const parsePracticePuzzle = (
   if (position == null || solution == null) {
     return undefined;
   }
-  return { position, solution, store: createSoloProgressStore() };
+  return { position, solution };
 };
 
 const fetchPracticePuzzle = async (
@@ -42,12 +49,26 @@ const fetchPracticePuzzle = async (
   return response.json();
 };
 
+const InMemorySoloPuzzle = ({
+  autoStart,
+  ...props
+}: Omit<SoloPuzzleProps, 'store'> & { autoStart: boolean }) => {
+  const [store] = useState(() =>
+    createSoloProgressStore({
+      initialProgress: autoStart ? STARTED_PROGRESS : FRESH_PROGRESS,
+    }),
+  );
+  return <SoloPuzzle {...props} store={store} />;
+};
+
 export const Practice = () => {
   const { path, query, route } = useLocation();
   const bounds = useUrlDifficultyBounds();
   const [fetchError, setFetchError] = useState(false);
+  const [hasEverRequestedNextPuzzle, setHasEverRequestedNextPuzzle] =
+    useState(false);
   const puzzle = useMemo(
-    () => parsePracticePuzzle(query.position, query.solution),
+    () => parseSolvedPosition(query.position, query.solution),
     [query.position, query.solution],
   );
 
@@ -80,26 +101,35 @@ export const Practice = () => {
   }
 
   if (puzzle == null) {
-    return <AppControls />;
+    return (
+      <>
+        <AppControls />
+        <UnstartedSoloPuzzle title={PRACTICE_TITLE} />
+      </>
+    );
   }
 
-  const { position, solution, store } = puzzle;
+  const { position, solution } = puzzle;
   const difficulty = get_difficulty(solution);
+  const loadNextPuzzle = () => {
+    setHasEverRequestedNextPuzzle(true);
+    loadNewPuzzle();
+  };
   const nextPuzzleButton = (
-    <ThemedButton onClick={loadNewPuzzle}>Next Puzzle</ThemedButton>
+    <ThemedButton onClick={loadNextPuzzle}>Next Puzzle</ThemedButton>
   );
 
   return (
     <>
       <AppControls />
-      <SoloPuzzle
+      <InMemorySoloPuzzle
         key={query.position}
-        title="Practice Puzzle"
+        autoStart={hasEverRequestedNextPuzzle}
+        title={PRACTICE_TITLE}
         resultsTitle={`Results - ${difficulty}`}
         explorerName={`Practice Puzzle - ${difficulty}`}
         share={{ title: 'Inertia Practice' }}
         initialPosition={position}
-        store={store}
         checkSolution={(candidate) =>
           Promise.resolve(check_solution(position, solution, candidate))
         }

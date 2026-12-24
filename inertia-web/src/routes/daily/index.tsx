@@ -12,7 +12,7 @@ import {
 } from 'inertia-core';
 import { AppControls } from '../../components/room-controls';
 import { ErrorPage } from '../../components/error-page';
-import { SoloPuzzle } from '../../components/solo-puzzle';
+import { SoloPuzzle, UnstartedSoloPuzzle } from '../../components/solo-puzzle';
 import { getBackendUrl } from '../../utils/backend';
 import {
   clearDailyProgress,
@@ -49,9 +49,9 @@ const fetchDailyPuzzle = async (
   return {
     date: data.date,
     position,
-    store: createSoloProgressStore(
-      createDailyProgressStorage(data.date, position),
-    ),
+    store: createSoloProgressStore({
+      storage: createDailyProgressStorage(data.date, position),
+    }),
   };
 };
 
@@ -99,7 +99,12 @@ export const Daily = () => {
   }
 
   if (puzzle == null) {
-    return <AppControls />;
+    return (
+      <>
+        <AppControls />
+        <UnstartedSoloPuzzle title="Daily Puzzle" />
+      </>
+    );
   }
 
   return (

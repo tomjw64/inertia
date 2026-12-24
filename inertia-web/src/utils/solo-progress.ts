@@ -8,6 +8,7 @@ export type SoloAttempt = {
 };
 
 export type SoloTimer =
+  | { state: 'notStarted' }
   | { state: 'paused'; elapsedMillis: number }
   | { state: 'running'; elapsedMillis: number; since: number };
 
@@ -18,6 +19,7 @@ export type SoloProgress = {
 };
 
 export type SoloProgressEvent =
+  | { type: 'start' }
   | { type: 'move'; step: SolutionStep }
   | { type: 'reset' }
   | {
@@ -31,6 +33,11 @@ export type SoloProgressEvent =
 export const FRESH_PROGRESS: SoloProgress = {
   moves: [],
   attempts: [],
+  timer: { state: 'notStarted' },
+};
+
+export const STARTED_PROGRESS: SoloProgress = {
+  ...FRESH_PROGRESS,
   timer: { state: 'paused', elapsedMillis: 0 },
 };
 
@@ -45,7 +52,13 @@ export const isFinishingOutcome = (outcome: CheckSolutionResult) =>
 export const isFinished = ({ attempts }: SoloProgress) =>
   attempts.some(({ outcome }) => isFinishingOutcome(outcome));
 
+export const isStarted = ({ timer }: SoloProgress) =>
+  timer.state !== 'notStarted';
+
 export const getElapsedMillis = (timer: SoloTimer, now: number) => {
+  if (timer.state === 'notStarted') {
+    return 0;
+  }
   if (timer.state === 'paused') {
     return timer.elapsedMillis;
   }
@@ -63,7 +76,14 @@ export const reduceSoloProgress = (
   now: number,
 ): SoloProgress => {
   const { moves, attempts, timer } = progress;
+  if (timer.state === 'notStarted') {
+    return event.type === 'start'
+      ? reduceSoloProgress(STARTED_PROGRESS, { type: 'visible' }, now)
+      : progress;
+  }
   switch (event.type) {
+    case 'start':
+      return progress;
     case 'move':
       return { ...progress, moves: [...moves, event.step] };
     case 'reset':

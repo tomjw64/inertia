@@ -42,9 +42,13 @@ const createClock = () => {
 
 const isDocumentVisible = () => document.visibilityState === 'visible';
 
-export const createSoloProgressStore = (
-  storage: SoloProgressStorage = IN_MEMORY_STORAGE,
-): SoloProgressStore => {
+export const createSoloProgressStore = ({
+  storage = IN_MEMORY_STORAGE,
+  initialProgress = FRESH_PROGRESS,
+}: {
+  storage?: SoloProgressStorage;
+  initialProgress?: SoloProgress;
+} = {}): SoloProgressStore => {
   const dispatch = (event: SoloProgressEvent) => {
     const current = storage.load() ?? progress.peek();
     const next = reduceSoloProgress(current, event, Date.now());
@@ -68,7 +72,7 @@ export const createSoloProgressStore = (
 
   // The puzzle counts as visible only while a component renders its progress,
   // so navigating to another route pauses the timer like hiding the tab does.
-  const progress = signal(storage.load() ?? FRESH_PROGRESS, {
+  const progress = signal(storage.load() ?? initialProgress, {
     watched: () => {
       unsubscribe = storage.subscribe(handleStorageChange);
       document.addEventListener('visibilitychange', dispatchVisibility);

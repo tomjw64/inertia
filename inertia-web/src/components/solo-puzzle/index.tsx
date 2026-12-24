@@ -21,6 +21,7 @@ import { mmssccFormat } from '../../utils/time';
 import {
   isFinished as getIsFinished,
   isFinishingOutcome,
+  isStarted,
   SoloAttempt,
 } from '../../utils/solo-progress';
 import { SoloProgressStore } from '../../utils/solo-progress-store';
@@ -34,6 +35,8 @@ import { Modal } from '../modal';
 import { getBoardExplorerUrl } from '../../utils/url-params';
 import { NamedSolution } from '../../types';
 import { Meter, MeterProps } from '../meter';
+import { signal } from '@preact/signals';
+import { defaultPosition } from '../../utils/board';
 
 const RED_CIRCLE = '\u{1F534}';
 const YELLOW_CIRCLE = '\u{1F7E1}';
@@ -159,18 +162,7 @@ const ResultsModal = ({
   );
 };
 
-export const SoloPuzzle = ({
-  title,
-  resultsTitle = 'Results',
-  explorerName = title,
-  share,
-  panelActions,
-  resultsActions,
-  initialPosition,
-  store,
-  checkSolution,
-  revealedSolutions = [],
-}: {
+export type SoloPuzzleProps = {
   title: string;
   resultsTitle?: string;
   explorerName?: string;
@@ -181,7 +173,54 @@ export const SoloPuzzle = ({
   store: SoloProgressStore;
   checkSolution: (solution: Solution) => Promise<CheckSolutionResult>;
   revealedSolutions?: NamedSolution[];
-}) => {
+};
+
+const UNSTARTED_TIME = signal(0);
+const UNSTARTED_POSITION = defaultPosition();
+
+export const UnstartedSoloPuzzle = ({
+  title,
+  panelActions,
+  onStart,
+}: {
+  title: string;
+  panelActions?: ComponentChildren;
+  onStart?: () => void;
+}) => (
+  <FlexCenter wrap>
+    <ThemedPanel>
+      <FlexCenter column>
+        <PanelTitle>{title}</PanelTitle>
+        <Divider />
+        <SolveStats time={UNSTARTED_TIME} paused moves={0} tries={0} />
+        <div className={style.progress}>
+          <Meter {...SOLVE_PROGRESS_METERS.unsolved} />
+        </div>
+        <Divider />
+        <FlexCenter>
+          <ThemedButton disabled={onStart == null} onClick={onStart}>
+            Start
+          </ThemedButton>
+          {panelActions}
+        </FlexCenter>
+      </FlexCenter>
+    </ThemedPanel>
+    <PlayableBoard position={UNSTARTED_POSITION} />
+  </FlexCenter>
+);
+
+const StartedSoloPuzzle = ({
+  title,
+  resultsTitle = 'Results',
+  explorerName = title,
+  share,
+  panelActions,
+  resultsActions,
+  initialPosition,
+  store,
+  checkSolution,
+  revealedSolutions = [],
+}: SoloPuzzleProps) => {
   const { timeMillis, dispatch } = store;
   const progress = store.progress.value;
   const { moves, attempts, timer } = progress;
@@ -307,4 +346,20 @@ export const SoloPuzzle = ({
       </RenderWhen>
     </>
   );
+};
+
+export const SoloPuzzle = (props: SoloPuzzleProps) => {
+  const { title, panelActions, store } = props;
+
+  if (!isStarted(store.progress.value)) {
+    return (
+      <UnstartedSoloPuzzle
+        title={title}
+        panelActions={panelActions}
+        onStart={() => store.dispatch({ type: 'start' })}
+      />
+    );
+  }
+
+  return <StartedSoloPuzzle {...props} />;
 };
