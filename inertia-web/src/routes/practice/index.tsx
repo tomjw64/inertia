@@ -47,7 +47,8 @@ export const Practice = () => {
   const { path, query, route } = useLocation();
   const bounds = useUrlDifficultyBounds();
   const [fetchError, setFetchError] = useState(false);
-  const [hasRequestedNextPuzzle, setHasRequestedNextPuzzle] = useState(false);
+  const [hasEverRequestedNextPuzzle, setHasEverRequestedNextPuzzle] =
+    useState(false);
   const puzzle = useMemo(
     () => parseSolvedPosition(query.position, query.solution),
     [query.position, query.solution],
@@ -93,7 +94,7 @@ export const Practice = () => {
   const { position, solution } = puzzle;
   const difficulty = get_difficulty(solution);
   const loadNextPuzzle = () => {
-    setHasRequestedNextPuzzle(true);
+    setHasEverRequestedNextPuzzle(true);
     loadNewPuzzle();
   };
   const nextPuzzleButton = (
@@ -105,7 +106,7 @@ export const Practice = () => {
       <AppControls />
       <SoloPuzzle
         key={query.position}
-        autoStart={hasRequestedNextPuzzle}
+        autoStart={hasEverRequestedNextPuzzle}
         title={PRACTICE_TITLE}
         resultsTitle={`Results - ${difficulty}`}
         explorerName={`Practice Puzzle - ${difficulty}`}
