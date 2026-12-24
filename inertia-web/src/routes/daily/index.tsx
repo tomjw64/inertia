@@ -1,48 +1,65 @@
 import { useEffect, useState } from 'preact/hooks';
 import {
+  CheckDailyRequest,
+  CheckDailyResponse,
   CheckSolutionResult,
+  DailyDate,
+  DailyRequest,
+  DailyResponse,
   decode_position,
   encode_solution,
   Position,
-  Solution,
 } from 'inertia-core';
 import { AppControls } from '../../components/room-controls';
 import { ErrorPage } from '../../components/error-page';
 import { SoloPuzzle, UnstartedSoloPuzzle } from '../../components/solo-puzzle';
 import { getBackendUrl } from '../../utils/backend';
+import { formatLocalDate } from '../../utils/time';
 
-const checkDailySolution = async (
-  solution: Solution,
-): Promise<CheckSolutionResult> => {
-  const response = await fetch(getBackendUrl('check-daily'), {
-    method: 'PUT',
-    body: encode_solution(solution),
-  });
-  const data = await response.json();
-  return data.result as CheckSolutionResult;
+type DailyPuzzle = {
+  date: DailyDate;
+  position: Position;
 };
 
-type DailyPuzzle = { date: string; position: Position };
+const fetchDailyPuzzle = async (
+  request: DailyRequest,
+): Promise<DailyPuzzle> => {
+  const response = await fetch(getBackendUrl('daily'), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(request),
+  });
+  const data = (await response.json()) as DailyResponse;
+  const position = decode_position(data.position);
+  if (!position) {
+    throw new Error('Failed to decode daily position');
+  }
+  return { date: data.date, position };
+};
+
+const checkDailySolution = async (
+  request: CheckDailyRequest,
+): Promise<CheckSolutionResult> => {
+  const response = await fetch(getBackendUrl('check-daily'), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(request),
+  });
+  const data = (await response.json()) as CheckDailyResponse;
+  return data.result;
+};
 
 export const Daily = () => {
   const [fetchError, setFetchError] = useState(false);
   const [puzzle, setPuzzle] = useState<DailyPuzzle>();
 
   useEffect(() => {
-    const getDailyPosition = async () => {
-      const response = await fetch(getBackendUrl('daily'));
-      const data = await response.json();
-      const position = decode_position(data.position);
-      if (!position) {
+    fetchDailyPuzzle({ date: formatLocalDate(new Date()) })
+      .then(setPuzzle)
+      .catch((err) => {
+        console.error(err);
         setFetchError(true);
-        return;
-      }
-      setPuzzle({ date: data.date, position });
-    };
-    getDailyPosition().catch((err) => {
-      console.error(err);
-      setFetchError(true);
-    });
+      });
   }, []);
 
   if (fetchError) {
@@ -70,7 +87,12 @@ export const Daily = () => {
         title={`Daily Puzzle - ${puzzle.date}`}
         share={{ title: 'Inertia Daily', subtitle: puzzle.date }}
         initialPosition={puzzle.position}
-        checkSolution={checkDailySolution}
+        checkSolution={(solution) =>
+          checkDailySolution({
+            date: puzzle.date,
+            solution: encode_solution(solution),
+          })
+        }
       />
     </>
   );

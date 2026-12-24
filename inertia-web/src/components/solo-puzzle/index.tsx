@@ -1,5 +1,5 @@
 import { ComponentChildren } from 'preact';
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { FlexCenter } from '../flex-center';
 import { PlayableBoard } from '../playable-board';
 import { ThemedPanel } from '../themed-panel';
@@ -236,7 +236,10 @@ const StartedSoloPuzzle = ({
   const resetButton = useRef<HTMLDivElement>(null);
   const emphasizeReset = () => shake(resetButton.current);
 
-  const actorSquares = apply_solution(initialPosition, solution);
+  const position = {
+    ...initialPosition,
+    actor_squares: apply_solution(initialPosition, solution),
+  };
   const isSolution = is_solution(initialPosition, solution);
   const bestMoves = minBy(
     results.filter(
@@ -250,14 +253,6 @@ const StartedSoloPuzzle = ({
     '',
     ...results.map(resultToShareableLine),
   ];
-
-  const position = useMemo(
-    () => ({
-      ...initialPosition,
-      actor_squares: actorSquares,
-    }),
-    [actorSquares, initialPosition],
-  );
 
   useEffect(() => {
     let interval: ReturnType<typeof setInterval> | undefined;

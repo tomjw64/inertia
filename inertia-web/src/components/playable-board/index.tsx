@@ -24,7 +24,9 @@ export const PlayableBoard = ({
   interactive?: boolean;
   onMoveActor?: (solutionStep: SolutionStep) => void;
 }) => {
-  const [selection, setSelection] = useState(BoardSelection.NONE);
+  const [selection, setSelection] = useState<BoardSelection>(
+    BoardSelection.NONE,
+  );
   useClickAwayDeselect(setSelection);
 
   const movementRaySquares = useMemo(() => {

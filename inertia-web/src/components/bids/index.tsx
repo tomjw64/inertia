@@ -1,5 +1,6 @@
 import { PlayerBid, PlayerBids, PlayerId, PlayerInfo } from 'inertia-core';
 import style from './style.module.scss';
+import classNames from 'classnames';
 import { Divider } from '../divider';
 import { ThemedPanel } from '../themed-panel';
 import { FlexCenter } from '../flex-center';
@@ -36,7 +37,7 @@ export const Bids = ({
     return !isCompact || isLeader || isUserPlayer;
   });
 
-  const numOmittedPlayers = Object.keys(players).length - compactPlayers.length;
+  const numOmittedPlayers = allPlayers.length - compactPlayers.length;
   const useCompactPlayers = numOmittedPlayers > 1;
 
   const displayedPlayers = useCompactPlayers ? compactPlayers : allPlayers;
@@ -49,20 +50,18 @@ export const Bids = ({
           <Divider />
           <FullWidth>
             <PlayerList>
-              {displayedPlayers.map(([playerId, playerInfo]) => {
-                return (
-                  <PlayerItem
-                    key={playerId}
-                    userPlayerId={userPlayerId}
-                    playerInfo={playerInfo}
-                    playerBid={
-                      playerBids?.bids?.[parseInt(playerId)] ?? { type: 'None' }
-                    }
-                    isLeader={leader?.toString() === playerId}
-                    solving={solving}
-                  />
-                );
-              })}
+              {displayedPlayers.map(([playerId, playerInfo]) => (
+                <PlayerItem
+                  key={playerId}
+                  userPlayerId={userPlayerId}
+                  playerInfo={playerInfo}
+                  playerBid={
+                    playerBids?.bids?.[parseInt(playerId)] ?? { type: 'None' }
+                  }
+                  isLeader={leader?.toString() === playerId}
+                  solving={solving}
+                />
+              ))}
             </PlayerList>
             <RenderWhen when={useCompactPlayers}>
               <BlockText>{numOmittedPlayers} more players</BlockText>
@@ -96,11 +95,6 @@ const PlayerItem = ({
   const isFailed = bidType === 'Failed';
   const ReadyBoxIcon = isBidReady ? CheckBoxIcon : CheckBoxOutlineBlankIcon;
 
-  const playerBidClassNames = [style.playerBid];
-  if (isFailed) {
-    playerBidClassNames.push(style.failed);
-  }
-
   return (
     <PlayerListItem
       userPlayerId={userPlayerId}
@@ -119,7 +113,11 @@ const PlayerItem = ({
         </>
       }
     >
-      <span className={playerBidClassNames.join(' ')}>{bidText}</span>
+      <span
+        className={classNames(style.playerBid, { [style.failed]: isFailed })}
+      >
+        {bidText}
+      </span>
     </PlayerListItem>
   );
 };

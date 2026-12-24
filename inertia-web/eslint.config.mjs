@@ -22,6 +22,14 @@ export default tseslint.config(
         { varsIgnorePattern: '^_', argsIgnorePattern: '^_' },
       ],
       'no-constant-condition': 'off',
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: 'TSEnumDeclaration',
+          message:
+            'Use an `as const` object or a union of literal types instead of an enum.',
+        },
+      ],
     },
   },
   {

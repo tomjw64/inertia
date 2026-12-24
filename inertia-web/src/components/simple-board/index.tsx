@@ -12,21 +12,27 @@ import { getActorColor } from '../../utils/actor-colors';
 import style from './style.module.scss';
 import { FlexCenter } from '../flex-center';
 import { BoardSelection, isActorSelection } from '../../utils/selection';
+import { ValueOf } from '../../utils/types';
+import { Actor, ActorCorners } from '../actor';
 
 export const ACTOR_FLIP_ANIMATE_DURATION = 0.2;
 export const MOVE_INDICATOR_ANIMATE_DURATION = 0.2;
+
+const ACTOR_CORNERS = ActorCorners.SQUARER;
 
 const BOARD_FLIP_ATTR = 'data-flip-board';
 const ACTOR_FLIP_ATTR = 'data-animate-actor-flip-key';
 const INDICATOR_ATTR = 'data-animate-indicator';
 
-export enum SquareRegionType {
-  TOP = 'top',
-  BOTTOM = 'bottom',
-  LEFT = 'left',
-  RIGHT = 'right',
-  CENTER = 'center',
-}
+export const SquareRegionType = {
+  TOP: 'top',
+  BOTTOM: 'bottom',
+  LEFT: 'left',
+  RIGHT: 'right',
+  CENTER: 'center',
+} as const;
+
+export type SquareRegionType = ValueOf<typeof SquareRegionType>;
 
 export type SquareMouseEvent = {
   row: number;
@@ -456,18 +462,15 @@ const ActorSlot = ({ squareIndex, position, selection }: ActorSlotProps) => {
   const isSelected = selection === actorIndex;
 
   return (
-    <img
+    <Actor
       {...{ [ACTOR_FLIP_ATTR]: actorColor }}
-      src="/actor.svg"
-      className={classNames(
-        style.slot,
-        style.actor,
-        style[`actor-${actorColor}`],
-        {
-          [style.selected]: isSelected,
-        },
-      )}
-      tabIndex={0}
+      color={actorColor}
+      selected={isSelected}
+      corners={ACTOR_CORNERS}
+      class={classNames(style.slot, style.actor)}
+      role="button"
+      aria-pressed={isSelected}
+      tabindex={0}
       onFocus={() => {
         /* TODO */
       }}

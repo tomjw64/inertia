@@ -5,8 +5,6 @@ use super::MoveBoard;
 use crate::mechanics::ActorSquares;
 use crate::mechanics::Square;
 use crate::mechanics::WalledBoard;
-use crate::solvers::B64EncodedCompressedSolution;
-use crate::solvers::CompressedSolution;
 use crate::solvers::Solution;
 use crate::solvers::SolutionStep;
 use base64::DecodeError;
@@ -256,22 +254,6 @@ pub trait PositionGenerator {
 pub struct SolvedPosition {
   pub position: Position,
   pub solution: Solution,
-}
-
-#[derive(Clone, Debug, Serialize, Deserialize)]
-#[cfg_attr(feature = "web", derive(Tsify))]
-pub struct B64EncodedCompressedSolvedPosition {
-  pub position: B64EncodedCompressedPosition,
-  pub solution: B64EncodedCompressedSolution,
-}
-
-impl From<SolvedPosition> for B64EncodedCompressedSolvedPosition {
-  fn from(SolvedPosition { position, solution }: SolvedPosition) -> Self {
-    Self {
-      position: CompressedPosition::from(position).into(),
-      solution: CompressedSolution::from(solution).into(),
-    }
-  }
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]

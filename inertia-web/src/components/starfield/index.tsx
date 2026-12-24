@@ -1,7 +1,6 @@
-import { useRef, useEffect } from 'preact/hooks';
+import { useRef, useEffect, useState } from 'preact/hooks';
 import style from './style.module.scss';
 import { RenderWhen } from '../utils/RenderWhen';
-import { useLazyRef } from '../../utils/hooks/use-lazy-ref';
 import { useIsDocumentVisible } from '../../utils/hooks/use-is-document-visible';
 import { PixelSize, postStarfieldMessage } from './starfield-message';
 
@@ -47,7 +46,7 @@ export const NonEmptyStarfield = ({
   isPartyTime,
 }: Required<StarfieldProps>) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const workerRef = useLazyRef(
+  const [worker] = useState(
     () => new Worker(new URL('./starfield.worker.ts', import.meta.url)),
   );
   const isDocumentVisible = useIsDocumentVisible();
@@ -55,7 +54,6 @@ export const NonEmptyStarfield = ({
   useEffect(() => {
     const canvasElement = canvasRef.current!;
     const canvas = canvasElement.transferControlToOffscreen();
-    const worker = workerRef.current;
     postStarfieldMessage(
       worker,
       { type: 'init', canvas, size: getElementPixelSize(canvasElement) },
@@ -65,11 +63,10 @@ export const NonEmptyStarfield = ({
     return () => {
       worker.terminate();
     };
-  }, [workerRef]);
+  }, [worker]);
 
   useEffect(() => {
     const canvasElement = canvasRef.current!;
-    const worker = workerRef.current;
     const resizeObserver = new ResizeObserver(() => {
       postStarfieldMessage(worker, {
         type: 'resize',
@@ -81,17 +78,17 @@ export const NonEmptyStarfield = ({
     return () => {
       resizeObserver.disconnect();
     };
-  }, [workerRef]);
+  }, [worker]);
 
   useEffect(() => {
-    postStarfieldMessage(workerRef.current, {
+    postStarfieldMessage(worker, {
       type: 'configure',
       numStars,
       speed,
       isPaused: isPaused || !isDocumentVisible,
       isPartyTime,
     });
-  }, [numStars, speed, isPaused, isPartyTime, isDocumentVisible, workerRef]);
+  }, [numStars, speed, isPaused, isPartyTime, isDocumentVisible, worker]);
 
   return <canvas className={style.canvas} ref={canvasRef} />;
 };

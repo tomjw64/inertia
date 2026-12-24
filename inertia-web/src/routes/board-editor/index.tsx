@@ -1,6 +1,6 @@
 import {
   ActorSquares,
-  MetaBoardWrapper,
+  Position,
   WalledBoard,
   WallGrid,
   WallGroup,
@@ -82,10 +82,22 @@ const toggleWall = (
   }
 };
 
-export const BoardEditor = () => {
-  const [metaBoardType, setMetaBoardType] = useState('');
+const META_BOARD_OPTIONS = [
+  { label: 'Min Assists', get: get_min_assists_board },
+  { label: 'Min Moves', get: get_min_moves_board },
+  { label: 'Group Min Moves', get: get_group_min_moves_board },
+  { label: 'Min Crawls', get: get_min_crawls_board },
+];
 
-  const [selection, setSelection] = useState(BoardSelection.NONE);
+type MetaBoardOption = (typeof META_BOARD_OPTIONS)[number];
+
+export const BoardEditor = () => {
+  const [metaBoardOption, setMetaBoardOption] =
+    useState<MetaBoardOption | null>(null);
+
+  const [selection, setSelection] = useState<BoardSelection>(
+    BoardSelection.NONE,
+  );
   useClickAwayDeselect(setSelection);
 
   const [positions, setPositions] = useUrlSyncedPositionsState();
@@ -102,6 +114,9 @@ export const BoardEditor = () => {
     return <ErrorPage>Could not parse position from url.</ErrorPage>;
   }
   const { position } = namedPosition;
+
+  const updatePosition = (update: Partial<Position>) =>
+    setPositions([{ ...namedPosition, position: { ...position, ...update } }]);
 
   const openBoardExplorer = () => {
     window.open(getBoardExplorerUrl(namedPosition), '_blank');
@@ -127,20 +142,9 @@ export const BoardEditor = () => {
       selection === BoardSelection.NONE &&
       region !== SquareRegionType.CENTER
     ) {
-      setPositions([
-        {
-          ...namedPosition,
-          position: {
-            ...position,
-            walled_board: toggleWall(
-              position.walled_board,
-              row,
-              column,
-              region,
-            ),
-          },
-        },
-      ]);
+      updatePosition({
+        walled_board: toggleWall(position.walled_board, row, column, region),
+      });
       return;
     }
 
@@ -165,32 +169,18 @@ export const BoardEditor = () => {
     }
 
     if (isActorSelection(selection)) {
-      setPositions([
-        {
-          ...namedPosition,
-          position: {
-            ...position,
-            actor_squares: position.actor_squares.with(
-              selection,
-              squareIndex,
-            ) as ActorSquares,
-          },
-        },
-      ]);
+      updatePosition({
+        actor_squares: position.actor_squares.with(
+          selection,
+          squareIndex,
+        ) as ActorSquares,
+      });
       setSelection(BoardSelection.NONE);
       return;
     }
 
     if (selection === BoardSelection.GOAL) {
-      setPositions([
-        {
-          ...namedPosition,
-          position: {
-            ...position,
-            goal: squareIndex,
-          },
-        },
-      ]);
+      updatePosition({ goal: squareIndex });
       setSelection(BoardSelection.NONE);
       return;
     }
@@ -207,17 +197,6 @@ export const BoardEditor = () => {
   const handleMouseLeaveBoard = () => {
     setMouseOverIndicatorWall(emptyBoard());
   };
-
-  let metaBoard: MetaBoardWrapper | undefined;
-  if (metaBoardType === 'min_moves') {
-    metaBoard = get_min_moves_board(position);
-  } else if (metaBoardType === 'group_min_moves') {
-    metaBoard = get_group_min_moves_board(position);
-  } else if (metaBoardType === 'min_assists') {
-    metaBoard = get_min_assists_board(position);
-  } else if (metaBoardType === 'min_crawls') {
-    metaBoard = get_min_crawls_board(position);
-  }
 
   return (
     <>
@@ -241,26 +220,22 @@ export const BoardEditor = () => {
             <Divider />
             MetaBoard Options
             <ThemedFormLine>
-              <ThemedButton onClick={() => setMetaBoardType('')}>
+              <ThemedButton onClick={() => setMetaBoardOption(null)}>
                 None
               </ThemedButton>
-              <ThemedButton onClick={() => setMetaBoardType('min_assists')}>
-                Min Assists
-              </ThemedButton>
-              <ThemedButton onClick={() => setMetaBoardType('min_moves')}>
-                Min Moves
-              </ThemedButton>
-              <ThemedButton onClick={() => setMetaBoardType('group_min_moves')}>
-                Group Min Moves
-              </ThemedButton>
-              <ThemedButton onClick={() => setMetaBoardType('min_crawls')}>
-                Min Crawls
-              </ThemedButton>
+              {META_BOARD_OPTIONS.map((option) => (
+                <ThemedButton
+                  key={option.label}
+                  onClick={() => setMetaBoardOption(option)}
+                >
+                  {option.label}
+                </ThemedButton>
+              ))}
             </ThemedFormLine>
           </FlexCenter>
         </ThemedPanel>
         <SimpleBoard
-          metaBoard={metaBoard}
+          metaBoard={metaBoardOption?.get(position)}
           position={position}
           selection={selection}
           indicatorWalls={mouseOverIndicatorWall}

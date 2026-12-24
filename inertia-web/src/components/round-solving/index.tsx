@@ -84,11 +84,7 @@ export const RoundSolving = ({
 
               <RenderWhen when={isUserSolver}>
                 <div ref={giveUpButton}>
-                  <ThemedButton
-                    onClick={() => {
-                      onYieldSolve();
-                    }}
-                  >
+                  <ThemedButton onClick={onYieldSolve}>
                     {isOutOfMoves ? 'Accept Failure' : 'Give Up'}
                   </ThemedButton>
                 </div>

@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'preact/hooks';
 import { useLocation } from 'preact-iso';
 import {
-  B64EncodedCompressedSolvedPosition,
   check_solution,
   decode_position,
   decode_solution,
   DifficultyBounds,
   get_difficulty,
+  PracticeResponse,
 } from 'inertia-core';
 import { AppControls } from '../../components/room-controls';
 import { ErrorPage } from '../../components/error-page';
@@ -34,7 +34,7 @@ const parseSolvedPosition = (
 
 const fetchPracticePuzzle = async (
   bounds: DifficultyBounds,
-): Promise<B64EncodedCompressedSolvedPosition> => {
+): Promise<PracticeResponse> => {
   const response = await fetch(getBackendUrl('practice'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
