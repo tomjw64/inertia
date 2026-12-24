@@ -52,7 +52,7 @@ const fetchPracticePuzzle = async (
 const createPracticeStore = (autoStart: boolean) => {
   const store = createSoloProgressStore();
   if (autoStart && getIsDocumentVisible()) {
-    store.dispatch({ type: 'play' });
+    store.play();
   }
   return store;
 };

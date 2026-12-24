@@ -7,33 +7,18 @@ export type SoloAttempt = {
   solution: Solution;
 };
 
-export type SoloTimer =
-  | { state: 'notStarted' }
-  | { state: 'paused'; elapsedMillis: number }
-  | { state: 'running'; elapsedMillis: number; since: number };
-
-export type SoloProgress = {
+type SoloPlay = {
   moves: Solution;
   attempts: SoloAttempt[];
-  timer: SoloTimer;
+  elapsedMillis: number;
 };
 
-export type SoloProgressEvent =
-  | { type: 'play' }
-  | { type: 'pause' }
-  | { type: 'move'; step: SolutionStep }
-  | { type: 'reset' }
-  | {
-      type: 'attemptChecked';
-      solution: Solution;
-      outcome: CheckSolutionResult;
-    };
+export type NotStarted = { type: 'notStarted' };
+export type Playing = SoloPlay & { type: 'playing'; since: number };
+export type Paused = SoloPlay & { type: 'paused' };
+export type Finished = SoloPlay & { type: 'finished' };
 
-export const FRESH_PROGRESS: SoloProgress = {
-  moves: [],
-  attempts: [],
-  timer: { state: 'notStarted' },
-};
+export type SoloProgress = NotStarted | Playing | Paused | Finished;
 
 const FINISHING_OUTCOMES: CheckSolutionResult[] = [
   CHECK_SOLUTION_RESULTS.ComparableSolution,
@@ -43,63 +28,77 @@ const FINISHING_OUTCOMES: CheckSolutionResult[] = [
 export const isFinishingOutcome = (outcome: CheckSolutionResult) =>
   FINISHING_OUTCOMES.includes(outcome);
 
-export const getIsFinished = ({ attempts }: SoloProgress) =>
-  attempts.some(({ outcome }) => isFinishingOutcome(outcome));
-
-export const getElapsedMillis = (timer: SoloTimer, now: number) => {
-  if (timer.state === 'notStarted') {
-    return 0;
+export const getElapsedMillis = (progress: SoloProgress, now: number) => {
+  switch (progress.type) {
+    case 'notStarted':
+      return 0;
+    case 'playing':
+      return progress.elapsedMillis + Math.max(0, now - progress.since);
+    case 'paused':
+    case 'finished':
+      return progress.elapsedMillis;
   }
-  if (timer.state === 'paused') {
-    return timer.elapsedMillis;
-  }
-  return timer.elapsedMillis + Math.max(0, now - timer.since);
 };
 
-const pauseTimer = (timer: SoloTimer, now: number): SoloTimer => ({
-  state: 'paused',
-  elapsedMillis: getElapsedMillis(timer, now),
+export const start = (now: number): Playing => ({
+  type: 'playing',
+  moves: [],
+  attempts: [],
+  elapsedMillis: 0,
+  since: now,
 });
 
-export const reduceSoloProgress = (
-  progress: SoloProgress,
-  event: SoloProgressEvent,
+export const pause = (playing: Playing, now: number): Paused => ({
+  type: 'paused',
+  moves: playing.moves,
+  attempts: playing.attempts,
+  elapsedMillis: getElapsedMillis(playing, now),
+});
+
+export const resume = (paused: Paused, now: number): Playing => ({
+  ...paused,
+  type: 'playing',
+  since: now,
+});
+
+export const move = (playing: Playing, step: SolutionStep): Playing => ({
+  ...playing,
+  moves: [...playing.moves, step],
+});
+
+export const clearMoves = (playing: Playing): Playing => ({
+  ...playing,
+  moves: [],
+});
+
+export const abandonAttempt = (playing: Playing, now: number): Playing => ({
+  ...playing,
+  moves: [],
+  attempts: [
+    ...playing.attempts,
+    {
+      timeMillis: getElapsedMillis(playing, now),
+      outcome: CHECK_SOLUTION_RESULTS.NotASolution,
+      solution: playing.moves,
+    },
+  ],
+});
+
+export const recordAttempt = (
+  progress: Playing | Paused | Finished,
+  solution: Solution,
+  outcome: CheckSolutionResult,
   now: number,
-): SoloProgress => {
-  const { moves, attempts, timer } = progress;
-  if (timer.state === 'notStarted' && event.type !== 'play') {
-    return progress;
+): Playing | Paused | Finished => {
+  const timeMillis = getElapsedMillis(progress, now);
+  const attempts = [...progress.attempts, { timeMillis, outcome, solution }];
+  if (!isFinishingOutcome(outcome)) {
+    return { ...progress, attempts };
   }
-  switch (event.type) {
-    case 'play':
-      if (timer.state === 'running' || getIsFinished(progress)) {
-        return progress;
-      }
-      return {
-        ...progress,
-        timer: {
-          state: 'running',
-          elapsedMillis: getElapsedMillis(timer, now),
-          since: now,
-        },
-      };
-    case 'pause':
-      if (timer.state === 'paused') {
-        return progress;
-      }
-      return { ...progress, timer: pauseTimer(timer, now) };
-    case 'move':
-      return { ...progress, moves: [...moves, event.step] };
-    case 'reset':
-      return { ...progress, moves: [] };
-    case 'attemptChecked': {
-      const { solution, outcome } = event;
-      const timeMillis = getElapsedMillis(timer, now);
-      return {
-        ...progress,
-        attempts: [...attempts, { timeMillis, outcome, solution }],
-        timer: isFinishingOutcome(outcome) ? pauseTimer(timer, now) : timer,
-      };
-    }
-  }
+  return {
+    type: 'finished',
+    moves: progress.moves,
+    attempts,
+    elapsedMillis: timeMillis,
+  };
 };

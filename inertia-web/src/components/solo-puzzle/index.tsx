@@ -19,9 +19,10 @@ import { Inset } from '../inset';
 import { CHECK_SOLUTION_RESULTS } from '../../utils/check-solution-result';
 import { mmssccFormat } from '../../utils/time';
 import {
-  getIsFinished,
+  Finished,
   isFinishingOutcome,
-  FRESH_PROGRESS,
+  NotStarted,
+  Playing,
   SoloAttempt,
   SoloProgress,
 } from '../../utils/solo-progress';
@@ -185,11 +186,13 @@ export type SoloPuzzleProps = {
 };
 
 const UNSTARTED_TIME = signal(0);
+const NOT_STARTED: NotStarted = { type: 'notStarted' };
+const UNSTARTED_STATS = { moves: [], attempts: [] };
 const HIDDEN_POSITION = defaultPosition();
 
 const SoloPanel = ({
   title,
-  progress: { moves, attempts, timer },
+  progress,
   timeMillis,
   children,
 }: {
@@ -197,26 +200,30 @@ const SoloPanel = ({
   progress: SoloProgress;
   timeMillis: ReadonlySignal<number>;
   children: ComponentChildren;
-}) => (
-  <ThemedPanel>
-    <FlexCenter column>
-      <PanelTitle>{title}</PanelTitle>
-      <Divider />
-      <SolveStats
-        time={timeMillis}
-        paused={timer.state !== 'running'}
-        moves={moves.length}
-        best={getBestMoves(attempts)}
-        tries={attempts.length}
-      />
-      <div className={style.progress}>
-        <Meter {...SOLVE_PROGRESS_METERS[getSolveProgress(attempts)]} />
-      </div>
-      <Divider />
-      <FlexCenter>{children}</FlexCenter>
-    </FlexCenter>
-  </ThemedPanel>
-);
+}) => {
+  const { moves, attempts } =
+    progress.type === 'notStarted' ? UNSTARTED_STATS : progress;
+  return (
+    <ThemedPanel>
+      <FlexCenter column>
+        <PanelTitle>{title}</PanelTitle>
+        <Divider />
+        <SolveStats
+          time={timeMillis}
+          paused={progress.type !== 'playing'}
+          moves={moves.length}
+          best={getBestMoves(attempts)}
+          tries={attempts.length}
+        />
+        <div className={style.progress}>
+          <Meter {...SOLVE_PROGRESS_METERS[getSolveProgress(attempts)]} />
+        </div>
+        <Divider />
+        <FlexCenter>{children}</FlexCenter>
+      </FlexCenter>
+    </ThemedPanel>
+  );
+};
 
 export const IdleSoloPuzzle = ({
   title,
@@ -227,7 +234,7 @@ export const IdleSoloPuzzle = ({
   panelActions?: ComponentChildren;
   store?: SoloProgressStore;
 }) => {
-  const progress = store?.progress.value ?? FRESH_PROGRESS;
+  const progress = store?.progress.value ?? NOT_STARTED;
   return (
     <FlexCenter wrap>
       <SoloPanel
@@ -235,11 +242,8 @@ export const IdleSoloPuzzle = ({
         progress={progress}
         timeMillis={store?.timeMillis ?? UNSTARTED_TIME}
       >
-        <ThemedButton
-          disabled={store == null}
-          onClick={() => store?.dispatch({ type: 'play' })}
-        >
-          {progress.timer.state === 'notStarted' ? 'Start' : 'Resume'}
+        <ThemedButton disabled={store == null} onClick={() => store?.play()}>
+          {progress.type === 'notStarted' ? 'Start' : 'Resume'}
         </ThemedButton>
         {panelActions}
       </SoloPanel>
@@ -257,13 +261,12 @@ const ActiveSoloPuzzle = ({
   resultsActions,
   initialPosition,
   store,
+  progress,
   checkSolution,
   revealedSolutions = [],
-}: SoloPuzzleProps) => {
-  const { timeMillis, dispatch } = store;
-  const progress = store.progress.value;
+}: SoloPuzzleProps & { progress: Playing | Finished }) => {
   const { moves, attempts } = progress;
-  const isFinished = getIsFinished(progress);
+  const isFinished = progress.type === 'finished';
 
   const [isResultsOpen, setIsResultsOpen] = useState(false);
 
@@ -291,36 +294,35 @@ const ActiveSoloPuzzle = ({
   }, [isFinished, isSolution]);
 
   const onMoveActor = (step: SolutionStep) => {
-    dispatch({ type: 'move', step });
-    const solution = store.progress.peek().moves;
-    if (!is_solution(initialPosition, solution)) {
+    store.move(step);
+    const updated = store.progress.peek();
+    if (
+      updated.type !== 'playing' ||
+      !is_solution(initialPosition, updated.moves)
+    ) {
       return;
     }
+    const solution = updated.moves;
     checkSolution(solution)
       .then((outcome) => {
         if (isFinishingOutcome(outcome)) {
           setIsResultsOpen(true);
         }
-        dispatch({ type: 'attemptChecked', solution, outcome });
+        store.recordAttempt(solution, outcome);
       })
       .catch((err) => console.log(err));
   };
 
-  const handleReset = () => {
-    if (!isSolution) {
-      dispatch({
-        type: 'attemptChecked',
-        solution: moves,
-        outcome: CHECK_SOLUTION_RESULTS.NotASolution,
-      });
-    }
-    dispatch({ type: 'reset' });
-  };
+  const handleReset = isSolution ? store.clearMoves : store.abandonAttempt;
 
   return (
     <>
       <FlexCenter wrap>
-        <SoloPanel title={title} progress={progress} timeMillis={timeMillis}>
+        <SoloPanel
+          title={title}
+          progress={progress}
+          timeMillis={store.timeMillis}
+        >
           <div ref={resetButton}>
             <ThemedButton
               disabled={moves.length === 0 || isFinished}
@@ -339,7 +341,7 @@ const ActiveSoloPuzzle = ({
         </SoloPanel>
         <PlayableBoard
           position={position}
-          interactive={!isSolution}
+          interactive={!isSolution && !isFinished}
           onMoveActor={onMoveActor}
         />
       </FlexCenter>
@@ -368,11 +370,11 @@ export const SoloPuzzle = (props: SoloPuzzleProps) => {
   const { title, panelActions, store } = props;
   const progress = store.progress.value;
 
-  if (progress.timer.state !== 'running' && !getIsFinished(progress)) {
+  if (progress.type === 'notStarted' || progress.type === 'paused') {
     return (
       <IdleSoloPuzzle title={title} panelActions={panelActions} store={store} />
     );
   }
 
-  return <ActiveSoloPuzzle {...props} />;
+  return <ActiveSoloPuzzle {...props} progress={progress} />;
 };
