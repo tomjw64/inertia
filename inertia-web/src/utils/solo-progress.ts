@@ -43,7 +43,7 @@ const FINISHING_OUTCOMES: CheckSolutionResult[] = [
 export const isFinishingOutcome = (outcome: CheckSolutionResult) =>
   FINISHING_OUTCOMES.includes(outcome);
 
-export const isFinished = ({ attempts }: SoloProgress) =>
+export const getIsFinished = ({ attempts }: SoloProgress) =>
   attempts.some(({ outcome }) => isFinishingOutcome(outcome));
 
 export const getElapsedMillis = (timer: SoloTimer, now: number) => {
@@ -72,7 +72,7 @@ export const reduceSoloProgress = (
   }
   switch (event.type) {
     case 'play':
-      if (timer.state === 'running' || isFinished(progress)) {
+      if (timer.state === 'running' || getIsFinished(progress)) {
         return progress;
       }
       return {

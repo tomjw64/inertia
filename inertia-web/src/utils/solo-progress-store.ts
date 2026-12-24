@@ -1,4 +1,5 @@
 import { computed, ReadonlySignal, signal } from '@preact/signals';
+import { getIsDocumentVisible } from './hooks/use-is-document-visible';
 import {
   FRESH_PROGRESS,
   getElapsedMillis,
@@ -28,22 +29,18 @@ const createClock = () => {
   return now;
 };
 
-export const isDocumentVisible = () => document.visibilityState === 'visible';
-
-export const createSoloProgressStore = (
-  initialProgress: SoloProgress = FRESH_PROGRESS,
-): SoloProgressStore => {
+export const createSoloProgressStore = (): SoloProgressStore => {
   const dispatch = (event: SoloProgressEvent) => {
     progress.value = reduceSoloProgress(progress.peek(), event, Date.now());
   };
 
   const handleVisibilityChange = () => {
-    if (!isDocumentVisible()) {
+    if (!getIsDocumentVisible()) {
       dispatch({ type: 'pause' });
     }
   };
 
-  const progress = signal(initialProgress, {
+  const progress = signal(FRESH_PROGRESS, {
     watched: () =>
       document.addEventListener('visibilitychange', handleVisibilityChange),
     unwatched: () =>

@@ -19,7 +19,7 @@ import { Inset } from '../inset';
 import { CHECK_SOLUTION_RESULTS } from '../../utils/check-solution-result';
 import { mmssccFormat } from '../../utils/time';
 import {
-  isFinished as getIsFinished,
+  getIsFinished,
   isFinishingOutcome,
   FRESH_PROGRESS,
   SoloAttempt,
@@ -187,45 +187,62 @@ export type SoloPuzzleProps = {
 const UNSTARTED_TIME = signal(0);
 const HIDDEN_POSITION = defaultPosition();
 
+const SoloPanel = ({
+  title,
+  progress: { moves, attempts, timer },
+  timeMillis,
+  children,
+}: {
+  title: string;
+  progress: SoloProgress;
+  timeMillis: ReadonlySignal<number>;
+  children: ComponentChildren;
+}) => (
+  <ThemedPanel>
+    <FlexCenter column>
+      <PanelTitle>{title}</PanelTitle>
+      <Divider />
+      <SolveStats
+        time={timeMillis}
+        paused={timer.state !== 'running'}
+        moves={moves.length}
+        best={getBestMoves(attempts)}
+        tries={attempts.length}
+      />
+      <div className={style.progress}>
+        <Meter {...SOLVE_PROGRESS_METERS[getSolveProgress(attempts)]} />
+      </div>
+      <Divider />
+      <FlexCenter>{children}</FlexCenter>
+    </FlexCenter>
+  </ThemedPanel>
+);
+
 export const IdleSoloPuzzle = ({
   title,
   panelActions,
-  progress = FRESH_PROGRESS,
-  timeMillis = UNSTARTED_TIME,
-  onPlay,
+  store,
 }: {
   title: string;
   panelActions?: ComponentChildren;
-  progress?: SoloProgress;
-  timeMillis?: ReadonlySignal<number>;
-  onPlay?: () => void;
+  store?: SoloProgressStore;
 }) => {
-  const { moves, attempts, timer } = progress;
+  const progress = store?.progress.value ?? FRESH_PROGRESS;
   return (
     <FlexCenter wrap>
-      <ThemedPanel>
-        <FlexCenter column>
-          <PanelTitle>{title}</PanelTitle>
-          <Divider />
-          <SolveStats
-            time={timeMillis}
-            paused
-            moves={moves.length}
-            best={getBestMoves(attempts)}
-            tries={attempts.length}
-          />
-          <div className={style.progress}>
-            <Meter {...SOLVE_PROGRESS_METERS[getSolveProgress(attempts)]} />
-          </div>
-          <Divider />
-          <FlexCenter>
-            <ThemedButton disabled={onPlay == null} onClick={onPlay}>
-              {timer.state === 'notStarted' ? 'Start' : 'Resume'}
-            </ThemedButton>
-            {panelActions}
-          </FlexCenter>
-        </FlexCenter>
-      </ThemedPanel>
+      <SoloPanel
+        title={title}
+        progress={progress}
+        timeMillis={store?.timeMillis ?? UNSTARTED_TIME}
+      >
+        <ThemedButton
+          disabled={store == null}
+          onClick={() => store?.dispatch({ type: 'play' })}
+        >
+          {progress.timer.state === 'notStarted' ? 'Start' : 'Resume'}
+        </ThemedButton>
+        {panelActions}
+      </SoloPanel>
       <PlayableBoard position={HIDDEN_POSITION} />
     </FlexCenter>
   );
@@ -245,7 +262,7 @@ const ActiveSoloPuzzle = ({
 }: SoloPuzzleProps) => {
   const { timeMillis, dispatch } = store;
   const progress = store.progress.value;
-  const { moves, attempts, timer } = progress;
+  const { moves, attempts } = progress;
   const isFinished = getIsFinished(progress);
 
   const [isResultsOpen, setIsResultsOpen] = useState(false);
@@ -303,40 +320,23 @@ const ActiveSoloPuzzle = ({
   return (
     <>
       <FlexCenter wrap>
-        <ThemedPanel>
-          <FlexCenter column>
-            <PanelTitle>{title}</PanelTitle>
-            <Divider />
-            <SolveStats
-              time={timeMillis}
-              paused={timer.state === 'paused'}
-              moves={moves.length}
-              best={getBestMoves(attempts)}
-              tries={attempts.length}
-            />
-            <div className={style.progress}>
-              <Meter {...SOLVE_PROGRESS_METERS[getSolveProgress(attempts)]} />
-            </div>
-            <Divider />
-            <FlexCenter>
-              <div ref={resetButton}>
-                <ThemedButton
-                  disabled={moves.length === 0 || isFinished}
-                  onClick={handleReset}
-                >
-                  Reset
-                </ThemedButton>
-              </div>
-              <ThemedButton
-                disabled={attempts.length === 0}
-                onClick={() => setIsResultsOpen(true)}
-              >
-                Results
-              </ThemedButton>
-              {panelActions}
-            </FlexCenter>
-          </FlexCenter>
-        </ThemedPanel>
+        <SoloPanel title={title} progress={progress} timeMillis={timeMillis}>
+          <div ref={resetButton}>
+            <ThemedButton
+              disabled={moves.length === 0 || isFinished}
+              onClick={handleReset}
+            >
+              Reset
+            </ThemedButton>
+          </div>
+          <ThemedButton
+            disabled={attempts.length === 0}
+            onClick={() => setIsResultsOpen(true)}
+          >
+            Results
+          </ThemedButton>
+          {panelActions}
+        </SoloPanel>
         <PlayableBoard
           position={position}
           interactive={!isSolution}
@@ -370,13 +370,7 @@ export const SoloPuzzle = (props: SoloPuzzleProps) => {
 
   if (progress.timer.state !== 'running' && !getIsFinished(progress)) {
     return (
-      <IdleSoloPuzzle
-        title={title}
-        panelActions={panelActions}
-        progress={progress}
-        timeMillis={store.timeMillis}
-        onPlay={() => store.dispatch({ type: 'play' })}
-      />
+      <IdleSoloPuzzle title={title} panelActions={panelActions} store={store} />
     );
   }
 

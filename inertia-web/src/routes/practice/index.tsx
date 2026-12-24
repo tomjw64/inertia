@@ -18,11 +18,8 @@ import {
 import { ThemedButton } from '../../components/themed-form';
 import { getBackendUrl } from '../../utils/backend';
 import { useUrlDifficultyBounds } from '../../utils/difficulty';
-import { FRESH_PROGRESS, reduceSoloProgress } from '../../utils/solo-progress';
-import {
-  createSoloProgressStore,
-  isDocumentVisible,
-} from '../../utils/solo-progress-store';
+import { getIsDocumentVisible } from '../../utils/hooks/use-is-document-visible';
+import { createSoloProgressStore } from '../../utils/solo-progress-store';
 
 const PRACTICE_TITLE = 'Practice Puzzle';
 
@@ -52,17 +49,19 @@ const fetchPracticePuzzle = async (
   return response.json();
 };
 
+const createPracticeStore = (autoStart: boolean) => {
+  const store = createSoloProgressStore();
+  if (autoStart && getIsDocumentVisible()) {
+    store.dispatch({ type: 'play' });
+  }
+  return store;
+};
+
 const InMemorySoloPuzzle = ({
   autoStart,
   ...props
 }: Omit<SoloPuzzleProps, 'store'> & { autoStart: boolean }) => {
-  const [store] = useState(() =>
-    createSoloProgressStore(
-      autoStart && isDocumentVisible()
-        ? reduceSoloProgress(FRESH_PROGRESS, { type: 'play' }, Date.now())
-        : FRESH_PROGRESS,
-    ),
-  );
+  const [store] = useState(() => createPracticeStore(autoStart));
   return <SoloPuzzle {...props} store={store} />;
 };
 
