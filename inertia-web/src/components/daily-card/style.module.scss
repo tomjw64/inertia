@@ -7,6 +7,7 @@ $lit-color: common.$canonical-yellow;
   position: relative;
   display: block;
   overflow: hidden;
+  margin-bottom: 0.9em;
   padding: 0.95em 1.1em 0.4em;
   border-radius: 1em;
   background-color: $night-color;
@@ -40,6 +41,7 @@ $lit-color: common.$canonical-yellow;
   display: block;
   font-size: 1.4em;
   font-weight: bold;
+  line-height: 1.15;
 }
 
 .status {

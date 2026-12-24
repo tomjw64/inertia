@@ -30,9 +30,13 @@ export const RoomPopoverContent = ({
         className={style.content}
         tabIndex={-1}
       >
-        <NameEditor name={player.name} onChange={player.updateName} />
-        <ThemedFormLine>
-          <ThemedButton fill onClick={finishRenaming}>
+        <NameEditor
+          numSuggestions={2}
+          name={player.name}
+          onChange={player.updateName}
+        />
+        <ThemedFormLine fill>
+          <ThemedButton onClick={finishRenaming}>
             <CheckIcon />
             Done
           </ThemedButton>

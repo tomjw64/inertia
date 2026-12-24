@@ -1,7 +1,7 @@
 .content {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 1em;
+  gap: 1.1em;
 
   &:focus {
     outline: none;
@@ -13,7 +13,7 @@
   align-items: center;
   justify-content: center;
   gap: 0.35em;
-  margin: -0.6em 0 -0.75em;
+  margin: -0.95em 0 -0.6em;
   font-size: 0.8em;
   white-space: nowrap;
   color: #5f5f5f;

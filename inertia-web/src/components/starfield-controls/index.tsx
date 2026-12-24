@@ -1,6 +1,6 @@
 import { useStarfieldSettings } from '../starfield/settings';
 import { GrooveSlider } from '../groove-slider';
-import { ThemedButton } from '../themed-form';
+import { ThemedButton, ThemedFormLine } from '../themed-form';
 import style from './style.module.scss';
 import {
   DEFAULT_STARFIELD_SETTINGS,
@@ -29,18 +29,18 @@ export const StarfieldControls = () => {
         onChange={(numStars) => updateSettings({ numStars })}
       />
       <div className={style.buttons}>
-        <ThemedButton
-          fill
-          onClick={() => updateSettings({ isPaused: !isPaused })}
-        >
-          {isPaused ? 'Resume' : 'Pause'}
-        </ThemedButton>
-        <ThemedButton
-          fill
-          onClick={() => updateSettings({ isPartyTime: !isPartyTime })}
-        >
-          {isPartyTime ? 'End Party' : 'Party Time'}
-        </ThemedButton>
+        <ThemedFormLine fill>
+          <ThemedButton onClick={() => updateSettings({ isPaused: !isPaused })}>
+            {isPaused ? 'Resume' : 'Pause'}
+          </ThemedButton>
+        </ThemedFormLine>
+        <ThemedFormLine fill>
+          <ThemedButton
+            onClick={() => updateSettings({ isPartyTime: !isPartyTime })}
+          >
+            {isPartyTime ? 'End Party' : 'Party Time'}
+          </ThemedButton>
+        </ThemedFormLine>
       </div>
       <button
         className={style.reset}

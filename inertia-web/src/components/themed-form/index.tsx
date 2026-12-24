@@ -8,10 +8,16 @@ import classNames from 'classnames';
 
 export const ThemedFormLine = ({
   children,
+  fill = false,
 }: {
   children?: ComponentChildren;
+  fill?: boolean;
 }) => {
-  return <div className={style.formLine}>{children}</div>;
+  return (
+    <div className={classNames(style.formLine, { [style.fill]: fill })}>
+      {children}
+    </div>
+  );
 };
 
 export const ThemedFormLabel = ({
@@ -33,28 +39,18 @@ export const ThemedLinkButton = ({
   search = {},
   onClick,
   disabled = false,
-  fill = false,
 }: {
   children?: ComponentChildren;
   disabled?: boolean;
-  fill?: boolean;
   onClick?: MouseEventHandler<HTMLAnchorElement>;
   path: string;
   search?: Record<string, string>;
 }) => {
   if (disabled) {
-    return (
-      <ThemedButton disabled fill={fill}>
-        {children}
-      </ThemedButton>
-    );
+    return <ThemedButton disabled>{children}</ThemedButton>;
   }
   return (
-    <a
-      className={classNames(style.button, { [style.fill]: fill })}
-      onClick={onClick}
-      href={toHref(path, search)}
-    >
+    <a className={style.button} onClick={onClick} href={toHref(path, search)}>
       {children}
     </a>
   );
@@ -64,18 +60,16 @@ export const ThemedButton = ({
   children,
   onClick,
   disabled = false,
-  fill = false,
   label,
 }: {
   children?: ComponentChildren;
   onClick?: MouseEventHandler<HTMLButtonElement>;
   disabled?: boolean;
-  fill?: boolean;
   label?: string;
 }) => {
   return (
     <button
-      className={classNames(style.button, { [style.fill]: fill })}
+      className={style.button}
       onClick={onClick}
       disabled={disabled}
       aria-label={label}
@@ -98,7 +92,7 @@ export const ThemedInput = ({
   onInput?: InputHTMLAttributes['onInput'];
   numeric?: boolean;
   autofocus?: boolean;
-  size?: 'short' | 'medium' | 'long' | 'fill';
+  size?: 'short' | 'medium' | 'long';
   placeholder?: string;
   label?: string;
 }) => {

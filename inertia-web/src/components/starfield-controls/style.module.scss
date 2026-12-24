@@ -1,17 +1,20 @@
 .controls {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 1em;
+  gap: 1.1em;
 }
 
 .buttons {
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6em;
+  margin-top: 0.2em;
 }
 
 .reset {
   justify-self: center;
   min-height: 44px;
-  margin: -0.5em 0;
+  margin: -1em 0 -0.5em;
   padding: 0 1em;
   border: 0;
   background: none;

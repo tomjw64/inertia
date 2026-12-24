@@ -77,11 +77,10 @@ const PracticeRow = (rowState: RowState) => {
       name="Practice"
       description="Endless puzzles"
     >
-      <div className={style.options}>
+      <div className={style.practiceOptions}>
         <DifficultySelect value={difficulties} onChange={setDifficulties} />
-        <ThemedFormLine>
+        <ThemedFormLine fill>
           <ThemedLinkButton
-            fill
             path="/practice"
             search={toDifficultySearch(difficulties)}
           >
@@ -109,9 +108,8 @@ const StartRoomRow = ({
     >
       <RoomPopoverContent player={player}>
         <DifficultySelect value={difficulties} onChange={setDifficulties} />
-        <ThemedFormLine>
+        <ThemedFormLine fill>
           <ThemedLinkButton
-            fill
             path="/new-room"
             search={toDifficultySearch(difficulties)}
           >
@@ -146,10 +144,9 @@ const JoinRoomRow = ({
           }}
         >
           <FieldLabel text="Room number" />
-          <ThemedFormLine>
+          <ThemedFormLine fill>
             <ThemedInput
               numeric
-              size="fill"
               label="Room number"
               placeholder="Room #"
               value={roomId}
@@ -183,8 +180,12 @@ const SettingsRow = ({
     name={player.name}
     description="Settings"
   >
-    <div className={style.options}>
-      <NameEditor name={player.name} onChange={player.updateName} />
+    <div className={style.settingsOptions}>
+      <NameEditor
+        numSuggestions={3}
+        name={player.name}
+        onChange={player.updateName}
+      />
       <MenuList>
         <MenuLinkRow
           path="/starfield-settings"

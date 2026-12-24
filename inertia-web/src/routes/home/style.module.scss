@@ -1,7 +1,16 @@
-.options {
+.practiceOptions,
+.settingsOptions {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 1em;
+}
+
+.practiceOptions {
+  gap: 1.1em;
+  padding-bottom: 0.35em;
+}
+
+.settingsOptions {
+  gap: 0.9em;
 }
 
 .settings {
@@ -9,6 +18,7 @@
 }
 
 .avatar {
-  width: 1.5em;
-  height: 1.5em;
+  width: 1.68em;
+  height: 1.68em;
+  margin: -0.08em 0 -0.08em -0.2em;
 }

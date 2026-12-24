@@ -1,10 +1,9 @@
 .suggestions {
-  margin-top: 1em;
+  margin-top: 0.8em;
 }
 
 .more,
 .suggestion {
-  padding: 0;
   border: 0;
   background: none;
   font-weight: bold;
@@ -16,25 +15,22 @@
   gap: 0.3em;
   min-height: 32px;
   margin: -0.4em 0;
+  padding: 0;
 }
 
 .suggestion {
+  --separator-inset: 0.9em;
+
+  position: relative;
   display: block;
   width: 100%;
   min-height: 2.6em;
   padding: 0 0.9em;
-  border-top: 2px solid rgba(0, 0, 0, 0.15);
-  background-color: #ccc;
+  border-radius: 0.7em;
   text-align: left;
 
-  &:first-of-type {
-    border-top: 0;
-    border-radius: 0.9em 0.9em 0 0;
-    box-shadow: inset 0 2px 0 #aaa;
-  }
-
-  &:last-of-type {
-    border-radius: 0 0 0.9em 0.9em;
+  + .suggestion {
+    margin-top: 0.35em;
   }
 
   @media (hover: hover) {
