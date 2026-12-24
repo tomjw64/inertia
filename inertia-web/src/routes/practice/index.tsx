@@ -10,16 +10,10 @@ import {
 } from 'inertia-core';
 import { AppControls } from '../../components/room-controls';
 import { ErrorPage } from '../../components/error-page';
-import {
-  SoloPuzzle,
-  SoloPuzzleProps,
-  IdleSoloPuzzle,
-} from '../../components/solo-puzzle';
+import { SoloPuzzle, IdleSoloPuzzle } from '../../components/solo-puzzle';
 import { ThemedButton } from '../../components/themed-form';
 import { getBackendUrl } from '../../utils/backend';
 import { useUrlDifficultyBounds } from '../../utils/difficulty';
-import { getIsDocumentVisible } from '../../utils/hooks/use-is-document-visible';
-import { createSoloProgressStore } from '../../utils/solo-progress-store';
 
 const PRACTICE_TITLE = 'Practice Puzzle';
 
@@ -47,22 +41,6 @@ const fetchPracticePuzzle = async (
     body: JSON.stringify(bounds),
   });
   return response.json();
-};
-
-const createPracticeStore = (autoStart: boolean) => {
-  const store = createSoloProgressStore();
-  if (autoStart && getIsDocumentVisible()) {
-    store.play();
-  }
-  return store;
-};
-
-const InMemorySoloPuzzle = ({
-  autoStart,
-  ...props
-}: Omit<SoloPuzzleProps, 'store'> & { autoStart: boolean }) => {
-  const [store] = useState(() => createPracticeStore(autoStart));
-  return <SoloPuzzle {...props} store={store} />;
 };
 
 export const Practice = () => {
@@ -126,7 +104,7 @@ export const Practice = () => {
   return (
     <>
       <AppControls />
-      <InMemorySoloPuzzle
+      <SoloPuzzle
         key={query.position}
         autoStart={hasEverRequestedNextPuzzle}
         title={PRACTICE_TITLE}

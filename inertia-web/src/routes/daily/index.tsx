@@ -14,16 +14,11 @@ import { AppControls } from '../../components/room-controls';
 import { ErrorPage } from '../../components/error-page';
 import { SoloPuzzle, IdleSoloPuzzle } from '../../components/solo-puzzle';
 import { getBackendUrl } from '../../utils/backend';
-import {
-  createSoloProgressStore,
-  SoloProgressStore,
-} from '../../utils/solo-progress-store';
 import { formatLocalDate } from '../../utils/time';
 
 type DailyPuzzle = {
   date: DailyDate;
   position: Position;
-  store: SoloProgressStore;
 };
 
 const fetchDailyPuzzle = async (
@@ -39,11 +34,7 @@ const fetchDailyPuzzle = async (
   if (!position) {
     throw new Error('Failed to decode daily position');
   }
-  return {
-    date: data.date,
-    position,
-    store: createSoloProgressStore(),
-  };
+  return { date: data.date, position };
 };
 
 const checkDailySolution = async (
@@ -96,7 +87,6 @@ export const Daily = () => {
         title={`Daily Puzzle - ${puzzle.date}`}
         share={{ title: 'Inertia Daily', subtitle: puzzle.date }}
         initialPosition={puzzle.position}
-        store={puzzle.store}
         checkSolution={(solution) =>
           checkDailySolution({
             date: puzzle.date,

@@ -24,9 +24,9 @@ import {
   NotStarted,
   Playing,
   SoloAttempt,
-  SoloProgress,
-} from '../../utils/solo-progress';
-import { SoloProgressStore } from '../../utils/solo-progress-store';
+  SoloState,
+} from '../../utils/solo-state';
+import { SoloControls, useSoloState } from '../../utils/hooks/use-solo-state';
 import style from './style.module.scss';
 import { SolveStats } from '../solve-stats';
 import { minBy } from 'es-toolkit';
@@ -172,7 +172,7 @@ const ResultsModal = ({
   );
 };
 
-export type SoloPuzzleProps = {
+type SoloPuzzleProps = {
   title: string;
   resultsTitle?: string;
   explorerName?: string;
@@ -180,7 +180,6 @@ export type SoloPuzzleProps = {
   panelActions?: ComponentChildren;
   resultsActions?: ComponentChildren;
   initialPosition: Position;
-  store: SoloProgressStore;
   checkSolution: (solution: Solution) => Promise<CheckSolutionResult>;
   revealedSolutions?: NamedSolution[];
 };
@@ -192,17 +191,17 @@ const HIDDEN_POSITION = defaultPosition();
 
 const SoloPanel = ({
   title,
-  progress,
+  state,
   timeMillis,
   children,
 }: {
   title: string;
-  progress: SoloProgress;
+  state: SoloState;
   timeMillis: ReadonlySignal<number>;
   children: ComponentChildren;
 }) => {
   const { moves, attempts } =
-    progress.type === 'notStarted' ? UNSTARTED_STATS : progress;
+    state.type === 'notStarted' ? UNSTARTED_STATS : state;
   return (
     <ThemedPanel>
       <FlexCenter column>
@@ -210,7 +209,7 @@ const SoloPanel = ({
         <Divider />
         <SolveStats
           time={timeMillis}
-          paused={progress.type !== 'playing'}
+          paused={state.type !== 'playing'}
           moves={moves.length}
           best={getBestMoves(attempts)}
           tries={attempts.length}
@@ -228,22 +227,22 @@ const SoloPanel = ({
 export const IdleSoloPuzzle = ({
   title,
   panelActions,
-  store,
+  solo,
 }: {
   title: string;
   panelActions?: ComponentChildren;
-  store?: SoloProgressStore;
+  solo?: SoloControls;
 }) => {
-  const progress = store?.progress.value ?? NOT_STARTED;
+  const state = solo?.state.value ?? NOT_STARTED;
   return (
     <FlexCenter wrap>
       <SoloPanel
         title={title}
-        progress={progress}
-        timeMillis={store?.timeMillis ?? UNSTARTED_TIME}
+        state={state}
+        timeMillis={solo?.timeMillis ?? UNSTARTED_TIME}
       >
-        <ThemedButton disabled={store == null} onClick={() => store?.play()}>
-          {progress.type === 'notStarted' ? 'Start' : 'Resume'}
+        <ThemedButton disabled={solo == null} onClick={() => solo?.play()}>
+          {state.type === 'notStarted' ? 'Start' : 'Resume'}
         </ThemedButton>
         {panelActions}
       </SoloPanel>
@@ -260,13 +259,16 @@ const ActiveSoloPuzzle = ({
   panelActions,
   resultsActions,
   initialPosition,
-  store,
-  progress,
+  solo,
+  state,
   checkSolution,
   revealedSolutions = [],
-}: SoloPuzzleProps & { progress: Playing | Finished }) => {
-  const { moves, attempts } = progress;
-  const isFinished = progress.type === 'finished';
+}: SoloPuzzleProps & {
+  solo: SoloControls;
+  state: Playing | Finished;
+}) => {
+  const { moves, attempts } = state;
+  const isFinished = state.type === 'finished';
 
   const [isResultsOpen, setIsResultsOpen] = useState(false);
 
@@ -294,8 +296,8 @@ const ActiveSoloPuzzle = ({
   }, [isFinished, isSolution]);
 
   const onMoveActor = (step: SolutionStep) => {
-    store.move(step);
-    const updated = store.progress.peek();
+    solo.move(step);
+    const updated = solo.state.peek();
     if (
       updated.type !== 'playing' ||
       !is_solution(initialPosition, updated.moves)
@@ -308,21 +310,17 @@ const ActiveSoloPuzzle = ({
         if (isFinishingOutcome(outcome)) {
           setIsResultsOpen(true);
         }
-        store.recordAttempt(solution, outcome);
+        solo.recordAttempt(solution, outcome);
       })
       .catch((err) => console.log(err));
   };
 
-  const handleReset = isSolution ? store.clearMoves : store.abandonAttempt;
+  const handleReset = isSolution ? solo.clearMoves : solo.abandonAttempt;
 
   return (
     <>
       <FlexCenter wrap>
-        <SoloPanel
-          title={title}
-          progress={progress}
-          timeMillis={store.timeMillis}
-        >
+        <SoloPanel title={title} state={state} timeMillis={solo.timeMillis}>
           <div ref={resetButton}>
             <ThemedButton
               disabled={moves.length === 0 || isFinished}
@@ -366,15 +364,22 @@ const ActiveSoloPuzzle = ({
   );
 };
 
-export const SoloPuzzle = (props: SoloPuzzleProps) => {
-  const { title, panelActions, store } = props;
-  const progress = store.progress.value;
+export const SoloPuzzle = ({
+  autoStart = false,
+  ...props
+}: SoloPuzzleProps & { autoStart?: boolean }) => {
+  const solo = useSoloState({ autoStart });
+  const state = solo.state.value;
 
-  if (progress.type === 'notStarted' || progress.type === 'paused') {
+  if (state.type === 'notStarted' || state.type === 'paused') {
     return (
-      <IdleSoloPuzzle title={title} panelActions={panelActions} store={store} />
+      <IdleSoloPuzzle
+        title={props.title}
+        panelActions={props.panelActions}
+        solo={solo}
+      />
     );
   }
 
-  return <ActiveSoloPuzzle {...props} progress={progress} />;
+  return <ActiveSoloPuzzle {...props} solo={solo} state={state} />;
 };
