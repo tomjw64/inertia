@@ -3,7 +3,7 @@
 $separator-color: rgba(0, 0, 0, 0.15);
 $separator-thickness: 2px;
 $text-inset: 2.7em;
-$icon-center: 1.3em;
+$popover-tip-inset: 1.625em;
 
 .heading {
   display: flex;
@@ -32,7 +32,7 @@ $icon-center: 1.3em;
 .item,
 .pair {
   position: relative;
-  --popover-tip: #{$icon-center};
+  --popover-tip: #{$popover-tip-inset};
   --popover-overhang: -0.75em;
 }
 
@@ -45,7 +45,9 @@ $icon-center: 1.3em;
     width: 0;
 
     + .item {
-      --popover-tip: calc(50% + var(--popover-overhang) + #{$icon-center});
+      --popover-tip: calc(
+        50% + var(--popover-overhang) + #{$popover-tip-inset}
+      );
     }
   }
 }
