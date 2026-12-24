@@ -81,14 +81,6 @@ export const Practice = () => {
     );
   }
 
-  const loadNextPuzzle = () => {
-    setIsNextPuzzleRequested(true);
-    loadNewPuzzle();
-  };
-  const nextPuzzleButton = (
-    <ThemedButton onClick={loadNextPuzzle}>Next Puzzle</ThemedButton>
-  );
-
   if (puzzle == null) {
     return (
       <>
@@ -100,6 +92,13 @@ export const Practice = () => {
 
   const { position, solution } = puzzle;
   const difficulty = get_difficulty(solution);
+  const loadNextPuzzle = () => {
+    setIsNextPuzzleRequested(true);
+    loadNewPuzzle();
+  };
+  const nextPuzzleButton = (
+    <ThemedButton onClick={loadNextPuzzle}>Next Puzzle</ThemedButton>
+  );
 
   return (
     <>
