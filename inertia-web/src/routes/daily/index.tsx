@@ -15,17 +15,10 @@ import { ErrorPage } from '../../components/error-page';
 import { SoloPuzzle, IdleSoloPuzzle } from '../../components/solo-puzzle';
 import { getBackendUrl } from '../../utils/backend';
 import {
-  clearDailyProgress,
-  createDailyProgressStorage,
-} from '../../utils/daily-progress-storage';
-import {
   createSoloProgressStore,
   SoloProgressStore,
 } from '../../utils/solo-progress-store';
 import { formatLocalDate } from '../../utils/time';
-import { clearUrlParams } from '../../utils/url-params';
-
-const RESET_PARAM = 'reset';
 
 type DailyPuzzle = {
   date: DailyDate;
@@ -49,18 +42,8 @@ const fetchDailyPuzzle = async (
   return {
     date: data.date,
     position,
-    store: createSoloProgressStore({
-      storage: createDailyProgressStorage(data.date, position),
-    }),
+    store: createSoloProgressStore(),
   };
-};
-
-const consumeResetParam = () => {
-  if (!new URLSearchParams(window.location.search).has(RESET_PARAM)) {
-    return;
-  }
-  clearDailyProgress();
-  clearUrlParams([RESET_PARAM]);
 };
 
 const checkDailySolution = async (
@@ -80,7 +63,6 @@ export const Daily = () => {
   const [puzzle, setPuzzle] = useState<DailyPuzzle>();
 
   useEffect(() => {
-    consumeResetParam();
     fetchDailyPuzzle({ date: formatLocalDate(new Date()) })
       .then(setPuzzle)
       .catch((err) => {

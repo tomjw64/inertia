@@ -7,22 +7,10 @@ import {
   SoloProgressEvent,
 } from './solo-progress';
 
-export type SoloProgressStorage = {
-  load: () => SoloProgress | undefined;
-  save: (progress: SoloProgress) => void;
-  subscribe: (onChange: (progress: SoloProgress) => void) => () => void;
-};
-
 export type SoloProgressStore = {
   progress: ReadonlySignal<SoloProgress>;
   timeMillis: ReadonlySignal<number>;
   dispatch: (event: SoloProgressEvent) => void;
-};
-
-const IN_MEMORY_STORAGE: SoloProgressStorage = {
-  load: () => undefined,
-  save: () => {},
-  subscribe: () => () => {},
 };
 
 const createClock = () => {
@@ -42,51 +30,24 @@ const createClock = () => {
 
 export const isDocumentVisible = () => document.visibilityState === 'visible';
 
-export const createSoloProgressStore = ({
-  storage = IN_MEMORY_STORAGE,
-  initialProgress = FRESH_PROGRESS,
-}: {
-  storage?: SoloProgressStorage;
-  initialProgress?: SoloProgress;
-} = {}): SoloProgressStore => {
+export const createSoloProgressStore = (
+  initialProgress: SoloProgress = FRESH_PROGRESS,
+): SoloProgressStore => {
   const dispatch = (event: SoloProgressEvent) => {
-    const current = storage.load() ?? progress.peek();
-    const next = reduceSoloProgress(current, event, Date.now());
-    if (next !== current) {
-      storage.save(next);
-    }
-    progress.value = next;
-  };
-
-  const refresh = () => {
-    progress.value = storage.load() ?? progress.peek();
+    progress.value = reduceSoloProgress(progress.peek(), event, Date.now());
   };
 
   const handleVisibilityChange = () => {
-    if (isDocumentVisible()) {
-      refresh();
-      return;
+    if (!isDocumentVisible()) {
+      dispatch({ type: 'pause' });
     }
-    dispatch({ type: 'pause' });
   };
 
-  let unsubscribe = () => {};
-
-  // The puzzle counts as visible only while a component renders its progress,
-  // so navigating to another route pauses the timer like hiding the tab does.
-  const progress = signal(storage.load() ?? initialProgress, {
-    watched: () => {
-      unsubscribe = storage.subscribe((changed) => {
-        progress.value = changed;
-      });
-      document.addEventListener('visibilitychange', handleVisibilityChange);
-      refresh();
-    },
-    unwatched: () => {
-      unsubscribe();
-      document.removeEventListener('visibilitychange', handleVisibilityChange);
-      dispatch({ type: 'pause' });
-    },
+  const progress = signal(initialProgress, {
+    watched: () =>
+      document.addEventListener('visibilitychange', handleVisibilityChange),
+    unwatched: () =>
+      document.removeEventListener('visibilitychange', handleVisibilityChange),
   });
 
   const now = createClock();

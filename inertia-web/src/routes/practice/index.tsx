@@ -57,12 +57,11 @@ const InMemorySoloPuzzle = ({
   ...props
 }: Omit<SoloPuzzleProps, 'store'> & { autoStart: boolean }) => {
   const [store] = useState(() =>
-    createSoloProgressStore({
-      initialProgress:
-        autoStart && isDocumentVisible()
-          ? reduceSoloProgress(FRESH_PROGRESS, { type: 'play' }, Date.now())
-          : FRESH_PROGRESS,
-    }),
+    createSoloProgressStore(
+      autoStart && isDocumentVisible()
+        ? reduceSoloProgress(FRESH_PROGRESS, { type: 'play' }, Date.now())
+        : FRESH_PROGRESS,
+    ),
   );
   return <SoloPuzzle {...props} store={store} />;
 };
