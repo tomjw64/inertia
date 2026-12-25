@@ -1,31 +1,95 @@
 name: Deploy
-run-name: Deploy ${{ github.event_name == 'push' && 'from deploy/prod.env' || inputs.commit || 'latest master' }}
+run-name: >-
+  Deploy ${{
+    github.event_name == 'push' && 'deploy/prod.env to production' ||
+    github.event_name == 'workflow_run' && format('{0} to staging', github.event.workflow_run.head_sha) ||
+    format('{0} to {1}', inputs.commit || 'latest master', inputs.target)
+  }}
 
 on:
   workflow_dispatch:
     inputs:
+      target:
+        type: choice
+        options: [production, staging]
+        default: production
       commit:
         description: Full or short SHA of the commit to deploy. Leave blank for the latest master build.
   push:
     branches: [master]
     paths:
       - deploy/prod.env
-
-concurrency:
-  group: deploy-production
-  cancel-in-progress: false
+  workflow_run:
+    workflows: [Build]
+    types: [completed]
+    branches: [master]
 
 permissions:
   contents: write
   id-token: write
 
 jobs:
+  target:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      name: ${{ steps.target.outputs.name }}
+      project: ${{ steps.target.outputs.project }}
+      superseded: ${{ steps.superseded.outputs.value }}
+    steps:
+      - if: github.event_name == 'workflow_run'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: master
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+
+      - id: superseded
+        if: github.event_name == 'workflow_run'
+        env:
+          RUN_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          tag_of() { git log -1 --first-parent --format=%H "$1" -- . ':(exclude)deploy'; }
+          latest="$(tag_of HEAD)"
+          [ "$(tag_of "$RUN_SHA")" = "$latest" ] && exit 0
+          echo "::notice::Skipping $RUN_SHA because master has moved on to $latest."
+          echo "value=true" >> "$GITHUB_OUTPUT"
+
+      - id: target
+        env:
+          EVENT: ${{ github.event_name }}
+          INPUT_TARGET: ${{ inputs.target }}
+        run: |
+          case "$EVENT" in
+            push) target=production ;;
+            workflow_run) target=staging ;;
+            workflow_dispatch) target="$INPUT_TARGET" ;;
+          esac
+          case "$target" in
+            production) project=inertia ;;
+            staging) project=inertia-staging ;;
+            *) echo "::error::No target for $EVENT"; exit 1 ;;
+          esac
+          {
+            echo "name=$target"
+            echo "project=$project"
+          } >> "$GITHUB_OUTPUT"
+
   deploy:
+    needs: target
+    if: needs.target.outputs.superseded != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    concurrency:
+      group: deploy-${{ needs.target.outputs.name }}
+      cancel-in-progress: false
     environment:
-      name: production
+      name: ${{ needs.target.outputs.name }}
       url: ${{ vars.SITE_URL }}
+    env:
+      COMPOSE_PROJECT_NAME: ${{ needs.target.outputs.project }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -45,9 +109,12 @@ jobs:
         env:
           EVENT: ${{ github.event_name }}
           INPUT_COMMIT: ${{ inputs.commit }}
+          RUN_SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
           if [ "$EVENT" = push ]; then
             sha="$(sed -n 's/^TAG=//p' deploy/prod.env)"
+          elif [ "$EVENT" = workflow_run ]; then
+            sha="$RUN_SHA"
           elif [ -n "$INPUT_COMMIT" ]; then
             sha="$INPUT_COMMIT"
           else
@@ -58,6 +125,8 @@ jobs:
             || { echo "::error::'$sha' is not a commit SHA"; exit 1; }
           commit="$(git rev-parse --verify --quiet "$sha^{commit}")" \
             || { echo "::error::$sha is not a unique commit in this repository"; exit 1; }
+          git merge-base --is-ancestor "$commit" HEAD \
+            || { echo "::error::$commit is not on master"; exit 1; }
           tag="$(git log -1 --first-parent --format=%H "$commit" -- . ':(exclude)deploy')"
           for image in inertia-backend inertia-web; do
             aws ecr describe-images --repository-name "$image" --image-ids "imageTag=$tag" > /dev/null \
@@ -92,6 +161,7 @@ jobs:
           docker image prune -af
 
       - name: Record tag
+        if: needs.target.outputs.name == 'production'
         env:
           TAG: ${{ steps.tag.outputs.value }}
         run: |
@@ -107,6 +177,7 @@ jobs:
 
       - name: Summarize
         env:
+          TARGET: ${{ needs.target.outputs.name }}
           TAG: ${{ steps.tag.outputs.value }}
           PREVIOUS: ${{ steps.deploy.outputs.previous }}
           REPO_URL: ${{ github.server_url }}/${{ github.repository }}
@@ -114,7 +185,7 @@ jobs:
           is_sha() { [[ "$1" =~ ^[0-9a-f]{40}$ ]]; }
           link() { is_sha "$1" && echo "[\`$1\`]($REPO_URL/commit/$1)" || echo "\`$1\`"; }
           {
-            echo "### Deployed $(link "$TAG")"
+            echo "### Deployed $(link "$TAG") to $TARGET"
             [ -z "$PREVIOUS" ] || echo "Previously running: $(link "$PREVIOUS")"
             if [ "$PREVIOUS" != "$TAG" ] && is_sha "$PREVIOUS"; then
               echo "[Changes]($REPO_URL/compare/$PREVIOUS...$TAG)"
