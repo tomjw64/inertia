@@ -1,7 +1,6 @@
 @use '../../styles/common.scss';
 
 $track-padding: 4px;
-$thumb-radius: 0.65em;
 $min-font-size: 11px;
 
 .track {
@@ -16,25 +15,18 @@ $min-font-size: 11px;
   cursor: pointer;
   touch-action: pan-y;
   user-select: none;
-  anchor-scope: --first-selected, --last-selected;
 }
 
 .thumb {
   position: absolute;
   top: 5px;
   bottom: 6px;
-  left: anchor(--first-selected left);
-  right: anchor(--last-selected right);
-  border-radius: $thumb-radius;
+  border-radius: 0.65em;
   background-color: white;
   box-shadow: common.$control-thumb-shadow;
   transition:
     left 0.16s ease-out,
     right 0.16s ease-out;
-
-  @supports not (left: anchor(left)) {
-    display: none;
-  }
 }
 
 .option {
@@ -59,10 +51,5 @@ $min-font-size: 11px;
   &.selected {
     font-weight: bold;
     color: black;
-
-    @supports not (left: anchor(left)) {
-      border-radius: $thumb-radius;
-      background-color: white;
-    }
   }
 }

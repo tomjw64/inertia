@@ -16,6 +16,25 @@ const spanOf = (a: number, b: number): Range<number> => ({
 const describeRange = <T extends string>({ min, max }: Range<T>) =>
   min === max ? `${min} only` : `${min} to ${max}`;
 
+// CSS anchor positioning can replace this once Firefox animates `anchor()`.
+const publishSegmentEdges = (track: HTMLDivElement | null) => {
+  if (track == null) {
+    return;
+  }
+  const segments = Array.from(track.querySelectorAll('button'));
+  const observer = new ResizeObserver(() =>
+    segments.forEach(({ offsetLeft, offsetWidth }, index) => {
+      track.style.setProperty(`--left-${index}`, `${offsetLeft}px`);
+      track.style.setProperty(
+        `--right-${index}`,
+        `${offsetLeft + offsetWidth}px`,
+      );
+    }),
+  );
+  segments.forEach((segment) => observer.observe(segment));
+  return () => observer.disconnect();
+};
+
 export const PillRangeSelect = <T extends string>({
   label,
   options,
@@ -38,12 +57,6 @@ export const PillRangeSelect = <T extends string>({
       min: options[min] ?? value.min,
       max: options[max] ?? value.max,
     });
-
-  const getAnchorNames = (index: number) =>
-    [
-      ...(index === selected.min ? ['--first-selected'] : []),
-      ...(index === selected.max ? ['--last-selected'] : []),
-    ].join(', ');
 
   const pick = (index: number) =>
     select(
@@ -82,6 +95,7 @@ export const PillRangeSelect = <T extends string>({
     <div>
       <FieldLabel text={label}>{describeRange(value)}</FieldLabel>
       <div
+        ref={publishSegmentEdges}
         className={style.track}
         role="group"
         aria-label={label}
@@ -90,7 +104,13 @@ export const PillRangeSelect = <T extends string>({
         onPointerUp={endDrag}
         onPointerCancel={endDrag}
       >
-        <span className={style.thumb} />
+        <span
+          className={style.thumb}
+          style={{
+            left: `var(--left-${selected.min})`,
+            right: `calc(100% - var(--right-${selected.max}))`,
+          }}
+        />
         {options.map((option, index) => {
           const isSelected = index >= selected.min && index <= selected.max;
           return (
@@ -99,7 +119,6 @@ export const PillRangeSelect = <T extends string>({
               className={classNames(style.option, {
                 [style.selected]: isSelected,
               })}
-              style={{ anchorName: getAnchorNames(index) }}
               data-label={option}
               aria-pressed={isSelected}
               onClick={(event) => {
