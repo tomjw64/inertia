@@ -1,24 +1,7 @@
 @font-face {
   font-family: 'Chakra Petch';
+  font-weight: 300 700;
   src: url('/chakra-petch.woff2') format('woff2');
-}
-
-@font-face {
-  font-family: 'Chakra Petch';
-  font-weight: 500;
-  src: url('/chakra-petch-500.woff2') format('woff2');
-}
-
-@font-face {
-  font-family: 'Chakra Petch';
-  font-weight: 600;
-  src: url('/chakra-petch-600.woff2') format('woff2');
-}
-
-@font-face {
-  font-family: 'Chakra Petch';
-  font-weight: 700;
-  src: url('/chakra-petch-700.woff2') format('woff2');
 }
 
 @font-face {
