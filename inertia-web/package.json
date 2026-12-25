@@ -10,6 +10,7 @@
     "format:check": "prettier --check ."
   },
   "dependencies": {
+    "@fontsource/chakra-petch": "^6.0.0",
     "@material-symbols/svg-600": "^0.50.0",
     "@preact/signals": "^2.11.4",
     "classnames": "^2.5.1",

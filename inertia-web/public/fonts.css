@@ -1,10 +1,4 @@
 @font-face {
-  font-family: 'Chakra Petch';
-  font-weight: 300 700;
-  src: url('/chakra-petch.woff2') format('woff2');
-}
-
-@font-face {
   font-family: 'Chivo Mono';
   src: url('/chivo-mono.woff2') format('woff2');
 }
