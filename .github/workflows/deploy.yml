@@ -36,7 +36,27 @@ jobs:
     outputs:
       name: ${{ steps.target.outputs.name }}
       project: ${{ steps.target.outputs.project }}
+      superseded: ${{ steps.superseded.outputs.value }}
     steps:
+      - if: github.event_name == 'workflow_run'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: master
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+
+      - id: superseded
+        if: github.event_name == 'workflow_run'
+        env:
+          RUN_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          tag_of() { git log -1 --first-parent --format=%H "$1" -- . ':(exclude)deploy'; }
+          latest="$(tag_of HEAD)"
+          [ "$(tag_of "$RUN_SHA")" = "$latest" ] && exit 0
+          echo "::notice::Skipping $RUN_SHA because master has moved on to $latest."
+          echo "value=true" >> "$GITHUB_OUTPUT"
+
       - id: target
         env:
           EVENT: ${{ github.event_name }}
@@ -59,6 +79,7 @@ jobs:
 
   deploy:
     needs: target
+    if: needs.target.outputs.superseded != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     concurrency:
