@@ -39,13 +39,20 @@ $min-font-size: 11px;
   color: #555;
   transition:
     color $slide,
-    -webkit-text-stroke-color $slide;
+    font-weight $slide;
 
-  // The font has no bold weight to animate to, so an outline fades in instead.
-  -webkit-text-stroke: 0.04em transparent;
+  // Reserves the width of the bold label so that selecting it moves nothing.
+  &::after {
+    content: attr(data-label);
+    display: block;
+    height: 0;
+    overflow: hidden;
+    visibility: hidden;
+    font-weight: bold;
+  }
 
   &.selected {
-    -webkit-text-stroke-color: black;
+    font-weight: bold;
     color: black;
   }
 }

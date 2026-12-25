@@ -16,6 +16,12 @@ const spanOf = (a: number, b: number): Range<number> => ({
 const describeRange = <T extends string>({ min, max }: Range<T>) =>
   min === max ? `${min} only` : `${min} to ${max}`;
 
+// Browsers hide text while its font loads, so the weights that the labels animate
+// through must be ready before the first selection.
+[500, 600].forEach((weight) =>
+  document.fonts.load(`${weight} 1em 'Chakra Petch'`),
+);
+
 // CSS anchor positioning can replace this once Firefox animates `anchor()`.
 const publishSegmentEdges = (track: HTMLDivElement | null) => {
   if (track == null) {
@@ -119,6 +125,7 @@ export const PillRangeSelect = <T extends string>({
               className={classNames(style.option, {
                 [style.selected]: isSelected,
               })}
+              data-label={option}
               aria-pressed={isSelected}
               onClick={(event) => {
                 const isFromKeyboard = event.detail === 0;
