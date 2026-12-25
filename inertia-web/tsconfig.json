@@ -6,7 +6,7 @@
     "sourceMap": true,
     "module": "es2020",
     "target": "es2022",
-    "lib": ["DOM", "DOM.Iterable", "ESNext"],
+    "lib": ["DOM", "ESNext"],
     "jsx": "react-jsx",
     "jsxImportSource": "preact",
     "moduleResolution": "bundler",
