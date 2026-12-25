@@ -1,4 +1,4 @@
-name: inertia
+name: ${COMPOSE_PROJECT_NAME:?Set COMPOSE_PROJECT_NAME to inertia or inertia-staging}
 
 services:
   web:
@@ -7,7 +7,7 @@ services:
     networks:
       proxy:
         aliases:
-          - inertia-web
+          - ${COMPOSE_PROJECT_NAME}-web
 
   backend:
     image: ${INERTIA_BACKEND_IMAGE}
@@ -17,7 +17,7 @@ services:
     networks:
       proxy:
         aliases:
-          - inertia-backend
+          - ${COMPOSE_PROJECT_NAME}-backend
 
 networks:
   proxy:
