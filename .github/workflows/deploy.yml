@@ -67,7 +67,7 @@ jobs:
       group: deploy-${{ needs.target.outputs.name }}
       cancel-in-progress: false
     environment:
-      name: production
+      name: ${{ needs.target.outputs.name }}
       url: ${{ needs.target.outputs.site-url }}
     env:
       COMPOSE_PROJECT_NAME: ${{ needs.target.outputs.project }}
