@@ -5,37 +5,29 @@ import {
   clearMoves,
   getElapsedMillis,
   move,
+  NOT_STARTED,
   pause,
-  Playing,
+  play,
   recordAttempt,
-  resume,
   SoloState,
-  start,
 } from '../solo-state';
 import { getIsDocumentVisible } from './use-is-document-visible';
 
 export const useSoloState = ({ autoStart }: { autoStart: boolean }) => {
   const state = useSignal<SoloState>(
     autoStart && getIsDocumentVisible()
-      ? start(Date.now())
-      : { type: 'notStarted' },
+      ? play(NOT_STARTED, Date.now())
+      : NOT_STARTED,
   );
 
   const update = (transition: (state: SoloState, now: number) => SoloState) => {
     state.value = transition(state.peek(), Date.now());
   };
 
-  const updatePlaying = (
-    transition: (playing: Playing, now: number) => SoloState,
-  ) =>
-    update((current, now) =>
-      current.type === 'playing' ? transition(current, now) : current,
-    );
-
   useSignalEffect(() => {
     const pauseWhenHidden = () => {
       if (!getIsDocumentVisible()) {
-        updatePlaying(pause);
+        update(pause);
       }
     };
     document.addEventListener('visibilitychange', pauseWhenHidden);
@@ -61,28 +53,12 @@ export const useSoloState = ({ autoStart }: { autoStart: boolean }) => {
   return {
     state,
     timeMillis: useComputed(() => getElapsedMillis(state.value, now.value)),
-    play: () =>
-      update((current, now) => {
-        switch (current.type) {
-          case 'notStarted':
-            return start(now);
-          case 'paused':
-            return resume(current, now);
-          case 'playing':
-          case 'finished':
-            return current;
-        }
-      }),
-    move: (step: SolutionStep) =>
-      updatePlaying((playing) => move(playing, step)),
-    clearMoves: () => updatePlaying(clearMoves),
-    abandonAttempt: () => updatePlaying(abandonAttempt),
+    play: () => update(play),
+    move: (step: SolutionStep) => update((current) => move(current, step)),
+    clearMoves: () => update(clearMoves),
+    abandonAttempt: () => update(abandonAttempt),
     recordAttempt: (solution: Solution, outcome: CheckSolutionResult) =>
-      update((current, now) =>
-        current.type === 'notStarted'
-          ? current
-          : recordAttempt(current, solution, outcome, now),
-      ),
+      update((current, now) => recordAttempt(current, solution, outcome, now)),
   };
 };
 

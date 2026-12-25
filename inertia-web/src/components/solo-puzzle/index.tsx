@@ -21,7 +21,7 @@ import { mmssccFormat } from '../../utils/time';
 import {
   Finished,
   isFinishingOutcome,
-  NotStarted,
+  NOT_STARTED,
   Playing,
   SoloAttempt,
   SoloState,
@@ -185,7 +185,6 @@ type SoloPuzzleProps = {
 };
 
 const UNSTARTED_TIME = signal(0);
-const NOT_STARTED: NotStarted = { type: 'notStarted' };
 const UNSTARTED_STATS = { moves: [], attempts: [] };
 const HIDDEN_POSITION = defaultPosition();
 
