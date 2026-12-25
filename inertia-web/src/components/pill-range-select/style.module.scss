@@ -1,6 +1,6 @@
 @use '../../styles/common.scss';
 
-$track-padding: 4px;
+$slide: 0.16s ease-out;
 $min-font-size: 11px;
 
 .track {
@@ -8,7 +8,7 @@ $min-font-size: 11px;
   display: grid;
   grid-auto-columns: auto;
   grid-auto-flow: column;
-  padding: $track-padding;
+  padding: 4px;
   border-radius: 0.9em;
   background-color: common.$control-track-color;
   box-shadow: common.$control-track-shadow;
@@ -25,8 +25,8 @@ $min-font-size: 11px;
   background-color: white;
   box-shadow: common.$control-thumb-shadow;
   transition:
-    left 0.16s ease-out,
-    right 0.16s ease-out;
+    left $slide,
+    right $slide;
 }
 
 .option {
@@ -37,19 +37,15 @@ $min-font-size: 11px;
   background: none;
   font-size: max(0.8125em, $min-font-size);
   color: #555;
+  transition:
+    color $slide,
+    -webkit-text-stroke-color $slide;
 
-  // Reserves the width of the bold label so that selecting it moves nothing.
-  &::after {
-    content: attr(data-label);
-    display: block;
-    height: 0;
-    overflow: hidden;
-    visibility: hidden;
-    font-weight: bold;
-  }
+  // The font has no bold weight to animate to, so an outline fades in instead.
+  -webkit-text-stroke: 0.04em transparent;
 
   &.selected {
-    font-weight: bold;
+    -webkit-text-stroke-color: black;
     color: black;
   }
 }

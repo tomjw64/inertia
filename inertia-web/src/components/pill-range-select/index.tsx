@@ -119,7 +119,6 @@ export const PillRangeSelect = <T extends string>({
               className={classNames(style.option, {
                 [style.selected]: isSelected,
               })}
-              data-label={option}
               aria-pressed={isSelected}
               onClick={(event) => {
                 const isFromKeyboard = event.detail === 0;
