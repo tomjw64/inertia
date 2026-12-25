@@ -7,13 +7,12 @@ import '@fontsource/chivo-mono/latin-400.css';
 import App from './app';
 import { render } from 'preact';
 
-const loadFonts = () =>
-  Promise.allSettled(Array.from(document.fonts, (font) => font.load()));
+// Text would otherwise flash the first time that each weight is used.
+document.fonts.forEach((font) => font.load());
 
 const anchor = document.body.querySelector('#app');
 if (anchor) {
-  // Text would otherwise flash the first time that each weight is used.
-  loadFonts().then(() => render(<App />, anchor));
+  render(<App />, anchor);
 } else {
   document.body.textContent = 'Could not render.';
 }
