@@ -1,4 +1,4 @@
-@use 'sass:color';
+@use 'sass:map';
 @use '../../styles/common.scss';
 
 .solutionTrayContainer {
@@ -21,9 +21,9 @@
     color: #333333;
   }
 
-  @each $color-name, $value in common.$canonical-colors {
+  @each $color-name in map.keys(common.$canonical-colors) {
     &.#{$color-name} {
-      color: color.scale($value, $lightness: -25%);
+      color: common.palette($color-name, 'darker');
     }
   }
 }

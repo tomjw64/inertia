@@ -1,6 +1,7 @@
 @use '../../styles/common.scss';
 
-.shareableResultLine {
+.shareableResults {
+  margin: 0;
   font-family: common.$mono-font;
 }
 
@@ -8,4 +9,9 @@
   margin-top: 0.4em;
   font-size: 0.85em;
   color: #666666;
+}
+
+.progress {
+  width: 100%;
+  margin-top: 0.6em;
 }

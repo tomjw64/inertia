@@ -1,0 +1,50 @@
+@use 'sass:map';
+@use '../../styles/common.scss';
+
+$ink: #222;
+
+.actor {
+  .pack {
+    fill: var(--actor-shade);
+  }
+
+  .suit {
+    fill: var(--actor-fill);
+    stroke: $ink;
+  }
+
+  .line {
+    fill: none;
+    stroke: $ink;
+    stroke-linecap: round;
+  }
+
+  .lamp {
+    fill: #fff6b0;
+    stroke: $ink;
+  }
+
+  .visor {
+    fill: $ink;
+  }
+
+  .sparkle {
+    fill: #fff;
+  }
+
+  .rim {
+    fill: none;
+    stroke: $ink;
+  }
+
+  &.selected .rim {
+    stroke: #eee;
+  }
+
+  @each $color-name in map.keys(common.$canonical-colors) {
+    &.#{$color-name} {
+      --actor-fill: #{common.palette($color-name, 'base')};
+      --actor-shade: #{common.palette($color-name, 'darker')};
+    }
+  }
+}

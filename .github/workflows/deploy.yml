@@ -36,7 +36,6 @@ jobs:
     outputs:
       name: ${{ steps.target.outputs.name }}
       project: ${{ steps.target.outputs.project }}
-      site-url: ${{ steps.target.outputs.site-url }}
     steps:
       - id: target
         env:
@@ -49,14 +48,13 @@ jobs:
             workflow_dispatch) target="$INPUT_TARGET" ;;
           esac
           case "$target" in
-            production) project=inertia site_url=https://inertia.bytwill.dev ;;
-            staging) project=inertia-staging site_url=https://staging.inertia.bytwill.dev ;;
+            production) project=inertia ;;
+            staging) project=inertia-staging ;;
             *) echo "::error::No target for $EVENT"; exit 1 ;;
           esac
           {
             echo "name=$target"
             echo "project=$project"
-            echo "site-url=$site_url"
           } >> "$GITHUB_OUTPUT"
 
   deploy:
@@ -68,23 +66,22 @@ jobs:
       cancel-in-progress: false
     environment:
       name: ${{ needs.target.outputs.name }}
-      url: ${{ needs.target.outputs.site-url }}
+      url: ${{ vars.SITE_URL }}
     env:
       COMPOSE_PROJECT_NAME: ${{ needs.target.outputs.project }}
-      SITE_URL: ${{ needs.target.outputs.site-url }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: master
           fetch-depth: 0
 
-      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
         with:
           role-to-assume: ${{ vars.AWS_ROLE_ARN }}
           aws-region: ${{ vars.AWS_REGION }}
 
       - id: ecr
-        uses: aws-actions/amazon-ecr-login@7290e214a610b32bc0eef81748948b6d466a8783 # v2.2.0
+        uses: aws-actions/amazon-ecr-login@4e2d8e39d7a39068ab482ed3757ebcfbe06f5e47 # v2.2.1
 
       - name: Resolve tag
         id: tag
@@ -173,6 +170,8 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Check health
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
         run: |
           for url in "$SITE_URL" "$SITE_URL/backend/healthcheck"; do
             curl -fsS -o /dev/null --max-time 10 --retry 10 --retry-delay 3 --retry-all-errors "$url" \

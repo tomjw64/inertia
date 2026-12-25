@@ -8,6 +8,23 @@ import { debounce } from 'es-toolkit';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { NamedPosition, NamedSolution } from '../types';
 
+const encodeNamedPosition = (position: NamedPosition) =>
+  `${encode_position(position.position)}${position.name ? ':' + position.name : ''}`;
+
+const encodeNamedSolution = (solution: NamedSolution) =>
+  `${encode_solution(solution.solution)}${solution.name ? ':' + solution.name : ''}`;
+
+export const getBoardExplorerUrl = (
+  position: NamedPosition,
+  solutions: NamedSolution[] = [],
+) => {
+  const params = new URLSearchParams([
+    ['position', encodeNamedPosition(position)],
+    ...solutions.map((solution) => ['solution', encodeNamedSolution(solution)]),
+  ]);
+  return `/explore?${params.toString()}`;
+};
+
 export const clearUrlParams = (params: string[]) => {
   for (const param of params) {
     setUrlParam(param, ['']);
@@ -38,13 +55,7 @@ export const useUrlSyncedPositionsState = () => {
     initialUrlPositions.length ? initialUrlPositions : [],
   );
   useEffect(() => {
-    debouncedSetUrlParam(
-      'position',
-      positions.map(
-        (position) =>
-          `${encode_position(position.position)}${position.name ? ':' + position.name : ''}`,
-      ),
-    );
+    debouncedSetUrlParam('position', positions.map(encodeNamedPosition));
   }, [positions]);
   return [positions, setPositions] as [typeof positions, typeof setPositions];
 };
@@ -54,15 +65,20 @@ export const useUrlSyncedSolutionsState = () => {
   const [solutions, setSolutions] =
     useState<NamedSolution[]>(initialUrlSolutions);
   useEffect(() => {
-    debouncedSetUrlParam(
-      'solution',
-      solutions.map(
-        (solution) =>
-          `${encode_solution(solution.solution)}${solution.name ? ':' + solution.name : ''}`,
-      ),
-    );
+    debouncedSetUrlParam('solution', solutions.map(encodeNamedSolution));
   }, [solutions]);
   return [solutions, setSolutions] as [typeof solutions, typeof setSolutions];
+};
+
+const splitNamedParam = (param: string) => {
+  const separatorIndex = param.indexOf(':');
+  if (separatorIndex === -1) {
+    return { encoded: param };
+  }
+  return {
+    encoded: param.slice(0, separatorIndex),
+    name: param.slice(separatorIndex + 1),
+  };
 };
 
 export const useInitialUrlPositions = () => {
@@ -71,12 +87,11 @@ export const useInitialUrlPositions = () => {
       new URLSearchParams(window.location.search)
         .getAll('position')
         .flatMap((param) => {
-          const nameAndPosition = param.split(':');
-          const [positionBytes, name] = nameAndPosition;
-          if (!positionBytes) {
+          const { encoded, name } = splitNamedParam(param);
+          if (!encoded) {
             return [];
           }
-          const position = decode_position(positionBytes);
+          const position = decode_position(encoded);
           if (!position) {
             return [];
           }
@@ -92,12 +107,11 @@ export const useInitialUrlSolutions = () => {
       new URLSearchParams(window.location.search)
         .getAll('solution')
         .flatMap((param) => {
-          const nameAndSolution = param.split(':');
-          const [solutionBytes, name] = nameAndSolution;
-          if (!solutionBytes) {
+          const { encoded, name } = splitNamedParam(param);
+          if (!encoded) {
             return [];
           }
-          const solution = decode_solution(solutionBytes);
+          const solution = decode_solution(encoded);
           if (!solution) {
             return [];
           }

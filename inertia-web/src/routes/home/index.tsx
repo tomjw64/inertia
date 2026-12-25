@@ -1,6 +1,7 @@
 import RefreshIcon from '@material-symbols/svg-600/outlined/refresh.svg';
 import KeyboardArrowDownIcon from '@material-symbols/svg-600/outlined/keyboard_arrow_down.svg';
 import KeyboardArrowUpIcon from '@material-symbols/svg-600/outlined/keyboard_arrow_up.svg';
+import { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
 import style from './style.module.scss';
 import { savePlayerName, getPlayerName } from '../../utils/storage';
@@ -10,6 +11,7 @@ import { ThemedPanel } from '../../components/themed-panel';
 import { FlexCenter } from '../../components/flex-center';
 import {
   ThemedButton,
+  ThemedFormLabel,
   ThemedFormLine,
   ThemedInput,
   ThemedLinkButton,
@@ -19,7 +21,6 @@ import { Inset } from '../../components/inset';
 import { FullWidth } from '../../components/full-width';
 import { useDifficultyRange } from '../../utils/difficulty';
 import { FullScreen } from '../../components/full-screen';
-import { useRandom } from '../../utils/hooks/use-random';
 import { UpdateTag } from '../../components/update-tag';
 import { DifficultyRangeSelect } from '../../components/difficulty-select';
 
@@ -28,50 +29,59 @@ const SingleplayerSection = () => {
     <>
       <Divider text={'Singleplayer'} />
       <ThemedLinkButton path="/daily">Daily Puzzle</ThemedLinkButton>
+      <Divider text={'or'} narrow />
+      <DifficultyRangeLinkButton path="/practice">
+        Practice
+      </DifficultyRangeLinkButton>
     </>
   );
 };
 
-const MultiplayerSection = () => {
-  const [isStartOptionsExpanded, setIsStartOptionsExpanded] = useState(false);
+const DifficultyRangeLinkButton = ({
+  children,
+  path,
+}: {
+  children: ComponentChildren;
+  path: string;
+}) => {
+  const [isOptionsExpanded, setIsOptionsExpanded] = useState(false);
   const difficultyRange = useDifficultyRange('Easiest', 'Hard');
   const { minDifficulty, maxDifficulty } = difficultyRange;
-  const [joinGameInput, setJoinGameInput] = useState('');
-  const { random: randomRoomId, reset: resetRandomRoomId } = useRandom({
-    start: 0,
-    end: 999_999,
-  });
 
-  const StartOptionsIcon = isStartOptionsExpanded
+  const OptionsIcon = isOptionsExpanded
     ? KeyboardArrowUpIcon
     : KeyboardArrowDownIcon;
 
   return (
     <>
-      <Divider text={'Multiplayer'} />
       <ThemedFormLine>
-        <ThemedLinkButton
-          path={`/room/${randomRoomId}`}
-          search={{ minDifficulty, maxDifficulty }}
-          onClick={() => setTimeout(resetRandomRoomId, 0)}
-        >
-          Start Game
+        <ThemedLinkButton path={path} search={{ minDifficulty, maxDifficulty }}>
+          {children}
         </ThemedLinkButton>
-        <ThemedButton
-          onClick={() => {
-            setIsStartOptionsExpanded(!isStartOptionsExpanded);
-          }}
-        >
-          <StartOptionsIcon />
+        <ThemedButton onClick={() => setIsOptionsExpanded(!isOptionsExpanded)}>
+          <OptionsIcon />
         </ThemedButton>
       </ThemedFormLine>
       <FullWidth>
-        <Expandable expanded={isStartOptionsExpanded}>
+        <Expandable expanded={isOptionsExpanded}>
           <Inset>
             <DifficultyRangeSelect {...difficultyRange} />
           </Inset>
         </Expandable>
       </FullWidth>
+    </>
+  );
+};
+
+const MultiplayerSection = () => {
+  const [joinGameInput, setJoinGameInput] = useState('');
+
+  return (
+    <>
+      <Divider text={'Multiplayer'} />
+      <DifficultyRangeLinkButton path="/new-room">
+        Start Game
+      </DifficultyRangeLinkButton>
       <Divider text={'or'} narrow />
       <ThemedFormLine>
         <ThemedLinkButton
@@ -105,7 +115,7 @@ const SettingsSection = () => {
     <>
       <Divider text={'Settings'} />
       <FlexCenter>
-        <div className={style.nameHeader}>Name:</div>
+        <ThemedFormLabel>Name:</ThemedFormLabel>
         <ThemedFormLine>
           <ThemedInput
             value={nameInput}
@@ -133,7 +143,7 @@ export const Home = () => {
     <FullScreen>
       <FlexCenter expand>
         <ThemedPanel>
-          <UpdateTag>The "Leave My Battery Alone" Update</UpdateTag>
+          <UpdateTag>The "Practice Makes Perfect" Update</UpdateTag>
           <FlexCenter column>
             <div className={style.title}>Inertia</div>
             <SingleplayerSection />

@@ -82,6 +82,30 @@ impl DifficultyRange {
   }
 }
 
+impl Default for DifficultyRange {
+  fn default() -> Self {
+    Self::between(Difficulty::Easiest, Difficulty::Hardest)
+  }
+}
+
+#[derive(Debug, Deserialize)]
+#[cfg_attr(feature = "web", derive(Tsify))]
+pub struct DifficultyBounds {
+  pub min_difficulty: Option<Difficulty>,
+  pub max_difficulty: Option<Difficulty>,
+}
+
+impl From<DifficultyBounds> for DifficultyRange {
+  fn from(
+    DifficultyBounds {
+      min_difficulty,
+      max_difficulty,
+    }: DifficultyBounds,
+  ) -> Self {
+    Self::from_bounds(min_difficulty, max_difficulty).unwrap_or_default()
+  }
+}
+
 impl Distribution<Difficulty> for DifficultyRange {
   fn sample<R: Rng + ?Sized>(&self, rng: &mut R) -> Difficulty {
     Difficulty::try_from(rng.gen_range(u8::from(self.min)..=u8::from(self.max)))

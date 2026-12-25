@@ -1,13 +1,11 @@
 import {
   ActorSquares,
-  MetaBoardWrapper,
+  Position,
   WalledBoard,
   WallGrid,
   WallGroup,
 } from 'inertia-core';
 import {
-  encode_position,
-  encode_solution,
   get_min_assists_board,
   get_group_min_moves_board,
   get_min_moves_board,
@@ -19,6 +17,7 @@ import { Divider } from '../../components/divider';
 import { ErrorPage } from '../../components/error-page';
 import { FlexCenter } from '../../components/flex-center';
 import { PanelTitle } from '../../components/panel-title';
+import { PositionNameInput } from '../../components/position-name-input';
 import { AppControls } from '../../components/room-controls';
 import {
   SimpleBoard,
@@ -30,6 +29,7 @@ import { ThemedPanel } from '../../components/themed-panel';
 import { emptyBoard } from '../../utils/board';
 import {
   clearUrlParams,
+  getBoardExplorerUrl,
   useUrlSyncedPositionsState,
 } from '../../utils/url-params';
 import {
@@ -82,10 +82,22 @@ const toggleWall = (
   }
 };
 
-export const BoardEditor = () => {
-  const [metaBoardType, setMetaBoardType] = useState('');
+const META_BOARD_OPTIONS = [
+  { label: 'Min Assists', get: get_min_assists_board },
+  { label: 'Min Moves', get: get_min_moves_board },
+  { label: 'Group Min Moves', get: get_group_min_moves_board },
+  { label: 'Min Crawls', get: get_min_crawls_board },
+];
 
-  const [selection, setSelection] = useState(BoardSelection.NONE);
+type MetaBoardOption = (typeof META_BOARD_OPTIONS)[number];
+
+export const BoardEditor = () => {
+  const [metaBoardOption, setMetaBoardOption] =
+    useState<MetaBoardOption | null>(null);
+
+  const [selection, setSelection] = useState<BoardSelection>(
+    BoardSelection.NONE,
+  );
   useClickAwayDeselect(setSelection);
 
   const [positions, setPositions] = useUrlSyncedPositionsState();
@@ -97,21 +109,20 @@ export const BoardEditor = () => {
     clearUrlParams(['solution']);
   }, []);
 
-  const position = positions[0]?.position;
-  if (!position) {
+  const namedPosition = positions[0];
+  if (!namedPosition) {
     return <ErrorPage>Could not parse position from url.</ErrorPage>;
   }
+  const { position } = namedPosition;
+
+  const updatePosition = (update: Partial<Position>) =>
+    setPositions([{ ...namedPosition, position: { ...position, ...update } }]);
 
   const openBoardExplorer = () => {
-    const boardExplorerParams = new URLSearchParams();
-    boardExplorerParams.append('position', encode_position(position));
-    const boardExplorerUrl = `/explore?${boardExplorerParams.toString()}`;
-    window.open(boardExplorerUrl, '_blank');
+    window.open(getBoardExplorerUrl(namedPosition), '_blank');
   };
 
   const openSolvedInBoardExplorer = () => {
-    const boardExplorerParams = new URLSearchParams();
-    boardExplorerParams.append('position', encode_position(position));
     const start = Date.now();
     const solution = solve(position);
     const end = Date.now();
@@ -119,13 +130,9 @@ export const BoardEditor = () => {
       console.log(
         `Solution of length ${solution?.length} solved in ${(end - start) / 1000} seconds.`,
       );
-      boardExplorerParams.append(
-        'solution',
-        `${encode_solution(solution)}:Optimal`,
-      );
     }
-    const boardExplorerUrl = `/explore?${boardExplorerParams.toString()}`;
-    window.open(boardExplorerUrl, '_blank');
+    const solutions = solution ? [{ name: 'Optimal', solution }] : [];
+    window.open(getBoardExplorerUrl(namedPosition, solutions), '_blank');
   };
 
   const handleClickRegion = (event: SquareMouseEvent) => {
@@ -135,20 +142,9 @@ export const BoardEditor = () => {
       selection === BoardSelection.NONE &&
       region !== SquareRegionType.CENTER
     ) {
-      setPositions([
-        {
-          name: '',
-          position: {
-            ...position,
-            walled_board: toggleWall(
-              position.walled_board,
-              row,
-              column,
-              region,
-            ),
-          },
-        },
-      ]);
+      updatePosition({
+        walled_board: toggleWall(position.walled_board, row, column, region),
+      });
       return;
     }
 
@@ -173,32 +169,18 @@ export const BoardEditor = () => {
     }
 
     if (isActorSelection(selection)) {
-      setPositions([
-        {
-          name: '',
-          position: {
-            ...position,
-            actor_squares: position.actor_squares.with(
-              selection,
-              squareIndex,
-            ) as ActorSquares,
-          },
-        },
-      ]);
+      updatePosition({
+        actor_squares: position.actor_squares.with(
+          selection,
+          squareIndex,
+        ) as ActorSquares,
+      });
       setSelection(BoardSelection.NONE);
       return;
     }
 
     if (selection === BoardSelection.GOAL) {
-      setPositions([
-        {
-          name: '',
-          position: {
-            ...position,
-            goal: squareIndex,
-          },
-        },
-      ]);
+      updatePosition({ goal: squareIndex });
       setSelection(BoardSelection.NONE);
       return;
     }
@@ -216,17 +198,6 @@ export const BoardEditor = () => {
     setMouseOverIndicatorWall(emptyBoard());
   };
 
-  let metaBoard: MetaBoardWrapper | undefined;
-  if (metaBoardType === 'min_moves') {
-    metaBoard = get_min_moves_board(position);
-  } else if (metaBoardType === 'group_min_moves') {
-    metaBoard = get_group_min_moves_board(position);
-  } else if (metaBoardType === 'min_assists') {
-    metaBoard = get_min_assists_board(position);
-  } else if (metaBoardType === 'min_crawls') {
-    metaBoard = get_min_crawls_board(position);
-  }
-
   return (
     <>
       <AppControls />
@@ -234,6 +205,11 @@ export const BoardEditor = () => {
         <ThemedPanel>
           <FlexCenter column>
             <PanelTitle>Board Editor</PanelTitle>
+            <Divider />
+            <PositionNameInput
+              value={namedPosition.name ?? ''}
+              onChange={(name) => setPositions([{ ...namedPosition, name }])}
+            />
             <Divider />
             <ThemedButton onClick={openBoardExplorer}>
               View in Board Explorer
@@ -244,26 +220,22 @@ export const BoardEditor = () => {
             <Divider />
             MetaBoard Options
             <ThemedFormLine>
-              <ThemedButton onClick={() => setMetaBoardType('')}>
+              <ThemedButton onClick={() => setMetaBoardOption(null)}>
                 None
               </ThemedButton>
-              <ThemedButton onClick={() => setMetaBoardType('min_assists')}>
-                Min Assists
-              </ThemedButton>
-              <ThemedButton onClick={() => setMetaBoardType('min_moves')}>
-                Min Moves
-              </ThemedButton>
-              <ThemedButton onClick={() => setMetaBoardType('group_min_moves')}>
-                Group Min Moves
-              </ThemedButton>
-              <ThemedButton onClick={() => setMetaBoardType('min_crawls')}>
-                Min Crawls
-              </ThemedButton>
+              {META_BOARD_OPTIONS.map((option) => (
+                <ThemedButton
+                  key={option.label}
+                  onClick={() => setMetaBoardOption(option)}
+                >
+                  {option.label}
+                </ThemedButton>
+              ))}
             </ThemedFormLine>
           </FlexCenter>
         </ThemedPanel>
         <SimpleBoard
-          metaBoard={metaBoard}
+          metaBoard={metaBoardOption?.get(position)}
           position={position}
           selection={selection}
           indicatorWalls={mouseOverIndicatorWall}

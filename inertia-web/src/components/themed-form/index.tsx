@@ -5,6 +5,7 @@ import {
   SelectHTMLAttributes,
 } from 'preact';
 import style from './style.module.scss';
+import classNames from 'classnames';
 
 export const ThemedFormLine = ({
   children,
@@ -12,6 +13,14 @@ export const ThemedFormLine = ({
   children?: ComponentChildren;
 }) => {
   return <div className={style.formLine}>{children}</div>;
+};
+
+export const ThemedFormLabel = ({
+  children,
+}: {
+  children?: ComponentChildren;
+}) => {
+  return <div className={style.label}>{children}</div>;
 };
 
 const toHref = (path: string, search: Record<string, string>) => {
@@ -70,10 +79,9 @@ export const ThemedInput = ({
   onInput?: InputHTMLAttributes['onInput'];
   numeric?: boolean;
   autofocus?: boolean;
-  size?: 'short' | 'medium';
+  size?: 'short' | 'medium' | 'long';
   placeholder?: string;
 }) => {
-  const classNames = [style.input, style[size]];
   const numericProps: InputHTMLAttributes = numeric
     ? {
         type: 'number',
@@ -90,7 +98,7 @@ export const ThemedInput = ({
     <input
       autoFocus={autofocus}
       autofocus={autofocus}
-      className={classNames.join(' ')}
+      className={classNames(style.input, style[size])}
       value={value}
       onInput={onInput}
       placeholder={placeholder}
