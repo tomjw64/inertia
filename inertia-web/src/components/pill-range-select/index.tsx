@@ -1,7 +1,6 @@
 import { TargetedPointerEvent } from 'preact';
 import { useState } from 'preact/hooks';
 import classNames from 'classnames';
-import { clamp } from 'es-toolkit';
 import style from './style.module.scss';
 import { FieldLabel } from '../field-label';
 
@@ -40,6 +39,12 @@ export const PillRangeSelect = <T extends string>({
       max: options[max] ?? value.max,
     });
 
+  const getAnchorNames = (index: number) =>
+    [
+      ...(index === selected.min ? ['--first-selected'] : []),
+      ...(index === selected.max ? ['--last-selected'] : []),
+    ].join(', ');
+
   const pick = (index: number) =>
     select(
       selected.min === selected.max
@@ -48,9 +53,11 @@ export const PillRangeSelect = <T extends string>({
     );
 
   const indexAt = (event: TargetedPointerEvent<HTMLDivElement>) => {
-    const { left, width } = event.currentTarget.getBoundingClientRect();
-    const position = (event.clientX - left) / width;
-    return clamp(Math.floor(position * options.length), 0, options.length - 1);
+    const segments = Array.from(event.currentTarget.querySelectorAll('button'));
+    const index = segments.findIndex(
+      (segment) => event.clientX < segment.getBoundingClientRect().right,
+    );
+    return index === -1 ? segments.length - 1 : index;
   };
 
   const startDrag = (event: TargetedPointerEvent<HTMLDivElement>) => {
@@ -83,13 +90,7 @@ export const PillRangeSelect = <T extends string>({
         onPointerUp={endDrag}
         onPointerCancel={endDrag}
       >
-        <span
-          className={style.thumb}
-          style={{
-            '--start': selected.min / options.length,
-            '--end': 1 - (selected.max + 1) / options.length,
-          }}
-        />
+        <span className={style.thumb} />
         {options.map((option, index) => {
           const isSelected = index >= selected.min && index <= selected.max;
           return (
@@ -98,6 +99,8 @@ export const PillRangeSelect = <T extends string>({
               className={classNames(style.option, {
                 [style.selected]: isSelected,
               })}
+              style={{ anchorName: getAnchorNames(index) }}
+              data-label={option}
               aria-pressed={isSelected}
               onClick={(event) => {
                 const isFromKeyboard = event.detail === 0;
