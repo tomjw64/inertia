@@ -125,6 +125,8 @@ jobs:
             || { echo "::error::'$sha' is not a commit SHA"; exit 1; }
           commit="$(git rev-parse --verify --quiet "$sha^{commit}")" \
             || { echo "::error::$sha is not a unique commit in this repository"; exit 1; }
+          git merge-base --is-ancestor "$commit" HEAD \
+            || { echo "::error::$commit is not on master"; exit 1; }
           tag="$(git log -1 --first-parent --format=%H "$commit" -- . ':(exclude)deploy')"
           for image in inertia-backend inertia-web; do
             aws ecr describe-images --repository-name "$image" --image-ids "imageTag=$tag" > /dev/null \
