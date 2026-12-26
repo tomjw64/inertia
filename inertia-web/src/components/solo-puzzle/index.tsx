@@ -11,6 +11,7 @@ import {
   Solution,
   SolutionStep,
 } from 'inertia-core';
+import { RenderWhen } from '../utils/RenderWhen';
 import { PanelTitle } from '../panel-title';
 import { Divider } from '../divider';
 import { ThemedButton } from '../themed-form';
@@ -200,6 +201,13 @@ const UNSTARTED_TIME = signal(0);
 const UNSTARTED_STATS = { moves: [], attempts: [] };
 const HIDDEN_POSITION = defaultPosition();
 
+const getStats = (state: SoloState) => {
+  if (state.type === 'notStarted') {
+    return UNSTARTED_STATS;
+  }
+  return state;
+};
+
 const SoloPanel = ({
   title,
   state,
@@ -211,8 +219,7 @@ const SoloPanel = ({
   timeMillis: ReadonlySignal<number>;
   children: ComponentChildren;
 }) => {
-  const { moves, attempts } =
-    state.type === 'notStarted' ? UNSTARTED_STATS : state;
+  const { moves, attempts } = getStats(state);
   return (
     <ThemedPanel>
       <FlexCenter column>
@@ -265,6 +272,14 @@ export const IdleSoloPuzzle = ({
   );
 };
 
+type SoloPuzzleViewProps = Pick<
+  SoloPuzzleProps,
+  'title' | 'panelActions' | 'initialPosition' | 'checkSolution'
+> & {
+  solo: SoloControls;
+  onOpenResults: () => void;
+};
+
 const ActiveSoloPuzzle = ({
   title,
   panelActions,
@@ -273,14 +288,7 @@ const ActiveSoloPuzzle = ({
   solo,
   state,
   onOpenResults,
-}: Pick<
-  SoloPuzzleProps,
-  'title' | 'panelActions' | 'initialPosition' | 'checkSolution'
-> & {
-  solo: SoloControls;
-  state: Playing | Finished;
-  onOpenResults: () => void;
-}) => {
+}: SoloPuzzleViewProps & { state: Playing | Finished }) => {
   const { moves, attempts } = state;
   const isFinished = state.type === 'finished';
 
@@ -351,6 +359,19 @@ const ActiveSoloPuzzle = ({
   );
 };
 
+const SoloPuzzleView = (props: SoloPuzzleViewProps) => {
+  const { title, panelActions, solo } = props;
+  const state = solo.state.value;
+
+  if (state.type === 'notStarted' || state.type === 'paused') {
+    return (
+      <IdleSoloPuzzle title={title} panelActions={panelActions} solo={solo} />
+    );
+  }
+
+  return <ActiveSoloPuzzle {...props} state={state} />;
+};
+
 export const SoloPuzzle = ({
   autoStart = false,
   title,
@@ -364,45 +385,37 @@ export const SoloPuzzle = ({
   revealedSolutions = [],
 }: SoloPuzzleProps & { autoStart?: boolean }) => {
   const solo = useSoloState({ autoStart });
-  const state = solo.state.value;
+  const { attempts } = getStats(solo.state.value);
   const [isResultsOpen, setIsResultsOpen] = useState(false);
 
   return (
     <>
-      {state.type === 'notStarted' || state.type === 'paused' ? (
-        <IdleSoloPuzzle title={title} panelActions={panelActions} solo={solo} />
-      ) : (
-        <ActiveSoloPuzzle
-          title={title}
-          panelActions={panelActions}
-          initialPosition={initialPosition}
-          checkSolution={checkSolution}
-          solo={solo}
-          state={state}
-          onOpenResults={() => setIsResultsOpen(true)}
-        />
-      )}
-      {isResultsOpen && state.type !== 'notStarted' && (
+      <SoloPuzzleView
+        title={title}
+        panelActions={panelActions}
+        initialPosition={initialPosition}
+        checkSolution={checkSolution}
+        solo={solo}
+        onOpenResults={() => setIsResultsOpen(true)}
+      />
+      <RenderWhen when={isResultsOpen}>
         <ResultsModal
           title={resultsTitle}
           share={share}
-          attempts={state.attempts}
+          attempts={attempts}
           actions={resultsActions}
           onViewAttempts={() =>
             window.open(
               getBoardExplorerUrl(
                 { name: explorerName, position: initialPosition },
-                [
-                  ...state.attempts.map(attemptToNamedSolution),
-                  ...revealedSolutions,
-                ],
+                [...attempts.map(attemptToNamedSolution), ...revealedSolutions],
               ),
               '_blank',
             )
           }
           onClose={() => setIsResultsOpen(false)}
         />
-      )}
+      </RenderWhen>
     </>
   );
 };
