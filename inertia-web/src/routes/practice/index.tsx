@@ -10,7 +10,7 @@ import {
 } from 'inertia-core';
 import { AppControls } from '../../components/room-controls';
 import { ErrorPage } from '../../components/error-page';
-import { SoloPuzzle, UnstartedSoloPuzzle } from '../../components/solo-puzzle';
+import { SoloPuzzle, IdleSoloPuzzle } from '../../components/solo-puzzle';
 import { ThemedButton } from '../../components/themed-form';
 import { getBackendUrl } from '../../utils/backend';
 import { useUrlDifficultyBounds } from '../../utils/difficulty';
@@ -86,7 +86,7 @@ export const Practice = () => {
     return (
       <>
         <AppControls />
-        <UnstartedSoloPuzzle title={PRACTICE_TITLE} />
+        <IdleSoloPuzzle title={PRACTICE_TITLE} />
       </>
     );
   }

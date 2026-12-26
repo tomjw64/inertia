@@ -18,7 +18,20 @@ import { ThemedButton } from '../themed-form';
 import { Inset } from '../inset';
 import { CHECK_SOLUTION_RESULTS } from '../../utils/check-solution-result';
 import { mmssccFormat } from '../../utils/time';
-import { useStopwatch } from '../../utils/hooks/use-stopwatch';
+import {
+  abandonAttempt,
+  clearMoves,
+  Finished,
+  getElapsedMillis,
+  move,
+  NOT_STARTED,
+  play,
+  Playing,
+  recordAttempt,
+  SoloAttempt,
+  SoloState,
+} from '../../utils/solo-state';
+import { SoloControls, useSoloState } from '../../utils/hooks/use-solo-state';
 import style from './style.module.scss';
 import { SolveStats } from '../solve-stats';
 import { minBy } from 'es-toolkit';
@@ -29,14 +42,8 @@ import { Modal } from '../modal';
 import { getBoardExplorerUrl } from '../../utils/url-params';
 import { NamedSolution } from '../../types';
 import { Meter, MeterProps } from '../meter';
-import { signal } from '@preact/signals';
+import { ReadonlySignal, signal } from '@preact/signals';
 import { defaultPosition } from '../../utils/board';
-
-type SolveResult = {
-  time: number;
-  outcome: CheckSolutionResult;
-  solution: Solution;
-};
 
 const RED_CIRCLE = '\u{1F534}';
 const YELLOW_CIRCLE = '\u{1F7E1}';
@@ -53,11 +60,6 @@ const CHECK_SOLUTION_RESULT_TO_EMOJI = {
   [CHECK_SOLUTION_RESULTS.SuperiorSolution]: QUESTION_MARK,
 };
 
-const FINISHING_OUTCOMES: CheckSolutionResult[] = [
-  CHECK_SOLUTION_RESULTS.ComparableSolution,
-  CHECK_SOLUTION_RESULTS.SuperiorSolution,
-];
-
 type SolveProgress = 'unsolved' | 'solved' | 'optimal' | 'ace' | 'superior';
 
 const PROGRESS_LABELS = ['Unsolved', 'Solved', 'Optimal'];
@@ -72,8 +74,8 @@ const SOLVE_PROGRESS_METERS: Record<SolveProgress, MeterProps> = {
   superior: { labels: SUPERIOR_PROGRESS_LABELS, level: 2, tone: 'red' },
 };
 
-const getSolveProgress = (results: SolveResult[]): SolveProgress => {
-  const outcomes = results.map((result) => result.outcome);
+const getSolveProgress = (attempts: SoloAttempt[]): SolveProgress => {
+  const outcomes = attempts.map((attempt) => attempt.outcome);
   if (outcomes.includes(CHECK_SOLUTION_RESULTS.SuperiorSolution)) {
     return 'superior';
   }
@@ -92,30 +94,46 @@ const getSolveProgress = (results: SolveResult[]): SolveProgress => {
   return 'unsolved';
 };
 
-const resultToShareableLine = (result: SolveResult) => {
-  return `${CHECK_SOLUTION_RESULT_TO_EMOJI[result.outcome]} ${mmssccFormat(result.time)}`;
+const getBestMoves = (attempts: SoloAttempt[]) =>
+  minBy(
+    attempts.filter(
+      (attempt) => attempt.outcome !== CHECK_SOLUTION_RESULTS.NotASolution,
+    ),
+    (attempt) => attempt.solution.length,
+  )?.solution.length;
+
+const attemptToShareableLine = (attempt: SoloAttempt) => {
+  return `${CHECK_SOLUTION_RESULT_TO_EMOJI[attempt.outcome]} ${mmssccFormat(attempt.timeMillis)}`;
 };
 
-const resultToNamedSolution = (result: SolveResult) => ({
-  name: resultToShareableLine(result),
-  solution: result.solution,
+const attemptToNamedSolution = (attempt: SoloAttempt) => ({
+  name: attemptToShareableLine(attempt),
+  solution: attempt.solution,
 });
 
 const ResultsModal = ({
   title,
-  shareableResultLines,
+  share,
+  attempts,
   actions,
   onViewAttempts,
   onClose,
 }: {
   title: string;
-  shareableResultLines: string[];
+  share: SoloPuzzleProps['share'];
+  attempts: SoloAttempt[];
   actions?: ComponentChildren;
   onViewAttempts: () => void;
   onClose: () => void;
 }) => {
   const copiedPopupElement = useRef<HTMLDivElement>(null);
   const popup = usePopup();
+  const shareableResultLines = [
+    `${ASTRONAUT} ${share.title}`,
+    ...(share.subtitle == null ? [] : [`${STAR} ${share.subtitle}`]),
+    '',
+    ...attempts.map(attemptToShareableLine),
+  ];
 
   return (
     <Modal onClose={onClose}>
@@ -180,79 +198,108 @@ type SoloPuzzleProps = {
 };
 
 const UNSTARTED_TIME = signal(0);
-const UNSTARTED_POSITION = defaultPosition();
+const UNSTARTED_STATS = { moves: [], attempts: [] };
+const HIDDEN_POSITION = defaultPosition();
 
-export const UnstartedSoloPuzzle = ({
+const getStats = (state: SoloState) => {
+  if (state.type === 'notStarted') {
+    return UNSTARTED_STATS;
+  }
+  return state;
+};
+
+const SoloPanel = ({
   title,
-  panelActions,
-  onStart,
+  state,
+  timeMillis,
+  children,
 }: {
   title: string;
-  panelActions?: ComponentChildren;
-  onStart?: () => void;
-}) => (
-  <FlexCenter wrap>
+  state: SoloState;
+  timeMillis: ReadonlySignal<number>;
+  children: ComponentChildren;
+}) => {
+  const { moves, attempts } = getStats(state);
+  return (
     <ThemedPanel>
       <FlexCenter column>
         <PanelTitle>{title}</PanelTitle>
         <Divider />
-        <SolveStats time={UNSTARTED_TIME} paused moves={0} tries={0} />
+        <SolveStats
+          time={timeMillis}
+          paused={state.type !== 'playing'}
+          moves={moves.length}
+          best={getBestMoves(attempts)}
+          tries={attempts.length}
+        />
         <div className={style.progress}>
-          <Meter {...SOLVE_PROGRESS_METERS.unsolved} />
+          <Meter {...SOLVE_PROGRESS_METERS[getSolveProgress(attempts)]} />
         </div>
         <Divider />
-        <FlexCenter>
-          <ThemedButton disabled={onStart == null} onClick={onStart}>
-            Start
-          </ThemedButton>
-          {panelActions}
-        </FlexCenter>
+        <FlexCenter>{children}</FlexCenter>
       </FlexCenter>
     </ThemedPanel>
-    <PlayableBoard position={UNSTARTED_POSITION} />
-  </FlexCenter>
-);
+  );
+};
 
-const StartedSoloPuzzle = ({
+export const IdleSoloPuzzle = ({
   title,
-  resultsTitle = 'Results',
-  explorerName = title,
-  share,
   panelActions,
-  resultsActions,
+  solo,
+}: {
+  title: string;
+  panelActions?: ComponentChildren;
+  solo?: SoloControls;
+}) => {
+  const state = solo?.state.value ?? NOT_STARTED;
+  return (
+    <FlexCenter wrap>
+      <SoloPanel
+        title={title}
+        state={state}
+        timeMillis={solo?.timeMillis ?? UNSTARTED_TIME}
+      >
+        <ThemedButton
+          disabled={solo == null}
+          onClick={() => solo?.update(play)}
+        >
+          {state.type === 'notStarted' ? 'Start' : 'Resume'}
+        </ThemedButton>
+        {panelActions}
+      </SoloPanel>
+      <PlayableBoard position={HIDDEN_POSITION} />
+    </FlexCenter>
+  );
+};
+
+type SoloPuzzleViewProps = Pick<
+  SoloPuzzleProps,
+  'title' | 'panelActions' | 'initialPosition' | 'checkSolution'
+> & {
+  solo: SoloControls;
+  onOpenResults: () => void;
+};
+
+const ActiveSoloPuzzle = ({
+  title,
+  panelActions,
   initialPosition,
   checkSolution,
-  revealedSolutions = [],
-}: SoloPuzzleProps) => {
-  const [solution, setSolution] = useState<Solution>([]);
-  const [results, setResults] = useState<SolveResult[]>([]);
-  const isFinished = results.some((result) =>
-    FINISHING_OUTCOMES.includes(result.outcome),
-  );
-  const { timeMillis } = useStopwatch({ paused: isFinished });
-
-  const [isResultsOpen, setIsResultsOpen] = useState(false);
+  solo,
+  state,
+  onOpenResults,
+}: SoloPuzzleViewProps & { state: Playing | Finished }) => {
+  const { moves, attempts } = state;
+  const isFinished = state.type === 'finished';
 
   const resetButton = useRef<HTMLDivElement>(null);
   const emphasizeReset = () => shake(resetButton.current);
 
   const position = {
     ...initialPosition,
-    actor_squares: apply_solution(initialPosition, solution),
+    actor_squares: apply_solution(initialPosition, moves),
   };
-  const isSolution = is_solution(initialPosition, solution);
-  const bestMoves = minBy(
-    results.filter(
-      (result) => result.outcome !== CHECK_SOLUTION_RESULTS.NotASolution,
-    ),
-    (result) => result.solution.length,
-  )?.solution.length;
-  const shareableResultLines = [
-    `${ASTRONAUT} ${share.title}`,
-    ...(share.subtitle == null ? [] : [`${STAR} ${share.subtitle}`]),
-    '',
-    ...results.map(resultToShareableLine),
-  ];
+  const isSolution = is_solution(initialPosition, moves);
 
   useEffect(() => {
     let interval: ReturnType<typeof setInterval> | undefined;
@@ -263,94 +310,105 @@ const StartedSoloPuzzle = ({
   }, [isFinished, isSolution]);
 
   const onMoveActor = (step: SolutionStep) => {
-    const updatedSolution = [...solution, step];
-    if (is_solution(initialPosition, updatedSolution)) {
-      checkSolution(updatedSolution)
-        .then((result) => {
-          if (FINISHING_OUTCOMES.includes(result)) {
-            setIsResultsOpen(true);
-          }
-          setResults((currentResults) => [
-            ...currentResults,
-            {
-              time: timeMillis.peek(),
-              outcome: result,
-              solution: updatedSolution,
-            },
-          ]);
-        })
-        .catch((err) => console.log(err));
+    const updated = solo.update(move(step));
+    if (
+      updated.type !== 'playing' ||
+      !is_solution(initialPosition, updated.moves)
+    ) {
+      return;
     }
-    setSolution(updatedSolution);
+    const solution = updated.moves;
+    const timeMillis = getElapsedMillis(updated, Date.now());
+    checkSolution(solution)
+      .then((outcome) => {
+        const { type } = solo.update(
+          recordAttempt({ timeMillis, outcome, solution }),
+        );
+        if (type === 'finished') {
+          onOpenResults();
+        }
+      })
+      .catch((err) => console.log(err));
   };
 
-  const handleReset = () => {
-    if (!isSolution) {
-      setResults([
-        ...results,
-        {
-          time: timeMillis.peek(),
-          outcome: CHECK_SOLUTION_RESULTS.NotASolution,
-          solution,
-        },
-      ]);
-    }
-    setSolution([]);
-  };
+  const handleReset = () =>
+    solo.update(isSolution ? clearMoves : abandonAttempt);
+
+  return (
+    <FlexCenter wrap>
+      <SoloPanel title={title} state={state} timeMillis={solo.timeMillis}>
+        <div ref={resetButton}>
+          <ThemedButton
+            disabled={moves.length === 0 || isFinished}
+            onClick={handleReset}
+          >
+            Reset
+          </ThemedButton>
+        </div>
+        <ThemedButton disabled={attempts.length === 0} onClick={onOpenResults}>
+          Results
+        </ThemedButton>
+        {panelActions}
+      </SoloPanel>
+      <PlayableBoard
+        position={position}
+        interactive={!isSolution && !isFinished}
+        onMoveActor={onMoveActor}
+      />
+    </FlexCenter>
+  );
+};
+
+const SoloPuzzleView = (props: SoloPuzzleViewProps) => {
+  const { title, panelActions, solo } = props;
+  const state = solo.state.value;
+
+  if (state.type === 'notStarted' || state.type === 'paused') {
+    return (
+      <IdleSoloPuzzle title={title} panelActions={panelActions} solo={solo} />
+    );
+  }
+
+  return <ActiveSoloPuzzle {...props} state={state} />;
+};
+
+export const SoloPuzzle = ({
+  autoStart = false,
+  title,
+  resultsTitle = 'Results',
+  explorerName = title,
+  share,
+  panelActions,
+  resultsActions,
+  initialPosition,
+  checkSolution,
+  revealedSolutions = [],
+}: SoloPuzzleProps & { autoStart?: boolean }) => {
+  const solo = useSoloState({ autoStart });
+  const { attempts } = getStats(solo.state.value);
+  const [isResultsOpen, setIsResultsOpen] = useState(false);
 
   return (
     <>
-      <FlexCenter wrap>
-        <ThemedPanel>
-          <FlexCenter column>
-            <PanelTitle>{title}</PanelTitle>
-            <Divider />
-            <SolveStats
-              time={timeMillis}
-              paused={isFinished}
-              moves={solution.length}
-              best={bestMoves}
-              tries={results.length}
-            />
-            <div className={style.progress}>
-              <Meter {...SOLVE_PROGRESS_METERS[getSolveProgress(results)]} />
-            </div>
-            <Divider />
-            <FlexCenter>
-              <div ref={resetButton}>
-                <ThemedButton
-                  disabled={solution.length === 0 || isFinished}
-                  onClick={handleReset}
-                >
-                  Reset
-                </ThemedButton>
-              </div>
-              <ThemedButton
-                disabled={results.length === 0}
-                onClick={() => setIsResultsOpen(true)}
-              >
-                Results
-              </ThemedButton>
-              {panelActions}
-            </FlexCenter>
-          </FlexCenter>
-        </ThemedPanel>
-        <PlayableBoard
-          position={position}
-          interactive={!isSolution}
-          onMoveActor={onMoveActor}
-        />
-      </FlexCenter>
+      <SoloPuzzleView
+        title={title}
+        panelActions={panelActions}
+        initialPosition={initialPosition}
+        checkSolution={checkSolution}
+        solo={solo}
+        onOpenResults={() => setIsResultsOpen(true)}
+      />
       <RenderWhen when={isResultsOpen}>
         <ResultsModal
           title={resultsTitle}
-          shareableResultLines={shareableResultLines}
+          share={share}
+          attempts={attempts}
           actions={resultsActions}
           onViewAttempts={() =>
             window.open(
               getBoardExplorerUrl(
                 { name: explorerName, position: initialPosition },
-                [...results.map(resultToNamedSolution), ...revealedSolutions],
+                [...attempts.map(attemptToNamedSolution), ...revealedSolutions],
               ),
               '_blank',
             )
@@ -360,23 +418,4 @@ const StartedSoloPuzzle = ({
       </RenderWhen>
     </>
   );
-};
-
-export const SoloPuzzle = ({
-  autoStart = false,
-  ...props
-}: SoloPuzzleProps & { autoStart?: boolean }) => {
-  const [isStarted, setIsStarted] = useState(autoStart);
-
-  if (!isStarted) {
-    return (
-      <UnstartedSoloPuzzle
-        title={props.title}
-        panelActions={props.panelActions}
-        onStart={() => setIsStarted(true)}
-      />
-    );
-  }
-
-  return <StartedSoloPuzzle {...props} />;
 };

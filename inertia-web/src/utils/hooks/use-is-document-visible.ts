@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 
-const getIsDocumentVisible = () => document.visibilityState === 'visible';
+export const getIsDocumentVisible = () =>
+  document.visibilityState === 'visible';
 
 export const useIsDocumentVisible = () => {
   const [isDocumentVisible, setIsDocumentVisible] =
