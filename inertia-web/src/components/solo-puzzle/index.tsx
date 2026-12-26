@@ -22,7 +22,7 @@ import {
   abandonAttempt,
   clearMoves,
   Finished,
-  isFinishingOutcome,
+  getElapsedMillis,
   move,
   NOT_STARTED,
   play,
@@ -268,16 +268,18 @@ const ActiveSoloPuzzle = ({
   initialPosition,
   solo,
   state,
+  isResultsOpen,
+  setIsResultsOpen,
   checkSolution,
   revealedSolutions = [],
 }: SoloPuzzleProps & {
   solo: SoloControls;
   state: Playing | Finished;
+  isResultsOpen: boolean;
+  setIsResultsOpen: (isOpen: boolean) => void;
 }) => {
   const { moves, attempts } = state;
   const isFinished = state.type === 'finished';
-
-  const [isResultsOpen, setIsResultsOpen] = useState(false);
 
   const resetButton = useRef<HTMLDivElement>(null);
   const emphasizeReset = () => shake(resetButton.current);
@@ -311,12 +313,15 @@ const ActiveSoloPuzzle = ({
       return;
     }
     const solution = updated.moves;
+    const timeMillis = getElapsedMillis(updated, Date.now());
     checkSolution(solution)
       .then((outcome) => {
-        if (isFinishingOutcome(outcome)) {
+        const { type } = solo.update(
+          recordAttempt({ timeMillis, outcome, solution }),
+        );
+        if (type === 'finished') {
           setIsResultsOpen(true);
         }
-        solo.update(recordAttempt(solution, outcome));
       })
       .catch((err) => console.log(err));
   };
@@ -377,6 +382,7 @@ export const SoloPuzzle = ({
 }: SoloPuzzleProps & { autoStart?: boolean }) => {
   const solo = useSoloState({ autoStart });
   const state = solo.state.value;
+  const [isResultsOpen, setIsResultsOpen] = useState(false);
 
   if (state.type === 'notStarted' || state.type === 'paused') {
     return (
@@ -388,5 +394,13 @@ export const SoloPuzzle = ({
     );
   }
 
-  return <ActiveSoloPuzzle {...props} solo={solo} state={state} />;
+  return (
+    <ActiveSoloPuzzle
+      {...props}
+      solo={solo}
+      state={state}
+      isResultsOpen={isResultsOpen}
+      setIsResultsOpen={setIsResultsOpen}
+    />
+  );
 };

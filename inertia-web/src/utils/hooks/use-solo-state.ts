@@ -1,4 +1,9 @@
-import { useComputed, useSignal, useSignalEffect } from '@preact/signals';
+import {
+  ReadonlySignal,
+  useComputed,
+  useSignal,
+  useSignalEffect,
+} from '@preact/signals';
 import {
   getElapsedMillis,
   NOT_STARTED,
@@ -9,7 +14,17 @@ import {
 } from '../solo-state';
 import { getIsDocumentVisible } from './use-is-document-visible';
 
-export const useSoloState = ({ autoStart }: { autoStart: boolean }) => {
+export type SoloControls = {
+  state: ReadonlySignal<SoloState>;
+  timeMillis: ReadonlySignal<number>;
+  update: (transition: SoloTransition) => SoloState;
+};
+
+export const useSoloState = ({
+  autoStart,
+}: {
+  autoStart: boolean;
+}): SoloControls => {
   const state = useSignal<SoloState>(
     autoStart && getIsDocumentVisible()
       ? play(NOT_STARTED, Date.now())
@@ -53,5 +68,3 @@ export const useSoloState = ({ autoStart }: { autoStart: boolean }) => {
 
   return { state, timeMillis, update };
 };
-
-export type SoloControls = ReturnType<typeof useSoloState>;

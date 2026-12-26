@@ -29,7 +29,7 @@ const FINISHING_OUTCOMES: CheckSolutionResult[] = [
   CHECK_SOLUTION_RESULTS.SuperiorSolution,
 ];
 
-export const isFinishingOutcome = (outcome: CheckSolutionResult) =>
+const isFinishingOutcome = (outcome: CheckSolutionResult) =>
   FINISHING_OUTCOMES.includes(outcome);
 
 export const getElapsedMillis = (state: SoloState, now: number) => {
@@ -91,21 +91,20 @@ export const clearMoves: SoloTransition = (state) => {
 };
 
 export const recordAttempt =
-  (solution: Solution, outcome: CheckSolutionResult): SoloTransition =>
-  (state, now) => {
+  (attempt: SoloAttempt): SoloTransition =>
+  (state) => {
     if (state.type === 'notStarted') {
       return state;
     }
-    const timeMillis = getElapsedMillis(state, now);
-    const attempts = [...state.attempts, { timeMillis, outcome, solution }];
-    if (!isFinishingOutcome(outcome)) {
+    const attempts = [...state.attempts, attempt];
+    if (state.type === 'finished' || !isFinishingOutcome(attempt.outcome)) {
       return { ...state, attempts };
     }
     return {
       type: 'finished',
-      moves: state.moves,
+      moves: attempt.solution,
       attempts,
-      elapsedMillis: timeMillis,
+      elapsedMillis: attempt.timeMillis,
     };
   };
 
@@ -113,9 +112,10 @@ export const abandonAttempt: SoloTransition = (state, now) => {
   if (state.type !== 'playing') {
     return state;
   }
-  const record = recordAttempt(
-    state.moves,
-    CHECK_SOLUTION_RESULTS.NotASolution,
-  );
-  return clearMoves(record(state, now), now);
+  const attempt = {
+    timeMillis: getElapsedMillis(state, now),
+    outcome: CHECK_SOLUTION_RESULTS.NotASolution,
+    solution: state.moves,
+  };
+  return { ...state, moves: [], attempts: [...state.attempts, attempt] };
 };
