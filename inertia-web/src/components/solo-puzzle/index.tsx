@@ -11,7 +11,6 @@ import {
   Solution,
   SolutionStep,
 } from 'inertia-core';
-import { RenderWhen } from '../utils/RenderWhen';
 import { PanelTitle } from '../panel-title';
 import { Divider } from '../divider';
 import { ThemedButton } from '../themed-form';
@@ -113,19 +112,27 @@ const attemptToNamedSolution = (attempt: SoloAttempt) => ({
 
 const ResultsModal = ({
   title,
-  shareableResultLines,
+  share,
+  attempts,
   actions,
   onViewAttempts,
   onClose,
 }: {
   title: string;
-  shareableResultLines: string[];
+  share: SoloPuzzleProps['share'];
+  attempts: SoloAttempt[];
   actions?: ComponentChildren;
   onViewAttempts: () => void;
   onClose: () => void;
 }) => {
   const copiedPopupElement = useRef<HTMLDivElement>(null);
   const popup = usePopup();
+  const shareableResultLines = [
+    `${ASTRONAUT} ${share.title}`,
+    ...(share.subtitle == null ? [] : [`${STAR} ${share.subtitle}`]),
+    '',
+    ...attempts.map(attemptToShareableLine),
+  ];
 
   return (
     <Modal onClose={onClose}>
@@ -260,23 +267,19 @@ export const IdleSoloPuzzle = ({
 
 const ActiveSoloPuzzle = ({
   title,
-  resultsTitle = 'Results',
-  explorerName = title,
-  share,
   panelActions,
-  resultsActions,
   initialPosition,
+  checkSolution,
   solo,
   state,
-  isResultsOpen,
-  setIsResultsOpen,
-  checkSolution,
-  revealedSolutions = [],
-}: SoloPuzzleProps & {
+  onOpenResults,
+}: Pick<
+  SoloPuzzleProps,
+  'title' | 'panelActions' | 'initialPosition' | 'checkSolution'
+> & {
   solo: SoloControls;
   state: Playing | Finished;
-  isResultsOpen: boolean;
-  setIsResultsOpen: (isOpen: boolean) => void;
+  onOpenResults: () => void;
 }) => {
   const { moves, attempts } = state;
   const isFinished = state.type === 'finished';
@@ -289,12 +292,6 @@ const ActiveSoloPuzzle = ({
     actor_squares: apply_solution(initialPosition, moves),
   };
   const isSolution = is_solution(initialPosition, moves);
-  const shareableResultLines = [
-    `${ASTRONAUT} ${share.title}`,
-    ...(share.subtitle == null ? [] : [`${STAR} ${share.subtitle}`]),
-    '',
-    ...attempts.map(attemptToShareableLine),
-  ];
 
   useEffect(() => {
     let interval: ReturnType<typeof setInterval> | undefined;
@@ -320,7 +317,7 @@ const ActiveSoloPuzzle = ({
           recordAttempt({ timeMillis, outcome, solution }),
         );
         if (type === 'finished') {
-          setIsResultsOpen(true);
+          onOpenResults();
         }
       })
       .catch((err) => console.log(err));
@@ -330,77 +327,82 @@ const ActiveSoloPuzzle = ({
     solo.update(isSolution ? clearMoves : abandonAttempt);
 
   return (
-    <>
-      <FlexCenter wrap>
-        <SoloPanel title={title} state={state} timeMillis={solo.timeMillis}>
-          <div ref={resetButton}>
-            <ThemedButton
-              disabled={moves.length === 0 || isFinished}
-              onClick={handleReset}
-            >
-              Reset
-            </ThemedButton>
-          </div>
+    <FlexCenter wrap>
+      <SoloPanel title={title} state={state} timeMillis={solo.timeMillis}>
+        <div ref={resetButton}>
           <ThemedButton
-            disabled={attempts.length === 0}
-            onClick={() => setIsResultsOpen(true)}
+            disabled={moves.length === 0 || isFinished}
+            onClick={handleReset}
           >
-            Results
+            Reset
           </ThemedButton>
-          {panelActions}
-        </SoloPanel>
-        <PlayableBoard
-          position={position}
-          interactive={!isSolution && !isFinished}
-          onMoveActor={onMoveActor}
+        </div>
+        <ThemedButton disabled={attempts.length === 0} onClick={onOpenResults}>
+          Results
+        </ThemedButton>
+        {panelActions}
+      </SoloPanel>
+      <PlayableBoard
+        position={position}
+        interactive={!isSolution && !isFinished}
+        onMoveActor={onMoveActor}
+      />
+    </FlexCenter>
+  );
+};
+
+export const SoloPuzzle = ({
+  autoStart = false,
+  title,
+  resultsTitle = 'Results',
+  explorerName = title,
+  share,
+  panelActions,
+  resultsActions,
+  initialPosition,
+  checkSolution,
+  revealedSolutions = [],
+}: SoloPuzzleProps & { autoStart?: boolean }) => {
+  const solo = useSoloState({ autoStart });
+  const state = solo.state.value;
+  const [isResultsOpen, setIsResultsOpen] = useState(false);
+
+  return (
+    <>
+      {state.type === 'notStarted' || state.type === 'paused' ? (
+        <IdleSoloPuzzle title={title} panelActions={panelActions} solo={solo} />
+      ) : (
+        <ActiveSoloPuzzle
+          title={title}
+          panelActions={panelActions}
+          initialPosition={initialPosition}
+          checkSolution={checkSolution}
+          solo={solo}
+          state={state}
+          onOpenResults={() => setIsResultsOpen(true)}
         />
-      </FlexCenter>
-      <RenderWhen when={isResultsOpen}>
+      )}
+      {isResultsOpen && state.type !== 'notStarted' && (
         <ResultsModal
           title={resultsTitle}
-          shareableResultLines={shareableResultLines}
+          share={share}
+          attempts={state.attempts}
           actions={resultsActions}
           onViewAttempts={() =>
             window.open(
               getBoardExplorerUrl(
                 { name: explorerName, position: initialPosition },
-                [...attempts.map(attemptToNamedSolution), ...revealedSolutions],
+                [
+                  ...state.attempts.map(attemptToNamedSolution),
+                  ...revealedSolutions,
+                ],
               ),
               '_blank',
             )
           }
           onClose={() => setIsResultsOpen(false)}
         />
-      </RenderWhen>
+      )}
     </>
-  );
-};
-
-export const SoloPuzzle = ({
-  autoStart = false,
-  ...props
-}: SoloPuzzleProps & { autoStart?: boolean }) => {
-  const solo = useSoloState({ autoStart });
-  const state = solo.state.value;
-  const [isResultsOpen, setIsResultsOpen] = useState(false);
-
-  if (state.type === 'notStarted' || state.type === 'paused') {
-    return (
-      <IdleSoloPuzzle
-        title={props.title}
-        panelActions={props.panelActions}
-        solo={solo}
-      />
-    );
-  }
-
-  return (
-    <ActiveSoloPuzzle
-      {...props}
-      solo={solo}
-      state={state}
-      isResultsOpen={isResultsOpen}
-      setIsResultsOpen={setIsResultsOpen}
-    />
   );
 };
