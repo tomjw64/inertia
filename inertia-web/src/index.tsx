@@ -1,14 +1,6 @@
-import '@fontsource/chakra-petch/latin-300.css';
-import '@fontsource/chakra-petch/latin-400.css';
-import '@fontsource/chakra-petch/latin-500.css';
-import '@fontsource/chakra-petch/latin-600.css';
-import '@fontsource/chakra-petch/latin-700.css';
 import '@fontsource/chivo-mono/latin-400.css';
 import App from './app';
 import { render } from 'preact';
-
-// Text would otherwise flash the first time that each weight is used.
-document.fonts.forEach((font) => font.load());
 
 const anchor = document.body.querySelector('#app');
 if (anchor) {

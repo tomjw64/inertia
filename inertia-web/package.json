@@ -10,7 +10,6 @@
     "format:check": "prettier --check ."
   },
   "dependencies": {
-    "@fontsource/chakra-petch": "^6.0.0",
     "@fontsource/chivo-mono": "^6.0.0",
     "@material-symbols/svg-600": "^0.50.0",
     "@preact/signals": "^2.11.4",
@@ -26,6 +25,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@fontsource/chakra-petch": "^6.0.0",
     "@types/three": "^0.176.0",
     "css-loader": "^6.9.0",
     "eslint": "^10.16.0",
