@@ -17,7 +17,7 @@ const publishSegmentEdges = (track: HTMLDivElement | null) => {
   if (track == null) {
     return;
   }
-  const segments = Array.from(track.querySelectorAll('button'));
+  const segments = track.querySelectorAll('button');
   const observer = new ResizeObserver(() =>
     segments.forEach(({ offsetLeft, offsetWidth }, index) => {
       track.style.setProperty(`--left-${index}`, `${offsetLeft}px`);
@@ -116,6 +116,7 @@ export const PillRangeSelect = <T extends string>({
             data-label={option}
             aria-pressed={isSelected}
             onClick={(event) => {
+              // The track already handles presses from a mouse or a finger.
               const isFromKeyboard = event.detail === 0;
               if (isFromKeyboard) {
                 pick(index);
