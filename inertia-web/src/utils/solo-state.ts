@@ -20,6 +20,8 @@ export type Finished = SoloPlay & { type: 'finished' };
 
 export type SoloState = NotStarted | Playing | Paused | Finished;
 
+export type SoloTransition = (state: SoloState, now: number) => SoloState;
+
 export const NOT_STARTED: SoloState = { type: 'notStarted' };
 
 const FINISHING_OUTCOMES: CheckSolutionResult[] = [
@@ -42,7 +44,7 @@ export const getElapsedMillis = (state: SoloState, now: number) => {
   }
 };
 
-export const play = (state: SoloState, now: number): SoloState => {
+export const play: SoloTransition = (state, now) => {
   switch (state.type) {
     case 'notStarted':
       return {
@@ -60,7 +62,7 @@ export const play = (state: SoloState, now: number): SoloState => {
   }
 };
 
-export const pause = (state: SoloState, now: number): SoloState => {
+export const pause: SoloTransition = (state, now) => {
   if (state.type !== 'playing') {
     return state;
   }
@@ -72,47 +74,48 @@ export const pause = (state: SoloState, now: number): SoloState => {
   };
 };
 
-export const move = (state: SoloState, step: SolutionStep): SoloState => {
-  if (state.type !== 'playing') {
-    return state;
-  }
-  return { ...state, moves: [...state.moves, step] };
-};
+export const move =
+  (step: SolutionStep): SoloTransition =>
+  (state) => {
+    if (state.type !== 'playing') {
+      return state;
+    }
+    return { ...state, moves: [...state.moves, step] };
+  };
 
-export const clearMoves = (state: SoloState): SoloState => {
+export const clearMoves: SoloTransition = (state) => {
   if (state.type !== 'playing') {
     return state;
   }
   return { ...state, moves: [] };
 };
 
-export const recordAttempt = (
-  state: SoloState,
-  solution: Solution,
-  outcome: CheckSolutionResult,
-  now: number,
-): SoloState => {
-  if (state.type === 'notStarted') {
-    return state;
-  }
-  const timeMillis = getElapsedMillis(state, now);
-  const attempts = [...state.attempts, { timeMillis, outcome, solution }];
-  if (!isFinishingOutcome(outcome)) {
-    return { ...state, attempts };
-  }
-  return {
-    type: 'finished',
-    moves: state.moves,
-    attempts,
-    elapsedMillis: timeMillis,
+export const recordAttempt =
+  (solution: Solution, outcome: CheckSolutionResult): SoloTransition =>
+  (state, now) => {
+    if (state.type === 'notStarted') {
+      return state;
+    }
+    const timeMillis = getElapsedMillis(state, now);
+    const attempts = [...state.attempts, { timeMillis, outcome, solution }];
+    if (!isFinishingOutcome(outcome)) {
+      return { ...state, attempts };
+    }
+    return {
+      type: 'finished',
+      moves: state.moves,
+      attempts,
+      elapsedMillis: timeMillis,
+    };
   };
-};
 
-export const abandonAttempt = (state: SoloState, now: number): SoloState => {
+export const abandonAttempt: SoloTransition = (state, now) => {
   if (state.type !== 'playing') {
     return state;
   }
-  return clearMoves(
-    recordAttempt(state, state.moves, CHECK_SOLUTION_RESULTS.NotASolution, now),
+  const record = recordAttempt(
+    state.moves,
+    CHECK_SOLUTION_RESULTS.NotASolution,
   );
+  return clearMoves(record(state, now), now);
 };

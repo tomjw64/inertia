@@ -1,15 +1,11 @@
 import { useComputed, useSignal, useSignalEffect } from '@preact/signals';
-import { CheckSolutionResult, Solution, SolutionStep } from 'inertia-core';
 import {
-  abandonAttempt,
-  clearMoves,
   getElapsedMillis,
-  move,
   NOT_STARTED,
   pause,
   play,
-  recordAttempt,
   SoloState,
+  SoloTransition,
 } from '../solo-state';
 import { getIsDocumentVisible } from './use-is-document-visible';
 
@@ -20,8 +16,10 @@ export const useSoloState = ({ autoStart }: { autoStart: boolean }) => {
       : NOT_STARTED,
   );
 
-  const update = (transition: (state: SoloState, now: number) => SoloState) => {
-    state.value = transition(state.peek(), Date.now());
+  const update = (transition: SoloTransition) => {
+    const updated = transition(state.peek(), Date.now());
+    state.value = updated;
+    return updated;
   };
 
   useSignalEffect(() => {
@@ -49,16 +47,11 @@ export const useSoloState = ({ autoStart }: { autoStart: boolean }) => {
     return () => cancelAnimationFrame(frame);
   });
 
-  return {
-    state,
-    timeMillis: useComputed(() => getElapsedMillis(state.value, now.value)),
-    play: () => update(play),
-    move: (step: SolutionStep) => update((current) => move(current, step)),
-    clearMoves: () => update(clearMoves),
-    abandonAttempt: () => update(abandonAttempt),
-    recordAttempt: (solution: Solution, outcome: CheckSolutionResult) =>
-      update((current, now) => recordAttempt(current, solution, outcome, now)),
-  };
+  const timeMillis = useComputed(() =>
+    getElapsedMillis(state.value, now.value),
+  );
+
+  return { state, timeMillis, update };
 };
 
 export type SoloControls = ReturnType<typeof useSoloState>;

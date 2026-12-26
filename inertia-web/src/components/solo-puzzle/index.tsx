@@ -19,10 +19,15 @@ import { Inset } from '../inset';
 import { CHECK_SOLUTION_RESULTS } from '../../utils/check-solution-result';
 import { mmssccFormat } from '../../utils/time';
 import {
+  abandonAttempt,
+  clearMoves,
   Finished,
   isFinishingOutcome,
+  move,
   NOT_STARTED,
+  play,
   Playing,
+  recordAttempt,
   SoloAttempt,
   SoloState,
 } from '../../utils/solo-state';
@@ -240,7 +245,10 @@ export const IdleSoloPuzzle = ({
         state={state}
         timeMillis={solo?.timeMillis ?? UNSTARTED_TIME}
       >
-        <ThemedButton disabled={solo == null} onClick={() => solo?.play()}>
+        <ThemedButton
+          disabled={solo == null}
+          onClick={() => solo?.update(play)}
+        >
           {state.type === 'notStarted' ? 'Start' : 'Resume'}
         </ThemedButton>
         {panelActions}
@@ -295,8 +303,7 @@ const ActiveSoloPuzzle = ({
   }, [isFinished, isSolution]);
 
   const onMoveActor = (step: SolutionStep) => {
-    solo.move(step);
-    const updated = solo.state.peek();
+    const updated = solo.update(move(step));
     if (
       updated.type !== 'playing' ||
       !is_solution(initialPosition, updated.moves)
@@ -309,12 +316,13 @@ const ActiveSoloPuzzle = ({
         if (isFinishingOutcome(outcome)) {
           setIsResultsOpen(true);
         }
-        solo.recordAttempt(solution, outcome);
+        solo.update(recordAttempt(solution, outcome));
       })
       .catch((err) => console.log(err));
   };
 
-  const handleReset = isSolution ? solo.clearMoves : solo.abandonAttempt;
+  const handleReset = () =>
+    solo.update(isSolution ? clearMoves : abandonAttempt);
 
   return (
     <>
