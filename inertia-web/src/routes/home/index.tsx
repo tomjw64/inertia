@@ -26,6 +26,9 @@ import { PillRangeSelect, Range } from '../../components/pill-range-select';
 
 const DEFAULT_DIFFICULTIES: Range<Difficulty> = { min: 'Easiest', max: 'Hard' };
 
+const describeDifficulties = ({ min, max }: Range<Difficulty>) =>
+  min === max ? `${min} only` : `${min} to ${max}`;
+
 const toDifficultySearch = ({ min, max }: Range<Difficulty>) => ({
   minDifficulty: min,
   maxDifficulty: max,
@@ -71,8 +74,12 @@ const DifficultyRangeLinkButton = ({
       <FullWidth>
         <Expandable expanded={isOptionsExpanded}>
           <div className={style.difficulty}>
+            <div className={style.difficultyLabel}>
+              <ThemedFormLabel>Difficulty</ThemedFormLabel>
+              {describeDifficulties(difficulties)}
+            </div>
             <PillRangeSelect
-              label="Difficulty"
+              ariaLabel="Difficulty"
               options={DIFFICULTIES}
               value={difficulties}
               onChange={setDifficulties}

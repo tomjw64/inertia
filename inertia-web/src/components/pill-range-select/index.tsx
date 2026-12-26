@@ -2,7 +2,6 @@ import { TargetedPointerEvent } from 'preact';
 import { useState } from 'preact/hooks';
 import classNames from 'classnames';
 import style from './style.module.scss';
-import { FieldLabel } from '../field-label';
 
 export type Range<T> = { min: T; max: T };
 
@@ -12,9 +11,6 @@ const spanOf = (a: number, b: number): Range<number> => ({
   min: Math.min(a, b),
   max: Math.max(a, b),
 });
-
-const describeRange = <T extends string>({ min, max }: Range<T>) =>
-  min === max ? `${min} only` : `${min} to ${max}`;
 
 // CSS anchor positioning can replace this once Firefox animates `anchor()`.
 const publishSegmentEdges = (track: HTMLDivElement | null) => {
@@ -36,12 +32,12 @@ const publishSegmentEdges = (track: HTMLDivElement | null) => {
 };
 
 export const PillRangeSelect = <T extends string>({
-  label,
+  ariaLabel,
   options,
   value,
   onChange,
 }: {
-  label: string;
+  ariaLabel: string;
   options: readonly T[];
   value: Range<T>;
   onChange: (value: Range<T>) => void;
@@ -92,47 +88,44 @@ export const PillRangeSelect = <T extends string>({
   const endDrag = () => setDrag(undefined);
 
   return (
-    <div>
-      <FieldLabel text={label}>{describeRange(value)}</FieldLabel>
-      <div
-        ref={publishSegmentEdges}
-        className={style.track}
-        role="group"
-        aria-label={label}
-        onPointerDown={startDrag}
-        onPointerMove={continueDrag}
-        onPointerUp={endDrag}
-        onPointerCancel={endDrag}
-      >
-        <span
-          className={style.thumb}
-          style={{
-            left: `var(--left-${selected.min})`,
-            right: `calc(100% - var(--right-${selected.max}))`,
-          }}
-        />
-        {options.map((option, index) => {
-          const isSelected = index >= selected.min && index <= selected.max;
-          return (
-            <button
-              key={option}
-              className={classNames(style.option, {
-                [style.selected]: isSelected,
-              })}
-              data-label={option}
-              aria-pressed={isSelected}
-              onClick={(event) => {
-                const isFromKeyboard = event.detail === 0;
-                if (isFromKeyboard) {
-                  pick(index);
-                }
-              }}
-            >
-              {option}
-            </button>
-          );
-        })}
-      </div>
+    <div
+      ref={publishSegmentEdges}
+      className={style.track}
+      role="group"
+      aria-label={ariaLabel}
+      onPointerDown={startDrag}
+      onPointerMove={continueDrag}
+      onPointerUp={endDrag}
+      onPointerCancel={endDrag}
+    >
+      <span
+        className={style.thumb}
+        style={{
+          left: `var(--left-${selected.min})`,
+          right: `calc(100% - var(--right-${selected.max}))`,
+        }}
+      />
+      {options.map((option, index) => {
+        const isSelected = index >= selected.min && index <= selected.max;
+        return (
+          <button
+            key={option}
+            className={classNames(style.option, {
+              [style.selected]: isSelected,
+            })}
+            data-label={option}
+            aria-pressed={isSelected}
+            onClick={(event) => {
+              const isFromKeyboard = event.detail === 0;
+              if (isFromKeyboard) {
+                pick(index);
+              }
+            }}
+          >
+            {option}
+          </button>
+        );
+      })}
     </div>
   );
 };
