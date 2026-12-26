@@ -16,8 +16,6 @@ module.exports = (env, argv) => ({
     path: path.resolve(__dirname, 'dist'),
     filename: './bundle.js',
     publicPath: '/',
-    // The font preloads in index.html depend on these names.
-    assetModuleFilename: '[name][ext]',
   },
   module: {
     rules: [
