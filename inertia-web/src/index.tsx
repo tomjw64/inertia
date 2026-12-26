@@ -1,4 +1,3 @@
-import '@fontsource/chivo-mono/latin-400.css';
 import App from './app';
 import { render } from 'preact';
 

@@ -5,6 +5,24 @@
 # ///
 """Combines the weights of Chakra Petch into one variable font.
 
+Chakra Petch is published as one file per weight. Each letter in a file is an
+outline that is made of points. Most letters have the same points in every weight,
+and only the positions of the points differ. For example, the points on the left and
+right sides of a capital "I" are further apart in bold than in regular.
+
+A variable font stores the regular position of each point, and how far the point
+moves to reach each of the other weights. A browser can then draw any weight, such
+as 450, by moving each point part of the way.
+
+The script works in four steps:
+1. Open the file of each weight.
+2. Make every letter blendable. A few letters have different points in each weight,
+   so there is no way to tell which point moves where. These letters get their
+   regular outline in every weight, and do not become lighter or bolder.
+3. Describe the range of weights, and which file belongs to which weight.
+4. Let fontTools compare the files, work out how far each point moves, and save the
+   result as one font.
+
 Run `npm ci` first, then `script/build-font.py`. The same package version always
 produces the same file.
 """
@@ -19,9 +37,7 @@ WEB = Path(__file__).parent.parent
 PACKAGE = WEB / "node_modules/@fontsource/chakra-petch/files"
 OUTPUT = WEB / "public/chakra-petch.woff2"
 
-# These letters have different points in each weight, so they cannot be blended.
-# They keep their regular shape at every weight.
-UNBLENDABLE = ("Oslash", "oslash", "oe")
+UNBLENDABLE_LETTERS = ("Oslash", "oslash", "oe")
 
 fonts = {
     weight: TTFont(
@@ -32,9 +48,10 @@ fonts = {
 regular = fonts[400]
 
 for font in fonts.values():
-    for letter in UNBLENDABLE:
-        font["glyf"][letter] = regular["glyf"][letter]
-        font["hmtx"][letter] = regular["hmtx"][letter]
+    outlines, widths = font["glyf"], font["hmtx"]
+    for letter in UNBLENDABLE_LETTERS:
+        outlines[letter] = regular["glyf"][letter]
+        widths[letter] = regular["hmtx"][letter]
 
 design = DesignSpaceDocument()
 design.addAxisDescriptor(
