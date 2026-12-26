@@ -14,17 +14,17 @@ import {
 } from '../solo-state';
 import { getIsDocumentVisible } from './use-is-document-visible';
 
-export type SoloControls = {
+export type SoloSession = {
   state: ReadonlySignal<SoloState>;
   timeMillis: ReadonlySignal<number>;
   update: (transition: SoloTransition) => SoloState;
 };
 
-export const useSoloState = ({
+export const useSoloSession = ({
   autoStart,
 }: {
   autoStart: boolean;
-}): SoloControls => {
+}): SoloSession => {
   const state = useSignal<SoloState>(
     autoStart && getIsDocumentVisible()
       ? play(NOT_STARTED, Date.now())

@@ -31,7 +31,10 @@ import {
   SoloAttempt,
   SoloState,
 } from '../../utils/solo-state';
-import { SoloControls, useSoloState } from '../../utils/hooks/use-solo-state';
+import {
+  SoloSession,
+  useSoloSession,
+} from '../../utils/hooks/use-solo-session';
 import style from './style.module.scss';
 import { SolveStats } from '../solve-stats';
 import { minBy } from 'es-toolkit';
@@ -111,6 +114,8 @@ const attemptToNamedSolution = (attempt: SoloAttempt) => ({
   solution: attempt.solution,
 });
 
+type ShareHeading = { title: string; subtitle?: string };
+
 const ResultsModal = ({
   title,
   share,
@@ -120,7 +125,7 @@ const ResultsModal = ({
   onClose,
 }: {
   title: string;
-  share: SoloPuzzleProps['share'];
+  share: ShareHeading;
   attempts: SoloAttempt[];
   actions?: ComponentChildren;
   onViewAttempts: () => void;
@@ -189,7 +194,7 @@ type SoloPuzzleProps = {
   title: string;
   resultsTitle?: string;
   explorerName?: string;
-  share: { title: string; subtitle?: string };
+  share: ShareHeading;
   panelActions?: ComponentChildren;
   resultsActions?: ComponentChildren;
   initialPosition: Position;
@@ -245,23 +250,23 @@ const SoloPanel = ({
 export const IdleSoloPuzzle = ({
   title,
   panelActions,
-  solo,
+  session,
 }: {
   title: string;
   panelActions?: ComponentChildren;
-  solo?: SoloControls;
+  session?: SoloSession;
 }) => {
-  const state = solo?.state.value ?? NOT_STARTED;
+  const state = session?.state.value ?? NOT_STARTED;
   return (
     <FlexCenter wrap>
       <SoloPanel
         title={title}
         state={state}
-        timeMillis={solo?.timeMillis ?? UNSTARTED_TIME}
+        timeMillis={session?.timeMillis ?? UNSTARTED_TIME}
       >
         <ThemedButton
-          disabled={solo == null}
-          onClick={() => solo?.update(play)}
+          disabled={session == null}
+          onClick={() => session?.update(play)}
         >
           {state.type === 'notStarted' ? 'Start' : 'Resume'}
         </ThemedButton>
@@ -276,7 +281,7 @@ type SoloPuzzleViewProps = Pick<
   SoloPuzzleProps,
   'title' | 'panelActions' | 'initialPosition' | 'checkSolution'
 > & {
-  solo: SoloControls;
+  session: SoloSession;
   onOpenResults: () => void;
 };
 
@@ -285,7 +290,7 @@ const ActiveSoloPuzzle = ({
   panelActions,
   initialPosition,
   checkSolution,
-  solo,
+  session,
   state,
   onOpenResults,
 }: SoloPuzzleViewProps & { state: Playing | Finished }) => {
@@ -310,7 +315,7 @@ const ActiveSoloPuzzle = ({
   }, [isFinished, isSolution]);
 
   const onMoveActor = (step: SolutionStep) => {
-    const updated = solo.update(move(step));
+    const updated = session.update(move(step));
     if (
       updated.type !== 'playing' ||
       !is_solution(initialPosition, updated.moves)
@@ -321,7 +326,7 @@ const ActiveSoloPuzzle = ({
     const timeMillis = getElapsedMillis(updated, Date.now());
     checkSolution(solution)
       .then((outcome) => {
-        const { type } = solo.update(
+        const { type } = session.update(
           recordAttempt({ timeMillis, outcome, solution }),
         );
         if (type === 'finished') {
@@ -332,11 +337,11 @@ const ActiveSoloPuzzle = ({
   };
 
   const handleReset = () =>
-    solo.update(isSolution ? clearMoves : abandonAttempt);
+    session.update(isSolution ? clearMoves : abandonAttempt);
 
   return (
     <FlexCenter wrap>
-      <SoloPanel title={title} state={state} timeMillis={solo.timeMillis}>
+      <SoloPanel title={title} state={state} timeMillis={session.timeMillis}>
         <div ref={resetButton}>
           <ThemedButton
             disabled={moves.length === 0 || isFinished}
@@ -360,12 +365,16 @@ const ActiveSoloPuzzle = ({
 };
 
 const SoloPuzzleView = (props: SoloPuzzleViewProps) => {
-  const { title, panelActions, solo } = props;
-  const state = solo.state.value;
+  const { title, panelActions, session } = props;
+  const state = session.state.value;
 
   if (state.type === 'notStarted' || state.type === 'paused') {
     return (
-      <IdleSoloPuzzle title={title} panelActions={panelActions} solo={solo} />
+      <IdleSoloPuzzle
+        title={title}
+        panelActions={panelActions}
+        session={session}
+      />
     );
   }
 
@@ -384,8 +393,8 @@ export const SoloPuzzle = ({
   checkSolution,
   revealedSolutions = [],
 }: SoloPuzzleProps & { autoStart?: boolean }) => {
-  const solo = useSoloState({ autoStart });
-  const { attempts } = getStats(solo.state.value);
+  const session = useSoloSession({ autoStart });
+  const { attempts } = getStats(session.state.value);
   const [isResultsOpen, setIsResultsOpen] = useState(false);
 
   return (
@@ -395,7 +404,7 @@ export const SoloPuzzle = ({
         panelActions={panelActions}
         initialPosition={initialPosition}
         checkSolution={checkSolution}
-        solo={solo}
+        session={session}
         onOpenResults={() => setIsResultsOpen(true)}
       />
       <RenderWhen when={isResultsOpen}>
