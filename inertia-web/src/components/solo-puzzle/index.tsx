@@ -277,10 +277,11 @@ export const IdleSoloPuzzle = ({
   );
 };
 
-type SoloPuzzleViewProps = Pick<
-  SoloPuzzleProps,
-  'title' | 'panelActions' | 'initialPosition' | 'checkSolution'
-> & {
+type SoloPuzzleViewProps = {
+  title: string;
+  panelActions?: ComponentChildren;
+  initialPosition: Position;
+  checkSolution: (solution: Solution) => Promise<CheckSolutionResult>;
   session: SoloSession;
   onOpenResults: () => void;
 };
