@@ -4,6 +4,12 @@
 }
 
 @font-face {
+  font-family: 'Chakra Petch';
+  font-weight: bold;
+  src: url('/chakra-petch-bold.woff2') format('woff2');
+}
+
+@font-face {
   font-family: 'Chivo Mono';
   src: url('/chivo-mono.woff2') format('woff2');
 }
