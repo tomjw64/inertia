@@ -270,7 +270,9 @@ export const IdleSoloPuzzle = ({
         >
           {state.type === 'notStarted' ? 'Start' : 'Resume'}
         </ThemedButton>
-        {panelActions}
+        <RenderWhen when={state.type !== 'notStarted'}>
+          {panelActions}
+        </RenderWhen>
       </SoloPanel>
       <PlayableBoard position={HIDDEN_POSITION} />
     </FlexCenter>
