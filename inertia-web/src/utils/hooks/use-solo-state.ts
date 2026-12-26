@@ -36,9 +36,8 @@ export const useSoloState = ({ autoStart }: { autoStart: boolean }) => {
   });
 
   const now = useSignal(Date.now());
-  const isPlaying = useComputed(() => state.value.type === 'playing');
   useSignalEffect(() => {
-    if (!isPlaying.value) {
+    if (state.value.type !== 'playing') {
       return;
     }
     let frame: number;
