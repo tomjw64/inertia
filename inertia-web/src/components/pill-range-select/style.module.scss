@@ -1,0 +1,59 @@
+@use '../../styles/common.scss';
+
+$slide: 0.16s ease-out;
+$halfway: 0s 0.08s;
+$min-font-size: 11px;
+
+.track {
+  position: relative;
+  display: grid;
+  grid-auto-columns: auto;
+  grid-auto-flow: column;
+  padding: 4px;
+  border-radius: 0.9em;
+  background-color: common.$control-track-color;
+  box-shadow: common.$control-track-shadow;
+  cursor: pointer;
+  touch-action: pan-y;
+  user-select: none;
+}
+
+.thumb {
+  position: absolute;
+  top: 5px;
+  bottom: 6px;
+  border-radius: 0.65em;
+  background-color: white;
+  box-shadow: common.$control-thumb-shadow;
+  transition:
+    left $slide,
+    right $slide;
+}
+
+.option {
+  position: relative;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: max(0.8125em, $min-font-size);
+  color: #555;
+  transition:
+    color $slide,
+    font-weight $halfway;
+
+  // Reserves the width of the bold label so that selecting it moves nothing.
+  &::after {
+    content: attr(data-label);
+    display: block;
+    height: 0;
+    overflow: hidden;
+    visibility: hidden;
+    font-weight: bold;
+  }
+
+  &.selected {
+    font-weight: bold;
+    color: black;
+  }
+}

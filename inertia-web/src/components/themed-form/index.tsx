@@ -2,7 +2,6 @@ import {
   ComponentChildren,
   InputHTMLAttributes,
   MouseEventHandler,
-  SelectHTMLAttributes,
 } from 'preact';
 import style from './style.module.scss';
 import classNames from 'classnames';
@@ -104,31 +103,5 @@ export const ThemedInput = ({
       placeholder={placeholder}
       {...numericProps}
     />
-  );
-};
-
-export type SelectOption<T> = {
-  text: string;
-  value: T;
-};
-export const ThemedSelect = <T extends SelectHTMLAttributes['value']>({
-  options,
-  value,
-  onChange,
-}: {
-  options: SelectOption<T>[];
-  value: T;
-  onChange: (selected: T) => void;
-}) => {
-  return (
-    <select
-      className={style.select}
-      value={value}
-      onChange={(e) => onChange(e.currentTarget.value as T)}
-    >
-      {options.map(({ text, value }) => (
-        <option value={value}>{text}</option>
-      ))}
-    </select>
   );
 };
