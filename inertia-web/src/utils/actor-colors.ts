@@ -1,4 +1,4 @@
-const ACTOR_COLORS = ['red', 'blue', 'green', 'yellow'] as const;
+export const ACTOR_COLORS = ['red', 'blue', 'green', 'yellow'] as const;
 
 export type ActorColor = (typeof ACTOR_COLORS)[number];
 

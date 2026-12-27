@@ -18,6 +18,7 @@
 }
 
 .board {
+  position: relative;
   border: 2px solid common.$board-border-color;
   width: 94svmin;
   height: 94svmin;

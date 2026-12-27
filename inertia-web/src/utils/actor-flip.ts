@@ -1,0 +1,67 @@
+import { getActorIndex, ActorColor } from './actor-colors';
+
+export const ACTOR_FLIP_ATTR = 'data-animate-actor-flip-key';
+
+export const ACTOR_FLIP_ANIMATE_DURATION = 0.2;
+
+const SLIDE = {
+  duration: ACTOR_FLIP_ANIMATE_DURATION * 1000,
+  easing: 'ease-in-out',
+};
+const FLIGHT = { duration: 350, easing: 'cubic-bezier(0.65, 0, 0.35, 1)' };
+const FLIGHT_STAGGER_MILLIS = 40;
+
+export type ActorPose = {
+  x: number;
+  y: number;
+  size: number;
+  transform: DOMMatrix;
+};
+
+export const getActorPose = (actor: Element, board: DOMRect): ActorPose => {
+  const { width, transform } = getComputedStyle(actor);
+  const matrix = new DOMMatrix(transform);
+  const rect = actor.getBoundingClientRect();
+  return {
+    x: rect.x + rect.width / 2 - matrix.e - board.x,
+    y: rect.y + rect.height / 2 - matrix.f - board.y,
+    size: parseFloat(width),
+    transform: matrix,
+  };
+};
+
+const getFlipMatrix = (first: ActorPose, last: ActorPose) =>
+  last.transform
+    .inverse()
+    .multiply(new DOMMatrix().translate(first.x - last.x, first.y - last.y))
+    .multiply(first.transform)
+    .scale(first.size / last.size);
+
+const prefersReducedMotion = () =>
+  matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+export const animateActorFlip = async (
+  actor: Element,
+  color: ActorColor,
+  first: ActorPose,
+  last: ActorPose,
+) => {
+  const matrix = getFlipMatrix(first, last);
+  const isResized = Math.abs(Math.hypot(matrix.a, matrix.b) - 1) > 0.01;
+  const isMoved = Math.abs(matrix.e) >= 1 || Math.abs(matrix.f) >= 1;
+
+  if (!isResized && !isMoved) {
+    return;
+  }
+  if (isResized && prefersReducedMotion()) {
+    return;
+  }
+
+  const timing = isResized
+    ? { ...FLIGHT, delay: getActorIndex(color) * FLIGHT_STAGGER_MILLIS }
+    : SLIDE;
+  await actor.animate(
+    { transform: [matrix.toString(), 'none'] },
+    { ...timing, fill: 'backwards', composite: 'add' },
+  ).finished;
+};

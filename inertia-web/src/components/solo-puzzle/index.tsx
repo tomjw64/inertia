@@ -2,6 +2,7 @@ import { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { FlexCenter } from '../flex-center';
 import { PlayableBoard } from '../playable-board';
+import { ActorFormation } from '../space-layer';
 import { ThemedPanel } from '../themed-panel';
 import {
   apply_solution,
@@ -205,7 +206,7 @@ type SoloPuzzleProps = {
 
 const UNSTARTED_TIME = signal(0);
 const UNSTARTED_STATS = { moves: [], attempts: [] };
-const HIDDEN_POSITION = defaultPosition();
+const LOADING_POSITION = defaultPosition();
 
 const getStats = (state: SoloState) => {
   if (state.type === 'notStarted') {
@@ -248,36 +249,93 @@ const SoloPanel = ({
   );
 };
 
-export const IdleSoloPuzzle = ({
-  title,
-  panelActions,
-  session,
-}: {
-  title: string;
+const FORMATIONS: Record<SoloState['type'], ActorFormation> = {
+  notStarted: 'lineup',
+  paused: 'adrift',
+  playing: 'squares',
+  finished: 'squares',
+};
+
+export const LoadingSoloPuzzle = ({ title }: { title: string }) => (
+  <FlexCenter wrap>
+    <SoloPanel title={title} state={NOT_STARTED} timeMillis={UNSTARTED_TIME}>
+      <ThemedButton disabled>Start</ThemedButton>
+    </SoloPanel>
+    <PlayableBoard position={LOADING_POSITION} formation="lineup" />
+  </FlexCenter>
+);
+
+type SoloControlsProps = {
+  session: SoloSession;
+  isSolution: boolean;
+  onOpenResults: () => void;
   panelActions?: ComponentChildren;
-  session?: SoloSession;
-}) => {
-  const state = session?.state.value ?? NOT_STARTED;
+};
+
+const ActiveSoloControls = ({
+  session,
+  isSolution,
+  onOpenResults,
+  panelActions,
+  state,
+}: SoloControlsProps & { state: Playing | Finished }) => {
+  const { moves, attempts } = state;
+  const isFinished = state.type === 'finished';
+
+  const resetButton = useRef<HTMLDivElement>(null);
+  const emphasizeReset = () => shake(resetButton.current);
+
+  useEffect(() => {
+    let interval: ReturnType<typeof setInterval> | undefined;
+    if (isSolution && !isFinished) {
+      interval = setInterval(emphasizeReset, 2000);
+    }
+    return () => clearInterval(interval);
+  }, [isFinished, isSolution]);
+
   return (
-    <FlexCenter wrap>
-      <SoloPanel
-        title={title}
-        state={state}
-        timeMillis={session?.timeMillis ?? UNSTARTED_TIME}
-      >
+    <>
+      <ThemedButton disabled={isFinished} onClick={() => session.update(pause)}>
+        Pause
+      </ThemedButton>
+      <div ref={resetButton}>
         <ThemedButton
-          disabled={session == null}
-          onClick={() => session?.update(play)}
+          disabled={moves.length === 0 || isFinished}
+          onClick={() =>
+            session.update(isSolution ? clearMoves : abandonAttempt)
+          }
         >
-          {state.type === 'notStarted' ? 'Start' : 'Resume'}
+          Reset
         </ThemedButton>
-        <RenderWhen when={state.type !== 'notStarted'}>
-          {panelActions}
-        </RenderWhen>
-      </SoloPanel>
-      <PlayableBoard position={HIDDEN_POSITION} />
-    </FlexCenter>
+      </div>
+      <ThemedButton disabled={attempts.length === 0} onClick={onOpenResults}>
+        Results
+      </ThemedButton>
+      {panelActions}
+    </>
   );
+};
+
+const SoloControls = (props: SoloControlsProps) => {
+  const { session, panelActions } = props;
+  const state = session.state.value;
+
+  if (state.type === 'notStarted') {
+    return (
+      <ThemedButton onClick={() => session.update(play)}>Start</ThemedButton>
+    );
+  }
+
+  if (state.type === 'paused') {
+    return (
+      <>
+        <ThemedButton onClick={() => session.update(play)}>Resume</ThemedButton>
+        {panelActions}
+      </>
+    );
+  }
+
+  return <ActiveSoloControls {...props} state={state} />;
 };
 
 type SoloPuzzleViewProps = {
@@ -289,34 +347,22 @@ type SoloPuzzleViewProps = {
   onOpenResults: () => void;
 };
 
-const ActiveSoloPuzzle = ({
+const SoloPuzzleView = ({
   title,
   panelActions,
   initialPosition,
   checkSolution,
   session,
-  state,
   onOpenResults,
-}: SoloPuzzleViewProps & { state: Playing | Finished }) => {
-  const { moves, attempts } = state;
-  const isFinished = state.type === 'finished';
-
-  const resetButton = useRef<HTMLDivElement>(null);
-  const emphasizeReset = () => shake(resetButton.current);
+}: SoloPuzzleViewProps) => {
+  const state = session.state.value;
+  const { moves } = getStats(state);
 
   const position = {
     ...initialPosition,
     actor_squares: apply_solution(initialPosition, moves),
   };
   const isSolution = is_solution(initialPosition, moves);
-
-  useEffect(() => {
-    let interval: ReturnType<typeof setInterval> | undefined;
-    if (isSolution && !isFinished) {
-      interval = setInterval(emphasizeReset, 2000);
-    }
-    return () => clearInterval(interval);
-  }, [isFinished, isSolution]);
 
   const onMoveActor = (step: SolutionStep) => {
     const updated = session.update(move(step));
@@ -340,55 +386,24 @@ const ActiveSoloPuzzle = ({
       .catch((err) => console.log(err));
   };
 
-  const handleReset = () =>
-    session.update(isSolution ? clearMoves : abandonAttempt);
-
   return (
     <FlexCenter wrap>
       <SoloPanel title={title} state={state} timeMillis={session.timeMillis}>
-        <ThemedButton
-          disabled={isFinished}
-          onClick={() => session.update(pause)}
-        >
-          Pause
-        </ThemedButton>
-        <div ref={resetButton}>
-          <ThemedButton
-            disabled={moves.length === 0 || isFinished}
-            onClick={handleReset}
-          >
-            Reset
-          </ThemedButton>
-        </div>
-        <ThemedButton disabled={attempts.length === 0} onClick={onOpenResults}>
-          Results
-        </ThemedButton>
-        {panelActions}
+        <SoloControls
+          session={session}
+          isSolution={isSolution}
+          onOpenResults={onOpenResults}
+          panelActions={panelActions}
+        />
       </SoloPanel>
       <PlayableBoard
         position={position}
-        interactive={!isSolution && !isFinished}
+        interactive={state.type === 'playing' && !isSolution}
         onMoveActor={onMoveActor}
+        formation={FORMATIONS[state.type]}
       />
     </FlexCenter>
   );
-};
-
-const SoloPuzzleView = (props: SoloPuzzleViewProps) => {
-  const { title, panelActions, session } = props;
-  const state = session.state.value;
-
-  if (state.type === 'notStarted' || state.type === 'paused') {
-    return (
-      <IdleSoloPuzzle
-        title={title}
-        panelActions={panelActions}
-        session={session}
-      />
-    );
-  }
-
-  return <ActiveSoloPuzzle {...props} state={state} />;
 };
 
 export const SoloPuzzle = ({

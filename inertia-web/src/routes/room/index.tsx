@@ -11,7 +11,7 @@ import { AppControls } from '../../components/room-controls';
 import { RoundBidding } from '../../components/round-bidding';
 import { RoundSolving } from '../../components/round-solving';
 import { RoundSummary } from '../../components/round-summary';
-import { ACTOR_FLIP_ANIMATE_DURATION } from '../../components/simple-board';
+import { ACTOR_FLIP_ANIMATE_DURATION } from '../../utils/actor-flip';
 import { useUrlDifficultyBounds } from '../../utils/difficulty';
 import { defaultPosition } from '../../utils/board';
 import { RoomWebSocket } from '../../utils/room-websocket';

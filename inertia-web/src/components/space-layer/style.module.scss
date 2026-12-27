@@ -1,0 +1,141 @@
+@use 'sass:map';
+
+$fade: 0.35s ease-in-out;
+
+$lineup: (
+  'red': 23%,
+  'blue': 41%,
+  'green': 59%,
+  'yellow': 77%,
+);
+$lineup-size: 15.3%;
+
+$adrift: (
+  'red': (
+    x: 22%,
+    y: 26%,
+    size: 17.4%,
+    turn: -16deg,
+    period: 9s,
+  ),
+  'blue': (
+    x: 75%,
+    y: 24%,
+    size: 22%,
+    turn: 12deg,
+    period: 11s,
+  ),
+  'green': (
+    x: 79%,
+    y: 76%,
+    size: 16.5%,
+    turn: 20deg,
+    period: 8s,
+  ),
+  'yellow': (
+    x: 24%,
+    y: 75%,
+    size: 20.3%,
+    turn: -10deg,
+    period: 10s,
+  ),
+);
+
+@mixin centered-at($x, $y, $size) {
+  left: $x - $size * 0.5;
+  top: $y - $size * 0.5;
+  width: $size;
+  height: $size;
+}
+
+.backdrop {
+  position: absolute;
+  inset: -2px;
+  z-index: 1;
+  background: #1b1c2b;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity $fade;
+
+  &.shown {
+    opacity: 1;
+  }
+}
+
+.grid {
+  fill: none;
+  stroke: #292b3e;
+  stroke-width: 0.05;
+}
+
+.star {
+  fill: #e8ecff;
+}
+
+.label {
+  position: absolute;
+  left: 0;
+  right: 0;
+  transform: translateY(-50%);
+  text-align: center;
+  font-size: 6svmin;
+  font-weight: bold;
+  color: #f2f4ff;
+  opacity: 0;
+  transition: opacity $fade;
+
+  &.lineup {
+    top: 61%;
+  }
+
+  &.adrift {
+    top: 50%;
+  }
+
+  &.shown {
+    opacity: 1;
+  }
+}
+
+.actor {
+  position: absolute;
+  z-index: 2;
+
+  @each $color, $x in $lineup {
+    &.lineup.#{$color} {
+      @include centered-at($x, 45.6%, $lineup-size);
+    }
+  }
+
+  @each $color, $spot in $adrift {
+    &.adrift.#{$color} {
+      @include centered-at(
+        map.get($spot, x),
+        map.get($spot, y),
+        map.get($spot, size)
+      );
+      --turn: #{map.get($spot, turn)};
+      transform: rotate(var(--turn));
+      animation: drift map.get($spot, period) ease-in-out infinite;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &.adrift.adrift.adrift {
+      animation: none;
+    }
+  }
+}
+
+@keyframes drift {
+  0%,
+  100% {
+    transform: rotate(var(--turn));
+  }
+  33% {
+    transform: translate(10%, -9%) rotate(calc(var(--turn) + 8deg));
+  }
+  66% {
+    transform: translate(-9%, 8%) rotate(calc(var(--turn) - 7deg));
+  }
+}

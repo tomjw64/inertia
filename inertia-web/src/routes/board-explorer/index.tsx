@@ -7,7 +7,7 @@ import { PanelTitle } from '../../components/panel-title';
 import { PositionNameInput } from '../../components/position-name-input';
 import { PlayableBoard } from '../../components/playable-board';
 import { AppControls } from '../../components/room-controls';
-import { ACTOR_FLIP_ANIMATE_DURATION } from '../../components/simple-board';
+import { ACTOR_FLIP_ANIMATE_DURATION } from '../../utils/actor-flip';
 import {
   ThemedButton,
   ThemedFormLine,
