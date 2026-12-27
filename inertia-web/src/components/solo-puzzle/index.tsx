@@ -346,11 +346,12 @@ const ActiveSoloPuzzle = ({
   return (
     <FlexCenter wrap>
       <SoloPanel title={title} state={state} timeMillis={session.timeMillis}>
-        <RenderWhen when={!isFinished}>
-          <ThemedButton onClick={() => session.update(pause)}>
-            Pause
-          </ThemedButton>
-        </RenderWhen>
+        <ThemedButton
+          disabled={isFinished}
+          onClick={() => session.update(pause)}
+        >
+          Pause
+        </ThemedButton>
         <div ref={resetButton}>
           <ThemedButton
             disabled={moves.length === 0 || isFinished}
