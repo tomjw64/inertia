@@ -25,6 +25,7 @@ import {
   getElapsedMillis,
   move,
   NOT_STARTED,
+  pause,
   play,
   Playing,
   recordAttempt,
@@ -241,7 +242,7 @@ const SoloPanel = ({
           <Meter {...SOLVE_PROGRESS_METERS[getSolveProgress(attempts)]} />
         </div>
         <Divider />
-        <FlexCenter>{children}</FlexCenter>
+        <FlexCenter wrap>{children}</FlexCenter>
       </FlexCenter>
     </ThemedPanel>
   );
@@ -345,6 +346,11 @@ const ActiveSoloPuzzle = ({
   return (
     <FlexCenter wrap>
       <SoloPanel title={title} state={state} timeMillis={session.timeMillis}>
+        <RenderWhen when={!isFinished}>
+          <ThemedButton onClick={() => session.update(pause)}>
+            Pause
+          </ThemedButton>
+        </RenderWhen>
         <div ref={resetButton}>
           <ThemedButton
             disabled={moves.length === 0 || isFinished}
@@ -399,6 +405,10 @@ export const SoloPuzzle = ({
   const session = useSoloSession({ autoStart });
   const { attempts } = getStats(session.state.value);
   const [isResultsOpen, setIsResultsOpen] = useState(false);
+  const openResults = () => {
+    session.update(pause);
+    setIsResultsOpen(true);
+  };
 
   return (
     <>
@@ -408,7 +418,7 @@ export const SoloPuzzle = ({
         initialPosition={initialPosition}
         checkSolution={checkSolution}
         session={session}
-        onOpenResults={() => setIsResultsOpen(true)}
+        onOpenResults={openResults}
       />
       <RenderWhen when={isResultsOpen}>
         <ResultsModal
