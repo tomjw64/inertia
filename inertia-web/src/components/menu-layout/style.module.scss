@@ -3,10 +3,8 @@ $min-font-size: 16px;
 
 .layout {
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 1.375em;
   min-height: 100svh;
   padding: 0.5em 0;
   font-size: max(1em, $min-font-size);

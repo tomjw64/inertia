@@ -1,8 +1,13 @@
 .sliders {
   display: grid;
-  grid-template-columns: auto 1fr auto;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 1ch;
+
+  > input {
+    width: 100%;
+    min-width: 0;
+  }
 }
 
 .sliderValue {

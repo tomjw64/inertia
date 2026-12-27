@@ -157,6 +157,7 @@ export const Home = () => (
   <MenuLayout>
     <UpdateTag>The "Practice Makes Perfect" Update</UpdateTag>
     <FlexCenter column>
+      <div className={style.title}>Inertia</div>
       <SingleplayerSection />
       <MultiplayerSection />
       <SettingsSection />
