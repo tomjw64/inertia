@@ -67,6 +67,16 @@ $canonical-palette: (
 }
 
 $transparent: rgb(255, 255, 255, 0);
+
+@mixin rainbow-background($base) {
+  background:
+    linear-gradient(45deg, $canonical-red, $transparent 50%),
+    linear-gradient(135deg, $canonical-green, $transparent 50%),
+    linear-gradient(225deg, $canonical-yellow, $transparent 50%),
+    linear-gradient(315deg, $canonical-blue, $transparent 50%), $base;
+}
+
+$space-color: #373b55;
 $board-border-color: #888;
 $square-color: #aaa;
 $muted-color: rgba(50, 50, 50, 0.5);
