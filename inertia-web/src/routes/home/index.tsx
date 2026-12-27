@@ -1,6 +1,7 @@
 import RefreshIcon from '@material-symbols/svg-600/outlined/refresh.svg';
 import KeyboardArrowDownIcon from '@material-symbols/svg-600/outlined/keyboard_arrow_down.svg';
 import KeyboardArrowUpIcon from '@material-symbols/svg-600/outlined/keyboard_arrow_up.svg';
+import { Difficulty } from 'inertia-core';
 import { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
 import style from './style.module.scss';
@@ -17,12 +18,18 @@ import {
   ThemedLinkButton,
 } from '../../components/themed-form';
 import { Expandable } from '../../components/expandable';
-import { Inset } from '../../components/inset';
 import { FullWidth } from '../../components/full-width';
-import { useDifficultyRange } from '../../utils/difficulty';
+import { DIFFICULTIES } from '../../utils/difficulty';
 import { FullScreen } from '../../components/full-screen';
 import { UpdateTag } from '../../components/update-tag';
-import { DifficultyRangeSelect } from '../../components/difficulty-select';
+import { PillRangeSelect, Range } from '../../components/pill-range-select';
+
+const DEFAULT_DIFFICULTIES: Range<Difficulty> = { min: 'Easiest', max: 'Hard' };
+
+const toDifficultySearch = ({ min, max }: Range<Difficulty>) => ({
+  minDifficulty: min,
+  maxDifficulty: max,
+});
 
 const SingleplayerSection = () => {
   return (
@@ -45,8 +52,7 @@ const DifficultyRangeLinkButton = ({
   path: string;
 }) => {
   const [isOptionsExpanded, setIsOptionsExpanded] = useState(false);
-  const difficultyRange = useDifficultyRange('Easiest', 'Hard');
-  const { minDifficulty, maxDifficulty } = difficultyRange;
+  const [difficulties, setDifficulties] = useState(DEFAULT_DIFFICULTIES);
 
   const OptionsIcon = isOptionsExpanded
     ? KeyboardArrowUpIcon
@@ -55,7 +61,7 @@ const DifficultyRangeLinkButton = ({
   return (
     <>
       <ThemedFormLine>
-        <ThemedLinkButton path={path} search={{ minDifficulty, maxDifficulty }}>
+        <ThemedLinkButton path={path} search={toDifficultySearch(difficulties)}>
           {children}
         </ThemedLinkButton>
         <ThemedButton onClick={() => setIsOptionsExpanded(!isOptionsExpanded)}>
@@ -64,9 +70,17 @@ const DifficultyRangeLinkButton = ({
       </ThemedFormLine>
       <FullWidth>
         <Expandable expanded={isOptionsExpanded}>
-          <Inset>
-            <DifficultyRangeSelect {...difficultyRange} />
-          </Inset>
+          <div className={style.difficulty}>
+            <div className={style.difficultyLabel}>
+              <ThemedFormLabel>Difficulty</ThemedFormLabel>
+            </div>
+            <PillRangeSelect
+              ariaLabel="Difficulty"
+              options={DIFFICULTIES}
+              value={difficulties}
+              onChange={setDifficulties}
+            />
+          </div>
         </Expandable>
       </FullWidth>
     </>
