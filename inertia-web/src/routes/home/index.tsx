@@ -70,9 +70,7 @@ const DifficultyRangeLinkButton = ({
       <FullWidth>
         <Expandable expanded={isOptionsExpanded}>
           <div className={style.difficulty}>
-            <div className={style.fieldLabel}>
-              <ThemedFormLabel>Difficulty</ThemedFormLabel>
-            </div>
+            <ThemedFormLabel above>Difficulty</ThemedFormLabel>
             <PillRangeSelect
               ariaLabel="Difficulty"
               options={DIFFICULTIES}
@@ -128,9 +126,7 @@ const SettingsSection = () => {
     <>
       <Divider text={'Settings'} />
       <FullWidth>
-        <div className={style.fieldLabel}>
-          <ThemedFormLabel>Name</ThemedFormLabel>
-        </div>
+        <ThemedFormLabel above>Name</ThemedFormLabel>
         <ThemedFormLine fill>
           <ThemedInput
             value={nameInput}

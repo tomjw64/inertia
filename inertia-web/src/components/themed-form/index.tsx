@@ -22,10 +22,16 @@ export const ThemedFormLine = ({
 
 export const ThemedFormLabel = ({
   children,
+  above = false,
 }: {
   children?: ComponentChildren;
+  above?: boolean;
 }) => {
-  return <div className={style.label}>{children}</div>;
+  return (
+    <div className={classNames(style.label, { [style.above]: above })}>
+      {children}
+    </div>
+  );
 };
 
 const toHref = (path: string, search: Record<string, string>) => {
