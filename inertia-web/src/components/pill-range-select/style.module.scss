@@ -41,19 +41,9 @@ $min-font-size: 11px;
   transition:
     color $slide,
     font-weight $halfway;
+}
 
-  // Reserves the width of the bold label so that selecting it moves nothing.
-  &::after {
-    content: attr(data-label);
-    display: block;
-    height: 0;
-    overflow: hidden;
-    visibility: hidden;
-    font-weight: bold;
-  }
-
-  &.selected {
-    font-weight: bold;
-    color: black;
-  }
+.selected {
+  font-weight: bold;
+  color: black;
 }

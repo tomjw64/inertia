@@ -2,6 +2,7 @@ import { TargetedPointerEvent } from 'preact';
 import { useState } from 'preact/hooks';
 import classNames from 'classnames';
 import style from './style.module.scss';
+import { ReserveSpace } from '../reserve-space';
 
 export type Range<T> = { min: T; max: T };
 
@@ -113,7 +114,6 @@ export const PillRangeSelect = <T extends string>({
             className={classNames(style.option, {
               [style.selected]: isSelected,
             })}
-            data-label={option}
             aria-pressed={isSelected}
             onClick={(event) => {
               // The track already handles presses from a mouse or a finger.
@@ -123,7 +123,11 @@ export const PillRangeSelect = <T extends string>({
               }
             }}
           >
-            {option}
+            <ReserveSpace
+              widest={<span className={style.selected}>{option}</span>}
+            >
+              {option}
+            </ReserveSpace>
           </button>
         );
       })}
