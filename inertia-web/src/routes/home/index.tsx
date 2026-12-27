@@ -8,7 +8,6 @@ import style from './style.module.scss';
 import { savePlayerName, getPlayerName } from '../../utils/storage';
 import { generatePlayerName } from '../../utils/player-gen';
 import { Divider } from '../../components/divider';
-import { ThemedPanel } from '../../components/themed-panel';
 import { FlexCenter } from '../../components/flex-center';
 import {
   ThemedButton,
@@ -20,7 +19,7 @@ import {
 import { Expandable } from '../../components/expandable';
 import { FullWidth } from '../../components/full-width';
 import { DIFFICULTIES } from '../../utils/difficulty';
-import { FullScreen } from '../../components/full-screen';
+import { MenuLayout } from '../../components/menu-layout';
 import { UpdateTag } from '../../components/update-tag';
 import { PillRangeSelect, Range } from '../../components/pill-range-select';
 
@@ -71,7 +70,7 @@ const DifficultyRangeLinkButton = ({
       <FullWidth>
         <Expandable expanded={isOptionsExpanded}>
           <div className={style.difficulty}>
-            <div className={style.difficultyLabel}>
+            <div className={style.fieldLabel}>
               <ThemedFormLabel>Difficulty</ThemedFormLabel>
             </div>
             <PillRangeSelect
@@ -128,9 +127,11 @@ const SettingsSection = () => {
   return (
     <>
       <Divider text={'Settings'} />
-      <FlexCenter>
-        <ThemedFormLabel>Name:</ThemedFormLabel>
-        <ThemedFormLine>
+      <FullWidth>
+        <div className={style.fieldLabel}>
+          <ThemedFormLabel>Name</ThemedFormLabel>
+        </div>
+        <ThemedFormLine fill>
           <ThemedInput
             value={nameInput}
             onInput={(e) => {
@@ -138,11 +139,11 @@ const SettingsSection = () => {
               savePlayerName(e.currentTarget.value);
             }}
           />
-          <ThemedButton onClick={generateNewName}>
+          <ThemedButton ariaLabel="Generate name" onClick={generateNewName}>
             <RefreshIcon />
           </ThemedButton>
         </ThemedFormLine>
-      </FlexCenter>
+      </FullWidth>
       <div className={style.starfieldSettings}>
         <ThemedLinkButton path="/starfield-settings">
           Starfield Settings
@@ -152,20 +153,13 @@ const SettingsSection = () => {
   );
 };
 
-export const Home = () => {
-  return (
-    <FullScreen>
-      <FlexCenter expand>
-        <ThemedPanel>
-          <UpdateTag>The "Practice Makes Perfect" Update</UpdateTag>
-          <FlexCenter column>
-            <div className={style.title}>Inertia</div>
-            <SingleplayerSection />
-            <MultiplayerSection />
-            <SettingsSection />
-          </FlexCenter>
-        </ThemedPanel>
-      </FlexCenter>
-    </FullScreen>
-  );
-};
+export const Home = () => (
+  <MenuLayout>
+    <UpdateTag>The "Practice Makes Perfect" Update</UpdateTag>
+    <FlexCenter column>
+      <SingleplayerSection />
+      <MultiplayerSection />
+      <SettingsSection />
+    </FlexCenter>
+  </MenuLayout>
+);
