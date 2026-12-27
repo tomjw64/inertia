@@ -6,7 +6,7 @@ import { ReserveSpace } from '../reserve-space';
 
 export type Range<T> = { min: T; max: T };
 
-type Drag = { anchor: number; latest: number };
+type Drag = { anchor: number; latest: number; hasMoved: boolean };
 
 const spanOf = (a: number, b: number): Range<number> => ({
   min: Math.min(a, b),
@@ -73,7 +73,7 @@ export const PillRangeSelect = <T extends string>({
   const startDrag = (event: TargetedPointerEvent<HTMLDivElement>) => {
     event.currentTarget.setPointerCapture(event.pointerId);
     const index = indexAt(event);
-    setDrag({ anchor: index, latest: index });
+    setDrag({ anchor: index, latest: index, hasMoved: false });
     pick(index);
   };
 
@@ -82,7 +82,7 @@ export const PillRangeSelect = <T extends string>({
     if (drag == null || drag.latest === index) {
       return;
     }
-    setDrag({ ...drag, latest: index });
+    setDrag({ ...drag, latest: index, hasMoved: true });
     select(spanOf(drag.anchor, index));
   };
 
@@ -100,7 +100,9 @@ export const PillRangeSelect = <T extends string>({
       onPointerCancel={endDrag}
     >
       <span
-        className={style.thumb}
+        className={classNames(style.thumb, {
+          [style.dragging]: drag?.hasMoved,
+        })}
         style={{
           left: `var(--left-${selected.min})`,
           right: `calc(100% - var(--right-${selected.max}))`,
