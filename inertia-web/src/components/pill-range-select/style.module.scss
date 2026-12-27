@@ -28,6 +28,10 @@ $min-font-size: 11px;
   transition:
     left $slide,
     right $slide;
+
+  &.dragging {
+    transition-duration: 0.08s;
+  }
 }
 
 .option {
