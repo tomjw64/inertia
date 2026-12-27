@@ -1,11 +1,8 @@
-.header {
+.room {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   align-items: center;
-  gap: 0.5em;
-  margin-bottom: 0.75em;
-}
-
-.title {
-  font-size: 1.35em;
-  font-weight: bold;
+  height: 100vh;
+  width: 100vw;
 }
