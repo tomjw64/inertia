@@ -1,9 +1,7 @@
-$panel-spacing: 3.5em;
-
 .menu {
   padding: 0.5em 0;
 }
 
 .content {
-  width: min(21em, 100vw - $panel-spacing);
+  width: 21em;
 }
