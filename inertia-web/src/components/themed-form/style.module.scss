@@ -42,14 +42,12 @@ $button-height: 2.5em;
 }
 
 .formLine.fill {
-  > .input,
-  > .button {
+  > * {
     margin: 0;
   }
 
-  > :first-child {
+  > .input {
     flex: 1;
-    width: 0;
     max-width: none;
   }
 }

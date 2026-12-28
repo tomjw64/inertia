@@ -36,7 +36,7 @@ export const StarfieldControls = () => {
         />
         <div class={style.sliderValue}>[{numStars}]</div>
       </div>
-      <FlexCenter wrap>
+      <FlexCenter>
         <ThemedButton onClick={() => updateSettings({ isPaused: !isPaused })}>
           {isPaused ? 'Resume' : 'Pause'}
         </ThemedButton>
