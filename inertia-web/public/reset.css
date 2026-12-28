@@ -29,13 +29,17 @@ ol[role='list'] {
 }
 
 /* Set core root defaults */
+html {
+  background-color: #373b55;
+}
+
 html:focus-within {
   scroll-behavior: smooth;
 }
 
 /* Set core body defaults */
 body {
-  min-height: 100vh;
+  min-height: 100svh;
   text-rendering: optimizeSpeed;
   line-height: 1.2;
 }
