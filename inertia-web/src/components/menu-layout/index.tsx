@@ -6,7 +6,7 @@ import { ThemedPanel } from '../themed-panel';
 
 export const MenuLayout = ({ children }: { children: ComponentChildren }) => (
   <FullScreen>
-    <FlexCenter expand>
+    <FlexCenter>
       <div className={style.menu}>
         <ThemedPanel>
           <div className={style.content}>{children}</div>
