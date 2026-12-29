@@ -92,13 +92,10 @@ $adrift: (
       );
       --turn: #{map.get($spot, turn)};
       transform: rotate(var(--turn));
-      animation: drift map.get($spot, period) ease-in-out infinite;
-    }
-  }
 
-  @media (prefers-reduced-motion: reduce) {
-    &.adrift.adrift.adrift {
-      animation: none;
+      @media (prefers-reduced-motion: no-preference) {
+        animation: drift map.get($spot, period) ease-in-out infinite;
+      }
     }
   }
 }
