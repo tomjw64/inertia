@@ -1,3 +1,5 @@
+@use '../../styles/common.scss';
+
 .background {
   position: fixed;
   z-index: -1;
@@ -10,7 +12,7 @@
   height: 100lvh;
   width: 100vw;
 
-  background-color: #373b55;
+  background-color: common.$space-color;
 }
 
 .canvas {
