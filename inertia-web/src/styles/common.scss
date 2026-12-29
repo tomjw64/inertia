@@ -93,12 +93,12 @@ $muted-color: rgba(50, 50, 50, 0.5);
   position: relative;
   border-radius: 0.9em;
   background-color: palette('gray', 'light');
-  box-shadow: inset 0 2px 0 palette('gray', 'base');
+  border-top: 2px solid palette('gray', 'base');
 }
 
 @mixin control-thumb {
   position: absolute;
-  top: 5px;
+  top: 3px;
   bottom: 6px;
   border-radius: 0.65em;
   background-color: white;
