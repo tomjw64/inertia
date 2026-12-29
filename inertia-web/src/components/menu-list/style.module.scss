@@ -2,8 +2,11 @@
 
 $popover-color: common.palette('gray', 'lighter');
 $tip-size: 0.65em;
+$tip-inset: 0.65em;
 $popover-depth: 4px;
+$popover-overhang: 0.75em;
 $popover-distance: calc(100% + $tip-size + 0.1em);
+$half-divider: calc(0.3em + 1px);
 
 .list {
   @include common.control-track;
@@ -100,8 +103,8 @@ $popover-distance: calc(100% + $tip-size + 0.1em);
 .popover {
   position: absolute;
   top: $popover-distance;
-  left: -0.75em;
-  right: -0.75em;
+  left: -$popover-overhang;
+  right: -$popover-overhang;
   display: grid;
   gap: 1em;
   padding: 1em 1em 1.25em;
@@ -114,7 +117,7 @@ $popover-distance: calc(100% + $tip-size + 0.1em);
     content: '';
     position: absolute;
     bottom: calc(100% - 1px);
-    left: 1.4em;
+    left: $popover-overhang + $tip-inset;
     width: 2 * $tip-size;
     height: $tip-size;
     background-color: $popover-color;
@@ -144,6 +147,6 @@ $popover-distance: calc(100% + $tip-size + 0.1em);
   }
 
   > .item:last-child > .popover::before {
-    left: calc(50% + 1.05em);
+    left: calc(50% + $half-divider + $tip-inset);
   }
 }
