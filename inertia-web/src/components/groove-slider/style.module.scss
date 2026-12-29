@@ -61,7 +61,6 @@ $handle-width: 4.4em;
   height: $height;
 }
 
-// The native input is invisible, and its handle lies over the drawn one.
 .input {
   appearance: none;
   position: absolute;
