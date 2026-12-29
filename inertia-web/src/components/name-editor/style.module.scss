@@ -1,0 +1,55 @@
+@use '../../styles/common.scss';
+
+$suggestion-gap: 0.35em;
+$suggestion-inset: 0.9em;
+
+.suggestionsHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.more,
+.suggestion {
+  border: 0;
+  background: none;
+  font-weight: bold;
+}
+
+.more {
+  display: flex;
+  align-items: center;
+  gap: 0.3em;
+  min-height: 32px;
+  margin: -0.4em 0;
+  padding: 0;
+}
+
+.suggestion {
+  width: 100%;
+  min-height: 2.6em;
+  padding: 0 $suggestion-inset;
+  border-radius: 0.7em;
+  text-align: left;
+
+  + .suggestion {
+    position: relative;
+    margin-top: $suggestion-gap;
+
+    &::before {
+      content: '';
+      position: absolute;
+      bottom: calc(100% + ($suggestion-gap - common.$divider-thickness) / 2);
+      left: $suggestion-inset;
+      right: $suggestion-inset;
+      height: common.$divider-thickness;
+      background-color: common.$divider-color;
+    }
+  }
+
+  @media (hover: hover) {
+    &:hover {
+      background-color: common.palette('gray', 'lighter');
+    }
+  }
+}

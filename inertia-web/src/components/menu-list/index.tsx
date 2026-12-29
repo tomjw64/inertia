@@ -2,6 +2,7 @@ import {
   ComponentChildren,
   TargetedFocusEvent,
   TargetedKeyboardEvent,
+  TargetedMouseEvent,
 } from 'preact';
 import classNames from 'classnames';
 import ChevronRightIcon from '@material-symbols/svg-600/outlined/chevron_right.svg';
@@ -23,6 +24,9 @@ const closeOnEscape = (event: TargetedKeyboardEvent<HTMLDetailsElement>) => {
   event.currentTarget.querySelector('summary')?.focus();
 };
 
+const closeFromInside = (event: TargetedMouseEvent<HTMLElement>) =>
+  event.currentTarget.closest('details')?.removeAttribute('open');
+
 const closeWhenFocusMovesOutside = ({
   currentTarget,
   relatedTarget,
@@ -32,17 +36,38 @@ const closeWhenFocusMovesOutside = ({
   }
 };
 
-export const MenuPopoverRow = ({
-  above = false,
-  icon,
-  name,
-  description,
-  children,
-}: {
-  above?: boolean;
+type MenuRowProps = {
   icon: ComponentChildren;
   name: string;
   description: string;
+};
+
+const MenuRowContent = ({ icon, name, description }: MenuRowProps) => (
+  <>
+    <span className={style.icon}>{icon}</span>
+    <span className={style.text}>
+      <span className={style.name}>{name}</span>
+      <span className={style.description}>{description}</span>
+    </span>
+    <ChevronRightIcon className={style.arrow} />
+  </>
+);
+
+export const MenuLinkRow = ({
+  path,
+  ...content
+}: MenuRowProps & { path: string }) => (
+  <a className={style.row} href={path}>
+    <MenuRowContent {...content} />
+  </a>
+);
+
+export const MenuPopoverRow = ({
+  above = false,
+  children,
+  ...content
+}: MenuRowProps & {
+  above?: boolean;
   children: ComponentChildren;
 }) => (
   <details
@@ -51,13 +76,9 @@ export const MenuPopoverRow = ({
     onFocusOut={closeWhenFocusMovesOutside}
   >
     <summary className={style.row}>
-      <span className={style.icon}>{icon}</span>
-      <span className={style.text}>
-        <span className={style.name}>{name}</span>
-        <span className={style.description}>{description}</span>
-      </span>
-      <ChevronRightIcon className={style.arrow} />
+      <MenuRowContent {...content} />
     </summary>
+    <div className={style.shade} onClick={closeFromInside} />
     <div className={style.popover} tabIndex={-1}>
       {children}
     </div>

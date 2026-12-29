@@ -51,11 +51,15 @@ $half-divider: calc(common.$divider-gap + common.$divider-thickness / 2);
 
 .text {
   flex: 1;
+  min-width: 0;
   display: grid;
   white-space: nowrap;
 }
 
 .name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-height: 1lh;
   font-weight: bold;
 }
 
@@ -71,37 +75,35 @@ $half-divider: calc(common.$divider-gap + common.$divider-thickness / 2);
 }
 
 .item[open] {
-  z-index: 1;
-
-  .row {
+  > .row {
+    position: relative;
+    z-index: 2;
     background-color: $popover-color;
   }
 
-  .arrow {
+  > .row .arrow {
     rotate: 90deg;
   }
 
-  &.above .arrow {
+  &.above > .row .arrow {
     rotate: -90deg;
   }
+}
 
-  // Shades the panel. Pressing it closes the popover because it is part of the
-  // summary. The filter of ThemedPanel makes "fixed" relative to the panel.
-  // TODO: Use "absolute" and place the popover with CSS anchor positioning once
-  // Safari 26 and Firefox 147 are old enough to rely on.
-  .row::before {
-    content: '';
-    position: fixed;
-    z-index: -1;
-    inset: common.$panel-border-width;
-    border-radius: common.$panel-border-radius;
-    background-color: rgba(0, 0, 0, 0.5);
-    cursor: default;
-  }
+// The filter of ThemedPanel makes "fixed" relative to the panel.
+// TODO: Use "absolute" and place the popover with CSS anchor positioning once
+// Safari 26 and Firefox 147 are old enough to rely on.
+.shade {
+  position: fixed;
+  z-index: 1;
+  inset: common.$panel-border-width;
+  border-radius: common.$panel-border-radius;
+  background-color: rgba(0, 0, 0, 0.5);
 }
 
 .popover {
   position: absolute;
+  z-index: 3;
   top: $popover-distance;
   left: -$popover-overhang;
   right: -$popover-overhang;
