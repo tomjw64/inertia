@@ -5,15 +5,13 @@ type Props =
   | {
       vertical: true;
       text?: never;
-      narrow?: never;
     }
   | {
       vertical?: false;
       text?: string;
-      narrow?: boolean;
     };
 
-export const Divider = ({ text, narrow, vertical }: Props) => {
+export const Divider = ({ text, vertical }: Props) => {
   if (vertical) {
     return <div className={style.vertical} />;
   }
@@ -21,7 +19,6 @@ export const Divider = ({ text, narrow, vertical }: Props) => {
     <div
       className={classNames(style.divider, {
         [style.withText]: !!text,
-        [style.narrow]: narrow,
       })}
     >
       {text}

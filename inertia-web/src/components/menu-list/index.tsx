@@ -3,11 +3,16 @@ import {
   TargetedFocusEvent,
   TargetedKeyboardEvent,
 } from 'preact';
+import classNames from 'classnames';
 import ChevronRightIcon from '@material-symbols/svg-600/outlined/chevron_right.svg';
 import style from './style.module.scss';
 
 export const MenuList = ({ children }: { children: ComponentChildren }) => (
   <div className={style.list}>{children}</div>
+);
+
+export const MenuRowPair = ({ children }: { children: ComponentChildren }) => (
+  <div className={style.pair}>{children}</div>
 );
 
 const closeOnEscape = (event: TargetedKeyboardEvent<HTMLDetailsElement>) => {
@@ -28,18 +33,20 @@ const closeWhenFocusMovesOutside = ({
 };
 
 export const MenuPopoverRow = ({
+  above = false,
   icon,
   name,
   description,
   children,
 }: {
+  above?: boolean;
   icon: ComponentChildren;
   name: string;
   description: string;
   children: ComponentChildren;
 }) => (
   <details
-    className={style.item}
+    className={classNames(style.item, { [style.above]: above })}
     onKeyDown={closeOnEscape}
     onFocusOut={closeWhenFocusMovesOutside}
   >

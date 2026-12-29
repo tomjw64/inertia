@@ -9,10 +9,6 @@ $line-thickness: 2px;
   align-items: center;
   color: common.$muted-color;
 
-  &.narrow {
-    width: 50%;
-  }
-
   &::before,
   &.withText::after {
     flex: 1;
