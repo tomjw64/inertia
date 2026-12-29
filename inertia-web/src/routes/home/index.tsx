@@ -7,6 +7,7 @@ import { useState } from 'preact/hooks';
 import style from './style.module.scss';
 import { savePlayerName, getPlayerName } from '../../utils/storage';
 import { generatePlayerName } from '../../utils/player-gen';
+import { DailyCard } from '../../components/daily-card';
 import { Divider } from '../../components/divider';
 import { FlexCenter } from '../../components/flex-center';
 import {
@@ -34,8 +35,6 @@ const SingleplayerSection = () => {
   return (
     <>
       <Divider text={'Singleplayer'} />
-      <ThemedLinkButton path="/daily">Daily Puzzle</ThemedLinkButton>
-      <Divider text={'or'} narrow />
       <DifficultyRangeLinkButton path="/practice">
         Practice
       </DifficultyRangeLinkButton>
@@ -152,6 +151,7 @@ const SettingsSection = () => {
 export const Home = () => (
   <MenuLayout>
     <UpdateTag>The "Practice Makes Perfect" Update</UpdateTag>
+    <DailyCard />
     <FlexCenter column>
       <SingleplayerSection />
       <MultiplayerSection />
