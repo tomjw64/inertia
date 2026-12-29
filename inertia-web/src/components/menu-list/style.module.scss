@@ -77,6 +77,8 @@ $tip-size: 0.65em;
 
   // Shades the panel. Pressing it closes the popover because it is part of the
   // summary. The filter of ThemedPanel makes "fixed" relative to the panel.
+  // TODO: Use "absolute" and place the popover with CSS anchor positioning once
+  // Safari 26 and Firefox 147 are old enough to rely on.
   .row::before {
     content: '';
     position: fixed;
