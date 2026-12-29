@@ -1,0 +1,111 @@
+@use '../../styles/common.scss';
+
+$popover-color: common.palette('gray', 'lighter');
+$tip-size: 0.65em;
+
+.list {
+  @include common.control-track;
+
+  width: 100%;
+  padding: 0.25em;
+}
+
+.item {
+  position: relative;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 0.75em;
+  padding: 0.45em 0.5em 0.45em 0.7em;
+  border-radius: 0.7em;
+  cursor: pointer;
+
+  &::-webkit-details-marker {
+    display: none;
+  }
+
+  @media (hover: hover) {
+    &:hover {
+      background-color: common.palette('gray', 'lighter');
+    }
+  }
+}
+
+.icon {
+  display: flex;
+  font-size: 1.25em;
+  color: common.palette('gray', 'darkest');
+}
+
+.text {
+  flex: 1;
+}
+
+.name,
+.description {
+  display: block;
+}
+
+.name {
+  font-weight: bold;
+}
+
+.description {
+  font-size: 0.75em;
+  color: common.palette('gray', 'darker');
+}
+
+.arrow {
+  font-size: 1.2em;
+  color: common.palette('gray', 'dark');
+  transition: rotate 0.15s ease-out;
+}
+
+.item[open] {
+  z-index: 1;
+
+  .row {
+    background-color: $popover-color;
+  }
+
+  .arrow {
+    rotate: 90deg;
+  }
+
+  // Shades the panel. It belongs to the row, so pressing it closes the popover.
+  // The filter of ThemedPanel keeps the fixed position inside the panel.
+  .row::before {
+    content: '';
+    position: fixed;
+    z-index: -1;
+    inset: 0.25em;
+    border-radius: 10px;
+    background-color: rgba(0, 0, 0, 0.5);
+    cursor: default;
+  }
+}
+
+.popover {
+  position: absolute;
+  top: calc(100% + $tip-size + 0.1em);
+  left: -0.75em;
+  right: -0.75em;
+  padding: 1em;
+  border-radius: 0.9em;
+  background-color: $popover-color;
+  filter: drop-shadow(0 4px 0 common.palette('gray', 'dark'))
+    drop-shadow(0 8px 12px rgba(0, 0, 0, 0.5));
+
+  &::before {
+    content: '';
+    position: absolute;
+    bottom: calc(100% - 1px);
+    left: 1.4em;
+    width: 2 * $tip-size;
+    height: $tip-size;
+    background-color: $popover-color;
+    clip-path: polygon(50% 0, 100% 100%, 0 100%);
+  }
+}

@@ -50,6 +50,11 @@ $button-height: 2.5em;
     flex: 1;
     max-width: none;
   }
+
+  > .button:only-child {
+    flex: 1;
+    justify-content: center;
+  }
 }
 
 .label {
