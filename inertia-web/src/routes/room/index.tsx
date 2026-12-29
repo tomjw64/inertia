@@ -21,6 +21,7 @@ import {
   getPlayerReconnectKey,
 } from '../../utils/storage';
 import { usePlayhead } from '../../utils/hooks/use-playhead';
+import { useWakeLock } from '../../utils/hooks/use-wake-lock';
 
 const RoomStateType = {
   None: 'None',
@@ -59,6 +60,11 @@ export const Room = ({ roomId: roomIdString }: { roomId: string }) => {
   const [roomState, setRoomState] = useState<RoomState>({
     type: RoomStateType.None,
   });
+  useWakeLock(
+    roomState.type === RoomStateType.RoundStart ||
+      roomState.type === RoomStateType.RoundBidding ||
+      roomState.type === RoomStateType.RoundSolving,
+  );
 
   const [countdownTimeLeft, setCountdownTimeLeft] = useState(0);
 
