@@ -2,6 +2,7 @@ import { useRef, useEffect, useState } from 'preact/hooks';
 import style from './style.module.scss';
 import { RenderWhen } from '../utils/RenderWhen';
 import { useIsDocumentVisible } from '../../utils/hooks/use-is-document-visible';
+import { prefersReducedMotion } from '../../utils/prefers-reduced-motion';
 import { PixelSize, postStarfieldMessage } from './starfield-message';
 
 const getElementPixelSize = (element: Element): PixelSize => {
@@ -27,7 +28,7 @@ export const Starfield = ({
 }: StarfieldProps) => {
   return (
     <div className={style.background}>
-      <RenderWhen when={numStars > 0}>
+      <RenderWhen when={numStars > 0 && !prefersReducedMotion.value}>
         <NonEmptyStarfield
           numStars={numStars}
           speed={speed}
