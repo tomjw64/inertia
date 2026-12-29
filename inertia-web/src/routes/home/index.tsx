@@ -1,3 +1,5 @@
+import AllInclusiveIcon from '@material-symbols/svg-600/outlined/all_inclusive.svg';
+import PlayArrowIcon from '@material-symbols/svg-600/outlined/play_arrow.svg';
 import RefreshIcon from '@material-symbols/svg-600/outlined/refresh.svg';
 import KeyboardArrowDownIcon from '@material-symbols/svg-600/outlined/keyboard_arrow_down.svg';
 import KeyboardArrowUpIcon from '@material-symbols/svg-600/outlined/keyboard_arrow_up.svg';
@@ -21,6 +23,7 @@ import { Expandable } from '../../components/expandable';
 import { FullWidth } from '../../components/full-width';
 import { DIFFICULTIES } from '../../utils/difficulty';
 import { MenuLayout } from '../../components/menu-layout';
+import { MenuList, MenuPopoverRow } from '../../components/menu-list';
 import { UpdateTag } from '../../components/update-tag';
 import { PillRangeSelect, Range } from '../../components/pill-range-select';
 
@@ -31,16 +34,55 @@ const toDifficultySearch = ({ min, max }: Range<Difficulty>) => ({
   maxDifficulty: max,
 });
 
-const SingleplayerSection = () => {
+const DifficultySelect = ({
+  value,
+  onChange,
+}: {
+  value: Range<Difficulty>;
+  onChange: (value: Range<Difficulty>) => void;
+}) => (
+  <div>
+    <ThemedFormLabel above>Difficulty</ThemedFormLabel>
+    <PillRangeSelect
+      ariaLabel="Difficulty"
+      options={DIFFICULTIES}
+      value={value}
+      onChange={onChange}
+    />
+  </div>
+);
+
+const PracticeRow = () => {
+  const [difficulties, setDifficulties] = useState(DEFAULT_DIFFICULTIES);
+
   return (
-    <>
-      <Divider text={'Singleplayer'} />
-      <DifficultyRangeLinkButton path="/practice">
-        Practice
-      </DifficultyRangeLinkButton>
-    </>
+    <MenuPopoverRow
+      icon={<AllInclusiveIcon />}
+      name="Practice"
+      description="Endless puzzles"
+    >
+      <DifficultySelect value={difficulties} onChange={setDifficulties} />
+      <ThemedFormLine fill>
+        <ThemedLinkButton
+          path="/practice"
+          search={toDifficultySearch(difficulties)}
+        >
+          <PlayArrowIcon />
+          Start Practice
+        </ThemedLinkButton>
+      </ThemedFormLine>
+    </MenuPopoverRow>
   );
 };
+
+const SoloSection = () => (
+  <>
+    <Divider text="Solo" />
+    <MenuList>
+      <PracticeRow />
+    </MenuList>
+  </>
+);
 
 const DifficultyRangeLinkButton = ({
   children,
@@ -69,13 +111,7 @@ const DifficultyRangeLinkButton = ({
       <FullWidth>
         <Expandable expanded={isOptionsExpanded}>
           <div className={style.difficulty}>
-            <ThemedFormLabel above>Difficulty</ThemedFormLabel>
-            <PillRangeSelect
-              ariaLabel="Difficulty"
-              options={DIFFICULTIES}
-              value={difficulties}
-              onChange={setDifficulties}
-            />
+            <DifficultySelect value={difficulties} onChange={setDifficulties} />
           </div>
         </Expandable>
       </FullWidth>
@@ -153,7 +189,7 @@ export const Home = () => (
     <UpdateTag>The "Practice Makes Perfect" Update</UpdateTag>
     <DailyCard />
     <FlexCenter column>
-      <SingleplayerSection />
+      <SoloSection />
       <MultiplayerSection />
       <SettingsSection />
     </FlexCenter>
