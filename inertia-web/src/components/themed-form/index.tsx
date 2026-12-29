@@ -8,18 +8,30 @@ import classNames from 'classnames';
 
 export const ThemedFormLine = ({
   children,
+  fill = false,
 }: {
   children?: ComponentChildren;
+  fill?: boolean;
 }) => {
-  return <div className={style.formLine}>{children}</div>;
+  return (
+    <div className={classNames(style.formLine, { [style.fill]: fill })}>
+      {children}
+    </div>
+  );
 };
 
 export const ThemedFormLabel = ({
   children,
+  above = false,
 }: {
   children?: ComponentChildren;
+  above?: boolean;
 }) => {
-  return <div className={style.label}>{children}</div>;
+  return (
+    <div className={classNames(style.label, { [style.above]: above })}>
+      {children}
+    </div>
+  );
 };
 
 const toHref = (path: string, search: Record<string, string>) => {
@@ -51,16 +63,23 @@ export const ThemedLinkButton = ({
 };
 
 export const ThemedButton = ({
+  ariaLabel,
   children,
   onClick,
   disabled = false,
 }: {
+  ariaLabel?: string;
   children?: ComponentChildren;
   onClick?: MouseEventHandler<HTMLButtonElement>;
   disabled?: boolean;
 }) => {
   return (
-    <button className={style.button} onClick={onClick} disabled={disabled}>
+    <button
+      className={style.button}
+      onClick={onClick}
+      disabled={disabled}
+      aria-label={ariaLabel}
+    >
       {children}
     </button>
   );

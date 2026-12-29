@@ -41,9 +41,25 @@ $button-height: 2.5em;
   }
 }
 
+.formLine.fill {
+  > * {
+    margin: 0;
+  }
+
+  > .input {
+    flex: 1;
+    max-width: none;
+  }
+}
+
 .label {
   margin-right: 0.5em;
   font-weight: bold;
+
+  &.above {
+    margin: 0 0.2em 0.45em;
+    font-size: 0.85em;
+  }
 }
 
 .input,

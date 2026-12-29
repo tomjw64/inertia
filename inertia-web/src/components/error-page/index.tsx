@@ -6,7 +6,7 @@ import { FullScreen } from '../full-screen';
 export const ErrorPage = ({ children }: { children: ComponentChildren }) => {
   return (
     <FullScreen>
-      <FlexCenter expand>
+      <FlexCenter>
         <ThemedPanel>{children}</ThemedPanel>
       </FlexCenter>
     </FullScreen>

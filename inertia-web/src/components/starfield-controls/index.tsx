@@ -8,7 +8,7 @@ import {
   STAR_SPEED_RANGE,
 } from '../../utils/starfield-settings';
 
-export const StarfieldControls = ({ onBack }: { onBack: () => void }) => {
+export const StarfieldControls = () => {
   const { settings, updateSettings } = useStarfieldSettings();
   const { numStars, speed: starSpeed, isPaused, isPartyTime } = settings.value;
 
@@ -50,7 +50,6 @@ export const StarfieldControls = ({ onBack }: { onBack: () => void }) => {
         >
           Reset
         </ThemedButton>
-        <ThemedButton onClick={onBack}>Back</ThemedButton>
       </FlexCenter>
     </div>
   );
