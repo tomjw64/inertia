@@ -1,16 +1,5 @@
 .sliders {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 1ch;
-
-  > input {
-    width: 100%;
-  }
-}
-
-.sliderValue {
-  min-width: 7ch;
-  text-align: right;
-  font-variant-numeric: tabular-nums;
+  gap: 1em;
+  margin-bottom: 1em;
 }

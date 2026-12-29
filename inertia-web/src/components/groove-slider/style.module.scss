@@ -1,0 +1,83 @@
+@use '../../styles/common.scss';
+
+$height: 44px;
+$padding: 4px;
+$handle-width: 4.4em;
+
+@function travel($start) {
+  @return calc(
+    $padding + $start + var(--position) * (100% - 2 * $padding - $handle-width)
+  );
+}
+
+.groove {
+  position: relative;
+  height: $height;
+  border-radius: 0.9em;
+  background-color: common.$control-track-color;
+  box-shadow: common.$control-track-shadow;
+
+  &:has(.input:focus-visible) {
+    outline: 3px solid common.$canonical-blue;
+    outline-offset: 2px;
+  }
+}
+
+.mark {
+  position: absolute;
+  top: 50%;
+  left: travel(0.5 * $handle-width);
+  width: 2px;
+  height: 7px;
+  translate: -50% -50%;
+  border-radius: 1px;
+  background-color: #989898;
+}
+
+.majorMark {
+  @extend .mark;
+
+  height: 15px;
+}
+
+.handle {
+  position: absolute;
+  top: 5px;
+  bottom: 6px;
+  left: travel(0em);
+  display: grid;
+  place-items: center;
+  width: $handle-width;
+  border-radius: 0.65em;
+  background-color: white;
+  box-shadow: common.$control-thumb-shadow;
+  font-weight: bold;
+  font-variant-numeric: tabular-nums;
+}
+
+@mixin native-handle {
+  appearance: none;
+  width: calc($handle-width + 2 * $padding);
+  height: $height;
+}
+
+// The native input is invisible, and its handle lies over the drawn one.
+.input {
+  appearance: none;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: grab;
+  touch-action: none;
+
+  &::-webkit-slider-thumb {
+    @include native-handle;
+  }
+
+  &::-moz-range-thumb {
+    @include native-handle;
+  }
+}
