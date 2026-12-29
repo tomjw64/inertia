@@ -46,11 +46,7 @@ $tip-size: 0.65em;
 
 .text {
   flex: 1;
-}
-
-.name,
-.description {
-  display: block;
+  display: grid;
 }
 
 .name {
@@ -79,14 +75,14 @@ $tip-size: 0.65em;
     rotate: 90deg;
   }
 
-  // Shades the panel. It belongs to the row, so pressing it closes the popover.
-  // The filter of ThemedPanel keeps the fixed position inside the panel.
+  // Shades the panel. Pressing it closes the popover because it is part of the
+  // summary. The filter of ThemedPanel makes "fixed" relative to the panel.
   .row::before {
     content: '';
     position: fixed;
     z-index: -1;
-    inset: 0.25em;
-    border-radius: 10px;
+    inset: common.$panel-border-width;
+    border-radius: common.$panel-border-radius;
     background-color: rgba(0, 0, 0, 0.5);
     cursor: default;
   }
@@ -97,7 +93,9 @@ $tip-size: 0.65em;
   top: calc(100% + $tip-size + 0.1em);
   left: -0.75em;
   right: -0.75em;
-  padding: 1em;
+  display: grid;
+  gap: 1em;
+  padding: 1em 1em 1.25em;
   border-radius: 0.9em;
   background-color: $popover-color;
   filter: drop-shadow(0 4px 0 common.palette('gray', 'dark'))

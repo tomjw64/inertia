@@ -61,18 +61,16 @@ const PracticeRow = () => {
       name="Practice"
       description="Endless puzzles"
     >
-      <div className={style.practice}>
-        <DifficultySelect value={difficulties} onChange={setDifficulties} />
-        <ThemedFormLine fill>
-          <ThemedLinkButton
-            path="/practice"
-            search={toDifficultySearch(difficulties)}
-          >
-            <PlayArrowIcon />
-            Start Practice
-          </ThemedLinkButton>
-        </ThemedFormLine>
-      </div>
+      <DifficultySelect value={difficulties} onChange={setDifficulties} />
+      <ThemedFormLine fill>
+        <ThemedLinkButton
+          path="/practice"
+          search={toDifficultySearch(difficulties)}
+        >
+          <PlayArrowIcon />
+          Start Practice
+        </ThemedLinkButton>
+      </ThemedFormLine>
     </MenuPopoverRow>
   );
 };

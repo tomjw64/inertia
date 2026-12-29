@@ -1,6 +1,5 @@
 @use '../../styles/common.scss';
 
-$themed-padding-width: 0.25em;
 $themed-margin-width: 0.5em;
 
 .wrapper {
@@ -8,13 +7,13 @@ $themed-margin-width: 0.5em;
 
   position: relative;
   margin: $themed-margin-width;
-  padding: $themed-padding-width;
-  border-radius: 10px;
+  padding: common.$panel-border-width;
+  border-radius: common.$panel-border-radius;
   filter: drop-shadow(0px 0px 10px common.palette('gray', 'darker'));
 }
 
 .content {
   background: common.palette('gray', 'lighter');
-  border-radius: 10px;
+  border-radius: common.$panel-border-radius;
   padding: 1em;
 }
