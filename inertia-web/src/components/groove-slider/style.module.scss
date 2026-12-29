@@ -7,7 +7,8 @@ $handle-width: calc($max-characters * 1ch + 0.5em);
 
 @function travel($start) {
   @return calc(
-    $padding + $start + var(--position) * (100% - 2 * $padding - $handle-width)
+    $padding + $start + var(--track-fraction) *
+      (100% - 2 * $padding - $handle-width)
   );
 }
 

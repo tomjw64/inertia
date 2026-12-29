@@ -10,12 +10,13 @@ const KEY_DIRECTIONS: Record<string, number> = {
   ArrowDown: -1,
 };
 
-// A position is a fraction of the track. Squaring it gives small values most of the travel.
-const positionToValue = (position: number, max: number) => position ** 2 * max;
-const valueToPosition = (value: number, max: number) => Math.sqrt(value / max);
+const trackFractionToRangeFraction = (trackFraction: number) =>
+  trackFraction ** 2;
+const rangeFractionToTrackFraction = (rangeFraction: number) =>
+  Math.sqrt(rangeFraction);
 
 const MARKS = range(NUM_MARKS + 1).map((index) => ({
-  position: valueToPosition(index, NUM_MARKS),
+  trackFraction: rangeFractionToTrackFraction(index / NUM_MARKS),
   isMajor: index % 5 === 0,
 }));
 
@@ -34,21 +35,24 @@ export const GrooveSlider = ({
   format: (value: number) => string;
   onChange: (value: number) => void;
 }) => {
-  const position = valueToPosition(value, max);
+  const trackFraction = rangeFractionToTrackFraction(value / max);
 
   const change = (next: number) =>
     onChange(clamp(Math.round(next / step) * step, 0, max));
 
   return (
     <div className={style.groove}>
-      {MARKS.map(({ position, isMajor }) => (
+      {MARKS.map(({ trackFraction, isMajor }) => (
         <span
-          key={position}
+          key={trackFraction}
           className={isMajor ? style.majorMark : style.mark}
-          style={{ '--position': position }}
+          style={{ '--track-fraction': trackFraction }}
         />
       ))}
-      <span className={style.handle} style={{ '--position': position }}>
+      <span
+        className={style.handle}
+        style={{ '--track-fraction': trackFraction }}
+      >
         {format(value)}
       </span>
       <input
@@ -58,9 +62,12 @@ export const GrooveSlider = ({
         aria-valuetext={format(value)}
         max={1}
         step={0.001}
-        value={position}
+        value={trackFraction}
         onInput={(event) =>
-          change(positionToValue(event.currentTarget.valueAsNumber, max))
+          change(
+            trackFractionToRangeFraction(event.currentTarget.valueAsNumber) *
+              max,
+          )
         }
         onKeyDown={(event) => {
           const direction = KEY_DIRECTIONS[event.key];
