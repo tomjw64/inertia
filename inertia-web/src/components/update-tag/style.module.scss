@@ -2,18 +2,6 @@
 $tag-height: 2em;
 $sine-in-out: cubic-bezier(0.37, 0, 0.63, 1);
 
-@property --drift-x {
-  syntax: '<length>';
-  inherits: false;
-  initial-value: 0px;
-}
-
-@property --drift-y {
-  syntax: '<length>';
-  inherits: false;
-  initial-value: 0px;
-}
-
 .updateTag {
   position: absolute;
   top: calc(-0.75 * $tag-height);
@@ -35,7 +23,6 @@ $sine-in-out: cubic-bezier(0.37, 0, 0.63, 1);
   height: $tag-height;
   gap: 0.4em;
 
-  translate: var(--drift-x) var(--drift-y);
   animation:
     drift-x 2s $sine-in-out infinite alternate,
     drift-y 1.35s $sine-in-out infinite alternate;
@@ -48,19 +35,19 @@ $sine-in-out: cubic-bezier(0.37, 0, 0.63, 1);
 
 @keyframes drift-x {
   from {
-    --drift-x: -4px;
+    translate: -4px;
   }
   to {
-    --drift-x: 4px;
+    translate: 4px;
   }
 }
 
 @keyframes drift-y {
   from {
-    --drift-y: -2px;
+    transform: translateY(-2px);
   }
   to {
-    --drift-y: 2px;
+    transform: translateY(2px);
   }
 }
 
