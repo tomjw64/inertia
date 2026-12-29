@@ -1,5 +1,6 @@
 import PlayArrowIcon from '@material-symbols/svg-600/outlined/play_arrow.svg';
 import style from './style.module.scss';
+import { ThemedLinkButton } from '../themed-form';
 
 const STARS = [
   { cx: 8, cy: 58, r: 0.8 },
@@ -19,7 +20,7 @@ const formatLongDate = (date: Date) =>
   });
 
 export const DailyCard = () => (
-  <a className={style.card} href="/daily">
+  <div className={style.card}>
     <svg
       className={style.stars}
       viewBox="0 0 320 70"
@@ -34,9 +35,9 @@ export const DailyCard = () => (
       <div className={style.name}>Daily Puzzle</div>
       <div className={style.date}>{formatLongDate(new Date())}</div>
     </div>
-    <div className={style.play}>
+    <ThemedLinkButton path="/daily">
       <PlayArrowIcon />
       Play
-    </div>
-  </a>
+    </ThemedLinkButton>
+  </div>
 );
