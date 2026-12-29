@@ -50,6 +50,8 @@ $canonical-colors: (
   );
 }
 
+$space-color: #373b55;
+
 $canonical-palette: (
   'red': tiers($canonical-red),
   'green': tiers($canonical-green),
@@ -60,6 +62,7 @@ $canonical-palette: (
       $dark-hue-shift: -6deg,
       $darker-hue-shift: -15deg
     ),
+  'space': tiers($space-color),
   'gray': (
     'lighter': #ddd,
     'light': #c4c4c4,
@@ -84,7 +87,6 @@ $transparent: rgb(255, 255, 255, 0);
     linear-gradient(315deg, $canonical-blue, $transparent 50%), $base;
 }
 
-$space-color: #373b55;
 $board-border-color: palette('gray', 'dark');
 $square-color: palette('gray', 'base');
 $muted-color: rgba(50, 50, 50, 0.5);
