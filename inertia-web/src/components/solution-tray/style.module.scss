@@ -14,11 +14,11 @@
   }
 
   &.selected {
-    border-bottom: 2px solid #333333;
+    border-bottom: 2px solid common.palette('gray', 'darkest');
   }
 
   &.neutral {
-    color: #333333;
+    color: common.palette('gray', 'darkest');
   }
 
   @each $color-name in map.keys(common.$canonical-colors) {

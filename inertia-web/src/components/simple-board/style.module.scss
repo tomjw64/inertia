@@ -51,11 +51,15 @@
 
   @each $direction in ('top', 'bottom', 'left', 'right') {
     &.wall-#{$direction}-indicator {
-      border-#{$direction}: var(--square-border-size) solid #555;
+      border-#{$direction}: var(--square-border-size)
+        solid
+        common.palette('gray', 'darker');
     }
 
     &.wall-#{$direction} {
-      border-#{$direction}: var(--square-border-size) solid #222;
+      border-#{$direction}: var(--square-border-size)
+        solid
+        common.palette('gray', 'darkest');
     }
   }
 }
@@ -154,7 +158,7 @@ $region-debug: false;
     common.$square-color;
 
   &.selected {
-    border: calc(var(--actor-border-size) * 2) solid #eee;
+    border: calc(var(--actor-border-size) * 2) solid white;
   }
 }
 

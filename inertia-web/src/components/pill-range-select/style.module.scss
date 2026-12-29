@@ -35,7 +35,7 @@ $min-font-size: 11px;
   border: 0;
   background: none;
   font-size: max(0.8125em, $min-font-size);
-  color: #555;
+  color: common.palette('gray', 'darker');
   transition:
     color $slide,
     font-weight $halfway;

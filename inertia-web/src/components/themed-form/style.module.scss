@@ -12,7 +12,7 @@ $button-height: 2.5em;
     margin-left: 0;
 
     &.input {
-      border-left: 1px solid #cccccc;
+      border-left: 1px solid common.palette('gray', 'light');
     }
     &.button {
       border-left: 1px solid common.palette('yellow', 'darker');
@@ -25,7 +25,7 @@ $button-height: 2.5em;
     margin-right: 0;
 
     &.input {
-      border-right: 1px solid #cccccc;
+      border-right: 1px solid common.palette('gray', 'light');
     }
     &.button {
       border-right: 1px solid common.palette('yellow', 'darker');
@@ -75,7 +75,7 @@ $button-height: 2.5em;
   background: none;
   text-align: center;
   background-color: white;
-  filter: drop-shadow(0px 4px 0px #cccccc);
+  filter: drop-shadow(0px 4px 0px common.palette('gray', 'light'));
   padding: 0 0.5em;
   min-width: 3em;
 
