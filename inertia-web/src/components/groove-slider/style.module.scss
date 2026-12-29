@@ -11,11 +11,9 @@ $handle-width: 4.4em;
 }
 
 .groove {
-  position: relative;
+  @include common.control-track;
+
   height: $height;
-  border-radius: 0.9em;
-  background-color: common.$control-track-color;
-  box-shadow: common.$control-track-shadow;
 
   &:has(.input:focus-visible) {
     outline: 3px solid common.$canonical-blue;
@@ -31,7 +29,7 @@ $handle-width: 4.4em;
   height: 7px;
   translate: -50% -50%;
   border-radius: 1px;
-  background-color: #989898;
+  background-color: common.$control-shade-color;
 }
 
 .majorMark {
@@ -41,16 +39,12 @@ $handle-width: 4.4em;
 }
 
 .handle {
-  position: absolute;
-  top: 5px;
-  bottom: 6px;
+  @include common.control-thumb;
+
   left: travel(0em);
   display: grid;
   place-items: center;
   width: $handle-width;
-  border-radius: 0.65em;
-  background-color: white;
-  box-shadow: common.$control-thumb-shadow;
   font-weight: bold;
   font-variant-numeric: tabular-nums;
 }
