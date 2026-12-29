@@ -32,7 +32,7 @@ $handle-width: calc($max-characters * 1ch + 0.5em);
   height: 7px;
   translate: -50% -50%;
   border-radius: 1px;
-  background-color: common.$control-shade-color;
+  background-color: common.palette('gray', 'dark');
 }
 
 .majorMark {

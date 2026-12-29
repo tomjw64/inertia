@@ -1,6 +1,8 @@
+@use '../../styles/common.scss';
+
 .inset {
   padding: 0.2em 0.5em;
-  background-color: #cccccc;
+  background-color: common.palette('gray', 'light');
   border-radius: 0.5em;
-  box-shadow: inset 0px 2px 0px #aaaaaa;
+  box-shadow: inset 0px 2px 0px common.palette('gray', 'base');
 }

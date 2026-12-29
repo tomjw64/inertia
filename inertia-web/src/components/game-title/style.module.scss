@@ -39,7 +39,7 @@ $edge-color: #596089;
   display: inline-block;
 
   &::before {
-    @include common.rainbow-background(#c8c8c8);
+    @include common.rainbow-background(common.palette('gray', 'light'));
 
     content: '';
     position: absolute;
