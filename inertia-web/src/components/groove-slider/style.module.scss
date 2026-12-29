@@ -2,7 +2,8 @@
 
 $height: 44px;
 $padding: 4px;
-$handle-width: 4.4em;
+$max-characters: 6;
+$handle-width: calc($max-characters * 1ch + 0.5em);
 
 @function travel($start) {
   @return calc(
@@ -14,6 +15,7 @@ $handle-width: 4.4em;
   @include common.control-track;
 
   height: $height;
+  font-weight: bold;
 
   &:has(.input:focus-visible) {
     outline: 3px solid common.$canonical-blue;
@@ -24,7 +26,7 @@ $handle-width: 4.4em;
 .mark {
   position: absolute;
   top: 50%;
-  left: travel(0.5 * $handle-width);
+  left: travel(calc(0.5 * $handle-width));
   width: 2px;
   height: 7px;
   translate: -50% -50%;
@@ -45,8 +47,6 @@ $handle-width: 4.4em;
   display: grid;
   place-items: center;
   width: $handle-width;
-  font-weight: bold;
-  font-variant-numeric: tabular-nums;
 }
 
 @mixin native-handle {
