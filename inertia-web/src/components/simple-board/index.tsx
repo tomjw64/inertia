@@ -205,7 +205,10 @@ export const SimpleBoard = ({
   return (
     <div
       {...{ [BOARD_FLIP_ATTR]: true }}
-      className={style.board}
+      className={classNames(style.board, {
+        [style['fades-into-space']]: formation != null,
+        [style['in-space']]: isInSpace,
+      })}
       ref={boardElement}
       tabIndex={0}
       onMouseLeave={onMouseLeaveBoard}

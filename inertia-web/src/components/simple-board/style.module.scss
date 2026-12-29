@@ -174,3 +174,35 @@ $region-debug: false;
   width: $actor-width;
   height: $actor-width;
 }
+
+.fades-into-space {
+  &,
+  .border {
+    transition: border-color common.$space-fade;
+  }
+
+  .square {
+    transition: background-color common.$space-fade;
+  }
+
+  .goal {
+    animation: appear common.$space-fade;
+  }
+}
+
+.in-space {
+  &,
+  .border {
+    border-color: rgba(255, 255, 255, 0.06);
+  }
+
+  .square {
+    background-color: transparent;
+  }
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}

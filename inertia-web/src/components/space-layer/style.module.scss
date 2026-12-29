@@ -1,6 +1,5 @@
 @use 'sass:map';
-
-$fade: 0.35s ease-in-out;
+@use '../../styles/common.scss';
 
 $lineup: (
   'red': 23%,
@@ -48,41 +47,18 @@ $adrift: (
   height: $size;
 }
 
-.backdrop {
-  position: absolute;
-  inset: -2px;
-  z-index: 1;
-  background: #1b1c2b;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity $fade;
-
-  &.shown {
-    opacity: 1;
-  }
-}
-
-.grid {
-  fill: none;
-  stroke: #292b3e;
-  stroke-width: 0.05;
-}
-
-.star {
-  fill: #e8ecff;
-}
-
 .label {
   position: absolute;
   left: 0;
   right: 0;
   transform: translateY(-50%);
   text-align: center;
+  pointer-events: none;
   font-size: 6svmin;
   font-weight: bold;
   color: #f2f4ff;
   opacity: 0;
-  transition: opacity $fade;
+  transition: opacity common.$space-fade;
 
   &.lineup {
     top: 61%;
