@@ -6,7 +6,7 @@ $tip-inset: 0.65em;
 $popover-depth: 4px;
 $popover-overhang: 0.75em;
 $popover-distance: calc(100% + $tip-size + 0.1em);
-$half-divider: calc(0.3em + 1px);
+$half-divider: calc(common.$divider-gap + common.$divider-thickness / 2);
 
 .list {
   @include common.control-track;
