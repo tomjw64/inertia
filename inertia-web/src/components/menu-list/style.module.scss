@@ -37,6 +37,11 @@ $tip-size: 0.65em;
   display: flex;
   font-size: 1.25em;
   color: common.palette('gray', 'darkest');
+
+  // Some icons are drawn slightly outside their own frame.
+  > svg {
+    overflow: visible;
+  }
 }
 
 .text {
