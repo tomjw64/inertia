@@ -17,17 +17,6 @@ export const StarfieldControls = () => {
     <div>
       <div className={style.sliders}>
         <div>
-          <ThemedFormLabel above>Speed</ThemedFormLabel>
-          <GrooveSlider
-            ariaLabel="Speed"
-            value={speed}
-            max={STAR_SPEED_RANGE.max}
-            step={STAR_SPEED_RANGE.step}
-            format={(value) => value.toFixed(1)}
-            onChange={(speed) => updateSettings({ speed })}
-          />
-        </div>
-        <div>
           <ThemedFormLabel above>Stars</ThemedFormLabel>
           <GrooveSlider
             ariaLabel="Stars"
@@ -36,6 +25,17 @@ export const StarfieldControls = () => {
             step={NUM_STARS_RANGE.step}
             format={(value) => value.toLocaleString('en-US')}
             onChange={(numStars) => updateSettings({ numStars })}
+          />
+        </div>
+        <div>
+          <ThemedFormLabel above>Speed</ThemedFormLabel>
+          <GrooveSlider
+            ariaLabel="Speed"
+            value={speed}
+            max={STAR_SPEED_RANGE.max}
+            step={STAR_SPEED_RANGE.step}
+            format={(value) => value.toFixed(1)}
+            onChange={(speed) => updateSettings({ speed })}
           />
         </div>
       </div>
