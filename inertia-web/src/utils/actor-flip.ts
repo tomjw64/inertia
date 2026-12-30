@@ -1,5 +1,5 @@
 import { getActorIndex, ActorColor } from './actor-colors';
-import { getPrefersReducedMotion } from './hooks/use-prefers-reduced-motion';
+import { reducedMotionSignal } from './hooks/use-prefers-reduced-motion';
 
 export const ACTOR_FLIP_ATTR = 'data-animate-actor-flip-key';
 
@@ -66,7 +66,7 @@ export const animateActorFlip = async (
   if (!isFlight && !isMoved) {
     return;
   }
-  if (isFlight && getPrefersReducedMotion()) {
+  if (isFlight && reducedMotionSignal.value) {
     return;
   }
 

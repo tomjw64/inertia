@@ -28,7 +28,7 @@
   box-sizing: border-box;
   margin: 3svmin;
 
-  &.fadable {
+  &.fadesIntoSpace {
     &,
     .border {
       transition: border-color common.$space-fade;
@@ -43,7 +43,7 @@
     }
   }
 
-  &.transparent {
+  &.isInSpace {
     &,
     .border {
       border-color: rgba(255, 255, 255, 0.06);

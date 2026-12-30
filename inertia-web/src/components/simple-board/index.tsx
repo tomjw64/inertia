@@ -202,8 +202,8 @@ export const SimpleBoard = ({
     <div
       {...{ [BOARD_FLIP_ATTR]: true }}
       className={classNames(style.board, {
-        [style.fadable]: formation != null,
-        [style.transparent]: isInSpace,
+        [style.fadesIntoSpace]: formation != null,
+        [style.isInSpace]: isInSpace,
       })}
       ref={boardElement}
       tabIndex={0}
