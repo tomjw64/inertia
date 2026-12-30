@@ -1,5 +1,7 @@
 @use '../../styles/common.scss';
 
+$line-color: rgba(0, 0, 0, 0.15);
+
 .divider {
   width: 100%;
   display: flex;
@@ -11,8 +13,13 @@
     flex: 1;
     content: '';
     height: common.$divider-thickness;
-    background-color: common.$divider-color;
+    background-color: $line-color;
     margin: 0.75em 0.75em;
+  }
+
+  &.compact::before,
+  &.compact::after {
+    margin-block: 0.15em;
   }
 }
 
@@ -20,5 +27,5 @@
   align-self: stretch;
   width: common.$divider-thickness;
   margin: 0.2em common.$divider-gap;
-  background-color: common.$divider-color;
+  background-color: $line-color;
 }

@@ -3,8 +3,9 @@
   margin-top: 0.8em;
 }
 
-// Larger than the other icons, but takes up the same space.
 .avatar {
-  width: 1.34em;
-  margin: -0.17em;
+  $overflow: 0.17em;
+
+  width: calc(1em + 2 * $overflow);
+  margin: -$overflow;
 }

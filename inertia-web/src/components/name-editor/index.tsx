@@ -1,6 +1,8 @@
+import { Fragment } from 'preact';
 import { useState } from 'preact/hooks';
 import RefreshIcon from '@material-symbols/svg-600/outlined/refresh.svg';
 import style from './style.module.scss';
+import { Divider } from '../divider';
 import { MenuList } from '../menu-list';
 import { ThemedFormLabel, ThemedFormLine, ThemedInput } from '../themed-form';
 import {
@@ -35,7 +37,7 @@ export const NameEditor = ({
   return (
     <>
       <label onFocusOut={replaceBlankName}>
-        <ThemedFormLabel above>Name shown to other players</ThemedFormLabel>
+        <ThemedFormLabel above>Callsign</ThemedFormLabel>
         <ThemedFormLine fill>
           <ThemedInput
             value={name}
@@ -46,7 +48,7 @@ export const NameEditor = ({
       <div>
         <ThemedFormLabel above>
           <div className={style.suggestionsHeader}>
-            Or take one of these
+            Suggestions
             <button
               className={style.more}
               onClick={() => setSuggestions(generateSuggestions())}
@@ -58,13 +60,15 @@ export const NameEditor = ({
         </ThemedFormLabel>
         <MenuList>
           {suggestions.map((suggestion, index) => (
-            <button
-              key={index}
-              className={style.suggestion}
-              onClick={() => swapWithSuggestion(index, suggestion)}
-            >
-              {suggestion}
-            </button>
+            <Fragment key={index}>
+              {index > 0 && <Divider compact />}
+              <button
+                className={style.suggestion}
+                onClick={() => swapWithSuggestion(index, suggestion)}
+              >
+                {suggestion}
+              </button>
+            </Fragment>
           ))}
         </MenuList>
       </div>
