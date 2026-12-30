@@ -10,7 +10,7 @@ import {
   SquareRegionType,
 } from '../simple-board';
 import { ActorFormation } from '../space-layer';
-import { useMemo, useState } from 'preact/hooks';
+import { useCallback, useMemo, useState } from 'preact/hooks';
 import { mapValues } from 'es-toolkit';
 import { DIRECTIONS } from '../../utils/direction';
 import { BoardSelection } from '../../utils/selection';
@@ -30,6 +30,7 @@ export const PlayableBoard = ({
   const [selection, setSelection] = useState<BoardSelection>(
     BoardSelection.NONE,
   );
+  const deselect = useCallback(() => setSelection(BoardSelection.NONE), []);
 
   const movementRaySquares = useMemo(() => {
     return mapValues(DIRECTIONS, (direction) =>
@@ -86,7 +87,7 @@ export const PlayableBoard = ({
 
   return (
     <SimpleBoard
-      onPressOutsideBoard={() => setSelection(BoardSelection.NONE)}
+      onPressOutsideBoard={deselect}
       position={position}
       selection={interactive ? selection : BoardSelection.NONE}
       interactive={interactive}

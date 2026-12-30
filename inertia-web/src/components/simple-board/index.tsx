@@ -16,7 +16,7 @@ import {
   getActorPose,
 } from '../../utils/actor-flip';
 import { emptyPosition } from '../../utils/board';
-import { onPressOutside } from '../../utils/press-outside';
+import { usePressOutside } from '../../utils/hooks/use-press-outside';
 import style from './style.module.scss';
 import { FlexCenter } from '../flex-center';
 import { BoardSelection, isActorSelection } from '../../utils/selection';
@@ -72,7 +72,7 @@ type BoardCommonProps = {
 };
 
 type BoardProps = BoardCommonProps & {
-  onPressOutsideBoard?: () => void;
+  onPressOutsideBoard: () => void;
   formation?: ActorFormation;
 };
 
@@ -208,7 +208,7 @@ export const SimpleBoard = ({
         [style.fadesIntoSpace]: formation != null,
         [style.isInSpace]: isInSpace,
       })}
-      ref={onPressOutsideBoard && onPressOutside(onPressOutsideBoard)}
+      ref={usePressOutside(onPressOutsideBoard)}
       tabIndex={0}
       onMouseLeave={onMouseLeaveBoard}
     >
