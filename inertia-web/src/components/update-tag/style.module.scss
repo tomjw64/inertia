@@ -23,14 +23,19 @@ $sine-in-out: cubic-bezier(0.37, 0, 0.63, 1);
   height: $tag-height;
   gap: 0.4em;
 
-  animation:
-    drift-x 3s $sine-in-out infinite alternate,
-    drift-y 2.05s $sine-in-out infinite alternate;
+  @media (prefers-reduced-motion: no-preference) {
+    animation:
+      drift-x 3s $sine-in-out infinite alternate,
+      drift-y 2.05s $sine-in-out infinite alternate;
+  }
 }
 
 .star {
   display: flex;
-  animation: twinkle 2s ease-in-out infinite;
+
+  @media (prefers-reduced-motion: no-preference) {
+    animation: twinkle 2s ease-in-out infinite;
+  }
 }
 
 @keyframes drift-x {
