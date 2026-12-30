@@ -80,18 +80,27 @@ $half-divider: calc(common.$divider-gap + common.$divider-thickness / 2);
 }
 
 .item[open] > .trigger {
-  // Shades the panel. Pressing it closes the popover because it is part of the
-  // summary. The filter of ThemedPanel makes "fixed" relative to the panel.
+  // The first covers the panel and the second covers the whole window. Pressing
+  // them closes the popover because they are part of the summary. The filter of
+  // ThemedPanel makes "fixed" relative to the panel.
   // TODO: Use "absolute" and place the popover with CSS anchor positioning once
   // Safari 26 and Firefox 147 are old enough to rely on.
-  &::before {
+  &::before,
+  &::after {
     content: '';
     position: fixed;
     z-index: common.$shade-layer;
+    cursor: default;
+  }
+
+  &::before {
     inset: common.$panel-border-width;
     border-radius: common.$panel-border-radius;
     background-color: rgba(0, 0, 0, 0.5);
-    cursor: default;
+  }
+
+  &::after {
+    inset: -100vmax;
   }
 
   .row {
