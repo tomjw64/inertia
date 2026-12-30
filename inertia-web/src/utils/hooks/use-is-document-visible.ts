@@ -1,21 +1,12 @@
-import { useEffect, useState } from 'preact/hooks';
+import { signal } from '@preact/signals';
 
 export const getIsDocumentVisible = () =>
   document.visibilityState === 'visible';
 
-export const useIsDocumentVisible = () => {
-  const [isDocumentVisible, setIsDocumentVisible] =
-    useState(getIsDocumentVisible);
+const isDocumentVisibleSignal = signal(getIsDocumentVisible());
 
-  useEffect(() => {
-    const handleVisibilityChange = () => {
-      setIsDocumentVisible(getIsDocumentVisible());
-    };
-    document.addEventListener('visibilitychange', handleVisibilityChange);
-    return () => {
-      document.removeEventListener('visibilitychange', handleVisibilityChange);
-    };
-  }, []);
+document.addEventListener('visibilitychange', () => {
+  isDocumentVisibleSignal.value = getIsDocumentVisible();
+});
 
-  return isDocumentVisible;
-};
+export const useIsDocumentVisible = () => isDocumentVisibleSignal.value;
