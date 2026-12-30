@@ -4,6 +4,8 @@ import style from './style.module.scss';
 import { MenuLayout } from '../../components/menu-layout';
 import { StarfieldControls } from '../../components/starfield-controls';
 import { ThemedButton } from '../../components/themed-form';
+import { RenderWhen } from '../../components/utils/RenderWhen';
+import { prefersReducedMotion } from '../../utils/prefers-reduced-motion';
 
 export const StarfieldSettingsPage = () => {
   const { route } = useLocation();
@@ -15,6 +17,11 @@ export const StarfieldSettingsPage = () => {
         </ThemedButton>
         <h2 className={style.title}>Starfield</h2>
       </div>
+      <RenderWhen when={prefersReducedMotion.value}>
+        <p className={style.reducedMotionNote}>
+          The starfield is off because your device prefers reduced motion.
+        </p>
+      </RenderWhen>
       <StarfieldControls />
     </MenuLayout>
   );
