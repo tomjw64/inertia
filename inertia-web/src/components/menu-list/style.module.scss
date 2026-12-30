@@ -7,6 +7,8 @@ $tip-inset: 0.65em;
 $popover-depth: 4px;
 $popover-overhang: 0.75em;
 $popover-distance: calc(100% + $tip-size + 0.1em);
+$open-time: 0.25s;
+$close-time: 0.15s;
 $half-divider: calc(common.$divider-gap + common.$divider-thickness / 2);
 
 .list {
@@ -18,6 +20,26 @@ $half-divider: calc(common.$divider-gap + common.$divider-thickness / 2);
 
 .item {
   position: relative;
+
+  // The browser hides the contents of a closed <details> at once. This delays
+  // that until the popover has shrunk.
+  &::details-content {
+    transition: content-visibility $close-time allow-discrete;
+  }
+
+  > .trigger::before,
+  > .trigger > .row,
+  > .popover {
+    transition: $close-time ease-in;
+    transition-property: background-color, opacity, scale, z-index;
+  }
+
+  &[open] > .trigger::before,
+  &[open] > .trigger > .row,
+  &[open] > .popover {
+    transition-duration: $open-time;
+    transition-timing-function: ease-out;
+  }
 }
 
 .trigger {
@@ -31,6 +53,8 @@ $half-divider: calc(common.$divider-gap + common.$divider-thickness / 2);
 }
 
 .row {
+  position: relative;
+  z-index: 0;
   display: flex;
   align-items: center;
   padding: 0.45em 0.5em 0.45em 0.7em;
@@ -79,23 +103,29 @@ $half-divider: calc(common.$divider-gap + common.$divider-thickness / 2);
   transition: rotate 0.15s ease-out;
 }
 
+// Shades the panel. Pressing it closes the popover because it is part of the
+// summary. The filter of ThemedPanel makes "fixed" relative to the panel.
+// TODO: Use "absolute" and place the popover with CSS anchor positioning once
+// Safari 26 and Firefox 147 are old enough to rely on.
+.item > .trigger::before {
+  content: '';
+  position: fixed;
+  z-index: common.$shade-layer;
+  inset: common.$panel-border-width;
+  border-radius: common.$panel-border-radius;
+  background-color: rgba(0, 0, 0, 0.5);
+  opacity: 0;
+  pointer-events: none;
+  cursor: default;
+}
+
 .item[open] > .trigger {
-  // Shades the panel. Pressing it closes the popover because it is part of the
-  // summary. The filter of ThemedPanel makes "fixed" relative to the panel.
-  // TODO: Use "absolute" and place the popover with CSS anchor positioning once
-  // Safari 26 and Firefox 147 are old enough to rely on.
   &::before {
-    content: '';
-    position: fixed;
-    z-index: common.$shade-layer;
-    inset: common.$panel-border-width;
-    border-radius: common.$panel-border-radius;
-    background-color: rgba(0, 0, 0, 0.5);
-    cursor: default;
+    opacity: 1;
+    pointer-events: auto;
   }
 
   .row {
-    position: relative;
     z-index: common.$popover-layer;
     background-color: $popover-color;
   }
@@ -110,6 +140,8 @@ $half-divider: calc(common.$divider-gap + common.$divider-thickness / 2);
 }
 
 .popover {
+  --tip-center: #{$popover-overhang + $tip-inset + $tip-size};
+
   position: absolute;
   z-index: common.$popover-layer;
   top: $popover-distance;
@@ -121,6 +153,8 @@ $half-divider: calc(common.$divider-gap + common.$divider-thickness / 2);
   padding: 1em 1em 1.25em;
   border-radius: 0.9em;
   background-color: $popover-color;
+  scale: 0;
+  transform-origin: var(--tip-center) (-$tip-size);
   filter: drop-shadow(0 $popover-depth 0 common.palette('gray', 'dark'))
     drop-shadow(0 8px 12px rgba(0, 0, 0, 0.5));
 
@@ -128,7 +162,7 @@ $half-divider: calc(common.$divider-gap + common.$divider-thickness / 2);
     content: '';
     position: absolute;
     bottom: calc(100% - 1px);
-    left: $popover-overhang + $tip-inset;
+    left: calc(var(--tip-center) - $tip-size);
     width: 2 * $tip-size;
     height: $tip-size;
     background-color: $popover-color;
@@ -136,9 +170,18 @@ $half-divider: calc(common.$divider-gap + common.$divider-thickness / 2);
   }
 }
 
+.item[open] > .popover {
+  scale: 1;
+
+  @starting-style {
+    scale: 0;
+  }
+}
+
 .above > .popover {
   top: auto;
   bottom: calc($popover-distance + $popover-depth);
+  transform-origin: var(--tip-center) calc(100% + $tip-size);
 
   &::before {
     top: calc(100% - 1px);
@@ -157,7 +200,7 @@ $half-divider: calc(common.$divider-gap + common.$divider-thickness / 2);
     flex: 1;
   }
 
-  > .item:last-child > .popover::before {
-    left: calc(50% + $half-divider + $tip-inset);
+  > .item:last-child > .popover {
+    --tip-center: #{calc(50% + $half-divider + $tip-inset + $tip-size)};
   }
 }
