@@ -7,15 +7,8 @@ export const ACTOR_IN_SPACE_ATTR = 'data-actor-in-space';
 
 export const ACTOR_FLIP_ANIMATE_DURATION = 0.2;
 
-const SLIDE = {
-  duration: ACTOR_FLIP_ANIMATE_DURATION * 1000,
-  easing: 'ease-in-out',
-};
+const SLIDE_MILLIS = ACTOR_FLIP_ANIMATE_DURATION * 1000;
 const FLIGHT_MILLIS = 350;
-const FLIGHT = {
-  duration: FLIGHT_MILLIS,
-  easing: 'cubic-bezier(0.65, 0, 0.35, 1)',
-};
 const FLIGHT_STAGGER_MILLIS = 40;
 
 // Position, size and transform are separate here because CSS tracks them
@@ -71,12 +64,15 @@ export const animateActorFlip = async (
   }
 
   const timing = isFlight
-    ? { ...FLIGHT, delay: getActorIndex(color) * FLIGHT_STAGGER_MILLIS }
-    : SLIDE;
+    ? {
+        duration: FLIGHT_MILLIS,
+        delay: getActorIndex(color) * FLIGHT_STAGGER_MILLIS,
+      }
+    : { duration: SLIDE_MILLIS };
   // Adding keeps the CSS drift running underneath. Filling backwards holds the old
   // look until a delayed flight starts.
   await actor.animate(
     { transform: [matrix.toString(), 'none'] },
-    { ...timing, fill: 'backwards', composite: 'add' },
+    { ...timing, easing: 'ease-in-out', fill: 'backwards', composite: 'add' },
   ).finished;
 };
