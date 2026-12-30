@@ -16,6 +16,7 @@ import {
   getActorPose,
 } from '../../utils/actor-flip';
 import { emptyPosition } from '../../utils/board';
+import { usePressOutside } from '../../utils/hooks/use-press-outside';
 import style from './style.module.scss';
 import { FlexCenter } from '../flex-center';
 import { BoardSelection, isActorSelection } from '../../utils/selection';
@@ -70,7 +71,10 @@ type BoardCommonProps = {
   metaBoard?: MetaBoardWrapper;
 };
 
-type BoardProps = BoardCommonProps & { formation?: ActorFormation };
+type BoardProps = BoardCommonProps & {
+  onPressOutsideBoard: () => void;
+  formation?: ActorFormation;
+};
 
 type BoardRowProps = BoardCommonProps & {
   row: number;
@@ -131,11 +135,10 @@ export const SimpleBoard = ({
   onClickRegion,
   onMouseEnterRegion,
   onMouseLeaveBoard,
+  onPressOutsideBoard,
   metaBoard,
   formation,
 }: BoardProps) => {
-  const boardElement = useRef<HTMLDivElement>(null);
-
   const isInSpace = formation != null && formation !== 'squares';
   const shownPosition = isInSpace ? EMPTY_POSITION : position;
 
@@ -205,7 +208,7 @@ export const SimpleBoard = ({
         [style.fadesIntoSpace]: formation != null,
         [style.isInSpace]: isInSpace,
       })}
-      ref={boardElement}
+      ref={usePressOutside(onPressOutsideBoard)}
       tabIndex={0}
       onMouseLeave={onMouseLeaveBoard}
     >
@@ -336,10 +339,7 @@ const SquareRegion = ({
   const eventProps = {
     onClick:
       interactive && onClickRegion
-        ? (originalEvent: MouseEvent) => {
-            originalEvent.stopPropagation(); // For easier deselection
-            onClickRegion(eventPayload);
-          }
+        ? () => onClickRegion(eventPayload)
         : undefined,
     onMouseEnter:
       interactive && onMouseEnterRegion

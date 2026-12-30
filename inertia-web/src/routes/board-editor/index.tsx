@@ -12,7 +12,7 @@ import {
   solve,
   get_min_crawls_board,
 } from 'inertia-core';
-import { useEffect, useState } from 'preact/hooks';
+import { useCallback, useEffect, useState } from 'preact/hooks';
 import { Divider } from '../../components/divider';
 import { ErrorPage } from '../../components/error-page';
 import { FlexCenter } from '../../components/flex-center';
@@ -32,11 +32,7 @@ import {
   getBoardExplorerUrl,
   useUrlSyncedPositionsState,
 } from '../../utils/url-params';
-import {
-  BoardSelection,
-  isActorSelection,
-  useClickAwayDeselect,
-} from '../../utils/selection';
+import { BoardSelection, isActorSelection } from '../../utils/selection';
 
 const toggleGridWall = (grid: WallGrid, line: number, index: number) => {
   const group = grid[line]!;
@@ -98,7 +94,7 @@ export const BoardEditor = () => {
   const [selection, setSelection] = useState<BoardSelection>(
     BoardSelection.NONE,
   );
-  useClickAwayDeselect(setSelection);
+  const deselect = useCallback(() => setSelection(BoardSelection.NONE), []);
 
   const [positions, setPositions] = useUrlSyncedPositionsState();
 
@@ -235,6 +231,7 @@ export const BoardEditor = () => {
           </FlexCenter>
         </ThemedPanel>
         <SimpleBoard
+          onPressOutsideBoard={deselect}
           metaBoard={metaBoardOption?.get(position)}
           position={position}
           selection={selection}

@@ -1,6 +1,5 @@
-import { useEffect } from 'preact/hooks';
 import { getActorIndex } from './actor-colors';
-import { StateSetter, ValueOf } from './types';
+import { ValueOf } from './types';
 
 export const BoardSelection = {
   GOAL: -2,
@@ -12,21 +11,6 @@ export const BoardSelection = {
 } as const;
 
 export type BoardSelection = ValueOf<typeof BoardSelection>;
-
-export const useClickAwayDeselect = (
-  setSelection: StateSetter<BoardSelection>,
-) => {
-  useEffect(() => {
-    const listener = () => {
-      // Click events don't propogate from the board
-      setSelection(BoardSelection.NONE);
-    };
-    document.addEventListener('click', listener);
-    return () => {
-      document.removeEventListener('click', listener);
-    };
-  });
-};
 
 export const isActorSelection = (
   selection: BoardSelection,

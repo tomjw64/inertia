@@ -10,10 +10,10 @@ import {
   SquareRegionType,
 } from '../simple-board';
 import { ActorFormation } from '../space-layer';
-import { useMemo, useState } from 'preact/hooks';
+import { useCallback, useMemo, useState } from 'preact/hooks';
 import { mapValues } from 'es-toolkit';
 import { DIRECTIONS } from '../../utils/direction';
-import { BoardSelection, useClickAwayDeselect } from '../../utils/selection';
+import { BoardSelection } from '../../utils/selection';
 import { fromSquares, removeSquares, union } from '../../utils/bitboard';
 
 export const PlayableBoard = ({
@@ -30,7 +30,7 @@ export const PlayableBoard = ({
   const [selection, setSelection] = useState<BoardSelection>(
     BoardSelection.NONE,
   );
-  useClickAwayDeselect(setSelection);
+  const deselect = useCallback(() => setSelection(BoardSelection.NONE), []);
 
   const movementRaySquares = useMemo(() => {
     return mapValues(DIRECTIONS, (direction) =>
@@ -87,6 +87,7 @@ export const PlayableBoard = ({
 
   return (
     <SimpleBoard
+      onPressOutsideBoard={deselect}
       position={position}
       selection={interactive ? selection : BoardSelection.NONE}
       interactive={interactive}

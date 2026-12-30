@@ -6,6 +6,7 @@ import {
 import classNames from 'classnames';
 import ChevronRightIcon from '@material-symbols/svg-600/outlined/chevron_right.svg';
 import style from './style.module.scss';
+import { usePressOutside } from '../../utils/hooks/use-press-outside';
 
 export const MenuList = ({ children }: { children: ComponentChildren }) => (
   <div className={style.list}>{children}</div>
@@ -30,6 +31,10 @@ const closeWhenFocusMovesOutside = ({
   if (relatedTarget instanceof Node && !currentTarget.contains(relatedTarget)) {
     currentTarget.open = false;
   }
+};
+
+const closePopover = (details: HTMLDetailsElement) => {
+  details.open = false;
 };
 
 type MenuRowProps = {
@@ -67,6 +72,7 @@ export const MenuPopoverRow = ({
   children: ComponentChildren;
 }) => (
   <details
+    ref={usePressOutside(closePopover)}
     className={classNames(style.item, { [style.above]: above })}
     onKeyDown={closeOnEscape}
     onFocusOut={closeWhenFocusMovesOutside}
