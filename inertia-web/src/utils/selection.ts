@@ -1,5 +1,6 @@
-import { useEffect } from 'preact/hooks';
+import { useMemo } from 'preact/hooks';
 import { getActorIndex } from './actor-colors';
+import { onPressOutside } from './press-outside';
 import { StateSetter, ValueOf } from './types';
 
 export const BoardSelection = {
@@ -13,20 +14,13 @@ export const BoardSelection = {
 
 export type BoardSelection = ValueOf<typeof BoardSelection>;
 
-export const useClickAwayDeselect = (
+export const useDeselectOnPressOutside = (
   setSelection: StateSetter<BoardSelection>,
-) => {
-  useEffect(() => {
-    const listener = () => {
-      // Click events don't propogate from the board
-      setSelection(BoardSelection.NONE);
-    };
-    document.addEventListener('click', listener);
-    return () => {
-      document.removeEventListener('click', listener);
-    };
-  });
-};
+) =>
+  useMemo(
+    () => onPressOutside(() => setSelection(BoardSelection.NONE)),
+    [setSelection],
+  );
 
 export const isActorSelection = (
   selection: BoardSelection,

@@ -35,7 +35,7 @@ import {
 import {
   BoardSelection,
   isActorSelection,
-  useClickAwayDeselect,
+  useDeselectOnPressOutside,
 } from '../../utils/selection';
 
 const toggleGridWall = (grid: WallGrid, line: number, index: number) => {
@@ -98,7 +98,7 @@ export const BoardEditor = () => {
   const [selection, setSelection] = useState<BoardSelection>(
     BoardSelection.NONE,
   );
-  useClickAwayDeselect(setSelection);
+  const boardRef = useDeselectOnPressOutside(setSelection);
 
   const [positions, setPositions] = useUrlSyncedPositionsState();
 
@@ -235,6 +235,7 @@ export const BoardEditor = () => {
           </FlexCenter>
         </ThemedPanel>
         <SimpleBoard
+          boardRef={boardRef}
           metaBoard={metaBoardOption?.get(position)}
           position={position}
           selection={selection}

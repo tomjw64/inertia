@@ -6,6 +6,7 @@ import {
 import classNames from 'classnames';
 import ChevronRightIcon from '@material-symbols/svg-600/outlined/chevron_right.svg';
 import style from './style.module.scss';
+import { onPressOutside } from '../../utils/press-outside';
 
 export const MenuList = ({ children }: { children: ComponentChildren }) => (
   <div className={style.list}>{children}</div>
@@ -32,18 +33,9 @@ const closeWhenFocusMovesOutside = ({
   }
 };
 
-const closeOnPressOutside = (details: HTMLDetailsElement | null) => {
-  if (details == null) {
-    return;
-  }
-  const listener = (event: PointerEvent) => {
-    if (!event.composedPath().includes(details)) {
-      details.open = false;
-    }
-  };
-  document.addEventListener('pointerdown', listener);
-  return () => document.removeEventListener('pointerdown', listener);
-};
+const closeOnPressOutside = onPressOutside<HTMLDetailsElement>((details) => {
+  details.open = false;
+});
 
 type MenuRowProps = {
   icon: ComponentChildren;

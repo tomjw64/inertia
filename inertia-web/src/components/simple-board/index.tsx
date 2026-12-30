@@ -7,6 +7,7 @@ import {
 } from 'inertia-core';
 import { animate } from 'motion';
 import { range } from 'es-toolkit';
+import { RefCallback } from 'preact';
 import { useLayoutEffect, useRef } from 'preact/hooks';
 import { ActorColor, getActorColor } from '../../utils/actor-colors';
 import {
@@ -70,7 +71,10 @@ type BoardCommonProps = {
   metaBoard?: MetaBoardWrapper;
 };
 
-type BoardProps = BoardCommonProps & { formation?: ActorFormation };
+type BoardProps = BoardCommonProps & {
+  boardRef?: RefCallback<HTMLDivElement>;
+  formation?: ActorFormation;
+};
 
 type BoardRowProps = BoardCommonProps & {
   row: number;
@@ -122,6 +126,7 @@ type SquareRegionProps = Pick<
 // first time if needed.
 
 export const SimpleBoard = ({
+  boardRef,
   position,
   selection,
   interactive,
@@ -134,8 +139,6 @@ export const SimpleBoard = ({
   metaBoard,
   formation,
 }: BoardProps) => {
-  const boardElement = useRef<HTMLDivElement>(null);
-
   const isInSpace = formation != null && formation !== 'squares';
   const shownPosition = isInSpace ? EMPTY_POSITION : position;
 
@@ -205,7 +208,7 @@ export const SimpleBoard = ({
         [style.fadesIntoSpace]: formation != null,
         [style.isInSpace]: isInSpace,
       })}
-      ref={boardElement}
+      ref={boardRef}
       tabIndex={0}
       onMouseLeave={onMouseLeaveBoard}
     >
@@ -336,10 +339,7 @@ const SquareRegion = ({
   const eventProps = {
     onClick:
       interactive && onClickRegion
-        ? (originalEvent: MouseEvent) => {
-            originalEvent.stopPropagation(); // For easier deselection
-            onClickRegion(eventPayload);
-          }
+        ? () => onClickRegion(eventPayload)
         : undefined,
     onMouseEnter:
       interactive && onMouseEnterRegion
