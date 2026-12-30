@@ -30,12 +30,10 @@
 
   &.fadesIntoSpace {
     &,
-    .border {
-      transition: border-color common.$space-fade;
-    }
-
+    .border,
     .square {
-      transition: background-color common.$space-fade;
+      transition: common.$space-fade;
+      transition-property: border-color, background-color;
     }
 
     .goal {
