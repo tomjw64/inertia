@@ -21,26 +21,24 @@ $half-divider: calc(common.$divider-gap + common.$divider-thickness / 2);
 .item {
   position: relative;
 
-  @media (prefers-reduced-motion: no-preference) {
-    // The browser hides the contents of a closed <details> at once. This delays
-    // that until the popover has shrunk.
-    &::details-content {
-      transition: content-visibility $close-time allow-discrete;
-    }
+  // The browser hides the contents of a closed <details> at once. This delays
+  // that until the popover has shrunk.
+  &::details-content {
+    transition: content-visibility $close-time allow-discrete;
+  }
 
-    > .trigger::before,
-    > .trigger > .row,
-    > .popover {
-      transition: $close-time ease-in;
-      transition-property: background-color, opacity, scale, z-index;
-    }
+  > .trigger::before,
+  > .trigger > .row,
+  > .popover {
+    transition: $close-time ease-in;
+    transition-property: background-color, opacity, scale, z-index;
+  }
 
-    &[open] > .trigger::before,
-    &[open] > .trigger > .row,
-    &[open] > .popover {
-      transition-duration: $open-time;
-      transition-timing-function: ease-out;
-    }
+  &[open] > .trigger::before,
+  &[open] > .trigger > .row,
+  &[open] > .popover {
+    transition-duration: $open-time;
+    transition-timing-function: ease-out;
   }
 }
 
