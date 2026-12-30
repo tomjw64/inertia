@@ -14,7 +14,7 @@ const FLIGHT = { duration: 350, easing: 'cubic-bezier(0.65, 0, 0.35, 1)' };
 const FLIGHT_STAGGER_MILLIS = 40;
 
 // Position, size and transform are separate here because CSS tracks them
-// separately. The flip combines them and animates only the transform.
+// separately. The flip animates changes to all three with a single transform.
 export type ActorPose = {
   x: number;
   y: number;
