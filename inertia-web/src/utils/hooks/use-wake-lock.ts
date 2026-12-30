@@ -1,7 +1,6 @@
-import { effect } from '@preact/signals';
 import { debounce } from 'es-toolkit';
 import { useEffect } from 'preact/hooks';
-import { isDocumentVisibleSignal } from './use-is-document-visible';
+import { useIsDocumentVisible } from './use-is-document-visible';
 
 const IDLE_TIMEOUT_MILLIS = 5 * 60 * 1000;
 const INPUT_EVENTS = ['pointerdown', 'keydown'] as const;
@@ -42,15 +41,13 @@ const holdWakeLockUntilIdle = () => {
 };
 
 export const useWakeLock = (active: boolean) => {
+  const isDocumentVisible = useIsDocumentVisible();
+  const shouldHold = active && isDocumentVisible;
+
   useEffect(() => {
-    if (!active) {
+    if (!shouldHold) {
       return;
     }
-    return effect(() => {
-      if (!isDocumentVisibleSignal.value) {
-        return;
-      }
-      return holdWakeLockUntilIdle();
-    });
-  }, [active]);
+    return holdWakeLockUntilIdle();
+  }, [shouldHold]);
 };
