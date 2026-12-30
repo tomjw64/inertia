@@ -1,5 +1,4 @@
 use super::Square;
-use core::fmt;
 use serde::Deserialize;
 use serde::Serialize;
 
@@ -169,45 +168,5 @@ impl WalledBoard {
       return allow_edges;
     }
     self.row(row)[col]
-  }
-}
-
-impl fmt::Display for WalledBoard {
-  fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-    f.write_str("\n")?;
-    f.write_str("\u{2588}".repeat(66).as_str())?;
-    for row in 0..16 {
-      f.write_str("\n")?;
-      f.write_str("\u{2588}".repeat(2).as_str())?;
-      for column in 0..15 {
-        f.write_str(" ".repeat(2).as_str())?;
-        if self.row(row)[column] {
-          f.write_str("\u{2588}".repeat(2).as_str())?;
-        } else {
-          f.write_str("\u{2591}".repeat(2).as_str())?;
-        }
-      }
-      f.write_str(" ".repeat(2).as_str())?;
-      f.write_str("\u{2588}".repeat(2).as_str())?;
-      if row == 15 {
-        continue;
-      }
-      f.write_str("\n")?;
-      f.write_str("\u{2588}".repeat(2).as_str())?;
-      for column in 0..16 {
-        if self.col(column)[row] {
-          f.write_str("\u{2588}".repeat(2).as_str())?;
-        } else {
-          f.write_str("\u{2591}".repeat(2).as_str())?;
-        }
-        if column < 15 {
-          f.write_str("\u{2591}".repeat(2).as_str())?;
-        }
-      }
-      f.write_str("\u{2588}".repeat(2).as_str())?;
-    }
-    f.write_str("\n")?;
-    f.write_str("\u{2588}".repeat(66).as_str())?;
-    Ok(())
   }
 }

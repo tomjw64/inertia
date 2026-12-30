@@ -292,6 +292,53 @@ impl From<&WalledBoard> for MoveBoard {
 #[cfg(test)]
 mod test {
   use super::*;
+  use crate::mechanics::AsciiBoard;
+  use indoc::indoc;
+  use rstest::rstest;
+
+  #[rstest]
+  #[case::actors_up_and_down(indoc! {"
+        3   4   5   6   7
+      +   +   +---+   +   +
+    3           1
+      +   +   +   +   +   +
+    4
+      +   +   +   +   +   +
+    5   2 |     0     |   |
+      +   +   +   +   +   +
+    6
+      +   +   +   +   +   +
+    7           3
+      +   +   +---+   +   +
+    goal: ff
+  "})]
+  #[case::actors_left_and_right(indoc! {"
+        3   4   5   6   7
+      +   +   +---+   +   +
+    3
+      +   +   +---+   +   +
+    4
+      +   +   +   +   +   +
+    5 | 1       0       2 |
+      +   +   +   +   +   +
+    6
+      +   +   +---+   +   +
+    7           3
+      +   +   +   +   +   +
+    goal: ff
+  "})]
+  fn stops_at_the_nearest_blocker(#[case] drawing: &str) {
+    let AsciiBoard(position) = drawing.parse().unwrap();
+    let move_board = MoveBoard::from(&position.walled_board);
+    let destinations = Direction::VARIANTS.map(|direction| {
+      move_board.get_move_destination(
+        position.actor_squares.0[0],
+        position.actor_squares,
+        direction,
+      )
+    });
+    assert_eq!(destinations, [0x45, 0x65, 0x54, 0x56].map(Square));
+  }
 
   #[test]
   fn test_up_unblocked() {
@@ -302,30 +349,6 @@ mod test {
         Direction::Up
       ),
       Square(10)
-    );
-  }
-
-  #[test]
-  fn test_up_blocked_by_occupied() {
-    assert_eq!(
-      MoveBoard::EMPTY.get_move_destination(
-        Square(250),
-        ActorSquares([Square(26); 4]),
-        Direction::Up
-      ),
-      Square(42)
-    );
-  }
-
-  #[test]
-  fn test_up_blocked_by_multiple() {
-    assert_eq!(
-      MoveBoard::EMPTY.get_move_destination(
-        Square(250),
-        ActorSquares([Square(26), Square(26), Square(58), Square(58)]),
-        Direction::Up
-      ),
-      Square(74)
     );
   }
 
@@ -366,30 +389,6 @@ mod test {
   }
 
   #[test]
-  fn test_down_blocked_by_occupied() {
-    assert_eq!(
-      MoveBoard::EMPTY.get_move_destination(
-        Square(10),
-        ActorSquares([Square(42); 4]),
-        Direction::Down
-      ),
-      Square(26)
-    );
-  }
-
-  #[test]
-  fn test_down_blocked_by_multiple() {
-    assert_eq!(
-      MoveBoard::EMPTY.get_move_destination(
-        Square(10),
-        ActorSquares([Square(234), Square(234), Square(202), Square(202)]),
-        Direction::Down
-      ),
-      Square(186)
-    );
-  }
-
-  #[test]
   fn test_down_zero() {
     assert_eq!(
       MoveBoard::EMPTY.get_move_destination(
@@ -426,30 +425,6 @@ mod test {
   }
 
   #[test]
-  fn test_left_blocked_by_occupied() {
-    assert_eq!(
-      MoveBoard::EMPTY.get_move_destination(
-        Square(79),
-        ActorSquares([Square(68); 4]),
-        Direction::Left
-      ),
-      Square(69)
-    );
-  }
-
-  #[test]
-  fn test_left_blocked_by_multiple() {
-    assert_eq!(
-      MoveBoard::EMPTY.get_move_destination(
-        Square(79),
-        ActorSquares([Square(68), Square(68), Square(73), Square(73)]),
-        Direction::Left
-      ),
-      Square(74)
-    );
-  }
-
-  #[test]
   fn test_left_zero() {
     assert_eq!(
       MoveBoard::EMPTY.get_move_destination(
@@ -482,30 +457,6 @@ mod test {
         Direction::Right
       ),
       Square(79)
-    );
-  }
-
-  #[test]
-  fn test_right_blocked_by_occupied() {
-    assert_eq!(
-      MoveBoard::EMPTY.get_move_destination(
-        Square(64),
-        ActorSquares([Square(70); 4]),
-        Direction::Right
-      ),
-      Square(69)
-    );
-  }
-
-  #[test]
-  fn test_right_blocked_by_multiple() {
-    assert_eq!(
-      MoveBoard::EMPTY.get_move_destination(
-        Square(64),
-        ActorSquares([Square(66), Square(66), Square(70), Square(70)]),
-        Direction::Right
-      ),
-      Square(65)
     );
   }
 

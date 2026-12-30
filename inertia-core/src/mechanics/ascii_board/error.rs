@@ -1,15 +1,21 @@
-use std::fmt;
-
 use thiserror::Error;
 
+use super::marker::Marker;
+
 #[derive(Error, Clone, Debug, PartialEq, Eq)]
-#[error("{location}: {kind}")]
-pub struct AsciiBoardError {
-  pub location: Location,
-  pub kind: AsciiBoardErrorKind,
+pub enum AsciiBoardError {
+  #[error("no grid")]
+  NoGrid,
+  #[error("{0} is neither drawn nor given as a field")]
+  Missing(Marker),
+  #[error("line {}, column {}: {problem}", .location.line + 1, .location.column + 1)]
+  Misplaced {
+    location: Location,
+    problem: Problem,
+  },
 }
 
-/// A place in the input. Lines and columns start at 1.
+/// A place in the input. Lines and columns start at 0.
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
 pub struct Location {
   pub line: usize,
@@ -17,110 +23,32 @@ pub struct Location {
 }
 
 #[derive(Error, Clone, Debug, PartialEq, Eq)]
-pub enum AsciiBoardErrorKind {
-  #[error("no drawing")]
-  Empty,
-  #[error("expected {expected}, found {found}")]
-  Expected { expected: Expected, found: Found },
-  #[error("expected label '{0:x}'")]
-  LabelOrder(usize),
+pub enum Problem {
+  #[error("expected {expected:?}, found {found:?}")]
+  Unexpected { expected: char, found: char },
+  #[error("expected the end of the line, found {0:?}")]
+  LongLine(char),
+  #[error("expected a label from 0 to f, found {0:?}")]
+  BadLabel(char),
   #[error("the grid extends past the edge of the board")]
   OffBoard,
-  #[error("the border of the board must be drawn as a wall")]
-  OpenBorder,
-  #[error("unknown field '{0}'")]
+  #[error("expected a field such as 'goal: 2a'")]
+  BadField,
+  #[error("unknown field '{0}', expected goal or actor-0 to actor-3")]
   UnknownField(String),
-  #[error("expected a square as two hex digits")]
+  #[error("expected a square as two hex digits, such as 2a")]
   BadSquare,
   #[error("{0} must be drawn, because its square is inside the grid")]
   FieldInsideGrid(Marker),
   #[error("{0} is placed more than once")]
   PlacedTwice(Marker),
-  #[error("{0} is neither drawn nor given as a field")]
-  Missing(Marker),
-}
-
-#[derive(Copy, Clone, Debug, PartialEq, Eq)]
-pub enum Marker {
-  Actor(u8),
-  Goal,
-}
-
-#[derive(Copy, Clone, Debug, PartialEq, Eq)]
-pub enum Expected {
-  Char(char),
-  Either(char, char),
-  ActorOrSpace,
-  HexDigit,
-  FieldName,
-  EndOfLine,
-}
-
-#[derive(Copy, Clone, Debug, PartialEq, Eq)]
-pub enum Found {
-  Char(char),
-  EndOfLine,
-  EndOfGrid,
 }
 
 impl Location {
-  pub(super) const START: Self = Self { line: 1, column: 1 };
-
-  pub(super) fn error(self, kind: AsciiBoardErrorKind) -> AsciiBoardError {
-    AsciiBoardError {
+  pub(super) fn error(self, problem: Problem) -> AsciiBoardError {
+    AsciiBoardError::Misplaced {
       location: self,
-      kind,
-    }
-  }
-}
-
-impl Expected {
-  pub(super) fn accepts(self, char: char) -> bool {
-    match self {
-      Self::Char(expected) => char == expected,
-      Self::Either(a, b) => char == a || char == b,
-      Self::ActorOrSpace => matches!(char, '0'..='3' | ' '),
-      Self::HexDigit => char.is_ascii_hexdigit(),
-      Self::FieldName => char.is_ascii_alphabetic(),
-      Self::EndOfLine => false,
-    }
-  }
-}
-
-impl fmt::Display for Location {
-  fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-    write!(f, "line {}, column {}", self.line, self.column)
-  }
-}
-
-impl fmt::Display for Marker {
-  fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-    match self {
-      Self::Actor(actor) => write!(f, "actor-{actor}"),
-      Self::Goal => f.write_str("goal"),
-    }
-  }
-}
-
-impl fmt::Display for Expected {
-  fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-    match self {
-      Self::Char(char) => write!(f, "{char:?}"),
-      Self::Either(a, b) => write!(f, "{a:?} or {b:?}"),
-      Self::ActorOrSpace => f.write_str("an actor from 0 to 3 or ' '"),
-      Self::HexDigit => f.write_str("a hex digit"),
-      Self::FieldName => f.write_str("a field name"),
-      Self::EndOfLine => f.write_str("the end of the line"),
-    }
-  }
-}
-
-impl fmt::Display for Found {
-  fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-    match self {
-      Self::Char(char) => write!(f, "{char:?}"),
-      Self::EndOfLine => f.write_str("the end of the line"),
-      Self::EndOfGrid => f.write_str("the end of the grid"),
+      problem,
     }
   }
 }
