@@ -7,7 +7,6 @@ $sine-in-out: cubic-bezier(0.37, 0, 0.63, 1);
   top: calc(-0.75 * $tag-height);
   right: 0.4em;
   z-index: common.$update-tag-layer;
-  pointer-events: none;
   display: flex;
   align-items: center;
   white-space: nowrap;

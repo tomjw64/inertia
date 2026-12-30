@@ -32,6 +32,19 @@ const closeWhenFocusMovesOutside = ({
   }
 };
 
+const closeOnClickOutside = (details: HTMLDetailsElement | null) => {
+  if (details == null) {
+    return;
+  }
+  const listener = (event: MouseEvent) => {
+    if (!event.composedPath().includes(details)) {
+      details.open = false;
+    }
+  };
+  document.addEventListener('click', listener);
+  return () => document.removeEventListener('click', listener);
+};
+
 type MenuRowProps = {
   icon: ComponentChildren;
   name: string;
@@ -67,6 +80,7 @@ export const MenuPopoverRow = ({
   children: ComponentChildren;
 }) => (
   <details
+    ref={closeOnClickOutside}
     className={classNames(style.item, { [style.above]: above })}
     onKeyDown={closeOnEscape}
     onFocusOut={closeWhenFocusMovesOutside}
