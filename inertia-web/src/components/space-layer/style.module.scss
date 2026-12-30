@@ -56,7 +56,7 @@ $adrift: (
   pointer-events: none;
   font-size: 6svmin;
   font-weight: bold;
-  color: white;
+  color: common.palette('gray', 'lighter');
   opacity: 0;
   transition: opacity common.$space-fade;
 
