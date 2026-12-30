@@ -13,6 +13,14 @@ export const emptyBoard = (): WalledBoard => {
 export const defaultPositionBytes = () =>
   'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAgP_';
 
+export const emptyPosition = (): Position => {
+  return {
+    walled_board: emptyBoard(),
+    goal: -1,
+    actor_squares: [-1, -1, -1, -1],
+  };
+};
+
 export const defaultPosition = (): Position => {
   return {
     walled_board: emptyBoard(),

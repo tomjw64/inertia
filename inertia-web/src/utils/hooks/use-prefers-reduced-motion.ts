@@ -9,4 +9,6 @@ reducedMotionQuery.addEventListener('change', ({ matches }) => {
   reducedMotionSignal.value = matches;
 });
 
+export const getPrefersReducedMotion = () => reducedMotionQuery.matches;
+
 export const usePrefersReducedMotion = () => reducedMotionSignal.value;

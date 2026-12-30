@@ -15,7 +15,7 @@ import {
   animateActorFlip,
   getActorPose,
 } from '../../utils/actor-flip';
-import { emptyBoard } from '../../utils/board';
+import { emptyPosition } from '../../utils/board';
 import style from './style.module.scss';
 import { FlexCenter } from '../flex-center';
 import { BoardSelection, isActorSelection } from '../../utils/selection';
@@ -30,11 +30,7 @@ const ACTOR_CORNERS = ActorCorners.SQUARER;
 const BOARD_FLIP_ATTR = 'data-flip-board';
 const INDICATOR_ATTR = 'data-animate-indicator';
 
-const EMPTY_POSITION: Position = {
-  walled_board: emptyBoard(),
-  goal: -1,
-  actor_squares: [-1, -1, -1, -1],
-};
+const EMPTY_POSITION = emptyPosition();
 
 const getActorElements = () =>
   Array.from(document.querySelectorAll(`[${ACTOR_FLIP_ATTR}]`)).map(
@@ -206,8 +202,8 @@ export const SimpleBoard = ({
     <div
       {...{ [BOARD_FLIP_ATTR]: true }}
       className={classNames(style.board, {
-        [style['fades-into-space']]: formation != null,
-        [style['in-space']]: isInSpace,
+        [style.fadable]: formation != null,
+        [style.transparent]: isInSpace,
       })}
       ref={boardElement}
       tabIndex={0}

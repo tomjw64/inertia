@@ -1,4 +1,5 @@
 import { getActorIndex, ActorColor } from './actor-colors';
+import { getPrefersReducedMotion } from './hooks/use-prefers-reduced-motion';
 
 export const ACTOR_FLIP_ATTR = 'data-animate-actor-flip-key';
 
@@ -10,7 +11,11 @@ const SLIDE = {
   duration: ACTOR_FLIP_ANIMATE_DURATION * 1000,
   easing: 'ease-in-out',
 };
-const FLIGHT = { duration: 350, easing: 'cubic-bezier(0.65, 0, 0.35, 1)' };
+const FLIGHT_MILLIS = 350;
+const FLIGHT = {
+  duration: FLIGHT_MILLIS,
+  easing: 'cubic-bezier(0.65, 0, 0.35, 1)',
+};
 const FLIGHT_STAGGER_MILLIS = 40;
 
 // Position, size and transform are separate here because CSS tracks them
@@ -48,9 +53,6 @@ const getFlipMatrix = (first: ActorPose, last: ActorPose) =>
     .multiply(first.transform)
     .scale(first.size / last.size);
 
-const prefersReducedMotion = () =>
-  matchMedia('(prefers-reduced-motion: reduce)').matches;
-
 export const animateActorFlip = async (
   actor: Element,
   color: ActorColor,
@@ -64,7 +66,7 @@ export const animateActorFlip = async (
   if (!isFlight && !isMoved) {
     return;
   }
-  if (isFlight && prefersReducedMotion()) {
+  if (isFlight && getPrefersReducedMotion()) {
     return;
   }
 

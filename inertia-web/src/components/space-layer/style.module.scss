@@ -12,32 +12,32 @@ $lineup-size: 15.3%;
 
 $adrift: (
   'red': (
-    x: 22%,
-    y: 26%,
-    size: 17.4%,
-    turn: -16deg,
-    period: 18s,
+    'x': 22%,
+    'y': 26%,
+    'size': 17.4%,
+    'turn': -16deg,
+    'period': 18s,
   ),
   'blue': (
-    x: 75%,
-    y: 24%,
-    size: 22%,
-    turn: 12deg,
-    period: 22s,
+    'x': 75%,
+    'y': 24%,
+    'size': 22%,
+    'turn': 12deg,
+    'period': 22s,
   ),
   'green': (
-    x: 79%,
-    y: 76%,
-    size: 16.5%,
-    turn: 20deg,
-    period: 16s,
+    'x': 79%,
+    'y': 76%,
+    'size': 16.5%,
+    'turn': 20deg,
+    'period': 16s,
   ),
   'yellow': (
-    x: 24%,
-    y: 75%,
-    size: 20.3%,
-    turn: -10deg,
-    period: 20s,
+    'x': 24%,
+    'y': 75%,
+    'size': 20.3%,
+    'turn': -10deg,
+    'period': 20s,
   ),
 );
 
@@ -71,7 +71,7 @@ $drift-steps: 48;
     top: 50%;
   }
 
-  &.shown {
+  &.visible {
     opacity: 1;
   }
 }
@@ -80,24 +80,24 @@ $drift-steps: 48;
   position: absolute;
   z-index: 2;
 
-  @each $color, $x in $lineup {
-    &.lineup.#{$color} {
+  @each $color-name, $x in $lineup {
+    &.lineup.#{$color-name} {
       @include centered-at($x, 45.6%, $lineup-size);
     }
   }
 
-  @each $color, $spot in $adrift {
-    &.adrift.#{$color} {
+  @each $color-name, $spot in $adrift {
+    &.adrift.#{$color-name} {
       @include centered-at(
-        map.get($spot, x),
-        map.get($spot, y),
-        map.get($spot, size)
+        map.get($spot, 'x'),
+        map.get($spot, 'y'),
+        map.get($spot, 'size')
       );
-      --turn: #{map.get($spot, turn)};
+      --turn: #{map.get($spot, 'turn')};
       transform: rotate(var(--turn));
 
       @media (prefers-reduced-motion: no-preference) {
-        animation: drift map.get($spot, period) linear infinite;
+        animation: drift map.get($spot, 'period') linear infinite;
       }
     }
   }
