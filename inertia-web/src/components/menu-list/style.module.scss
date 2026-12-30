@@ -22,7 +22,8 @@ $half-divider: calc(common.$divider-gap + common.$divider-thickness / 2);
   position: relative;
 
   @media (prefers-reduced-motion: no-preference) {
-    // Keeps the popover visible until it has finished closing.
+    // The browser hides the contents of a closed <details> at once. This delays
+    // that until the popover has shrunk.
     &::details-content {
       transition: content-visibility $close-time allow-discrete;
     }
