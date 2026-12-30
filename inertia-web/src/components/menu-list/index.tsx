@@ -32,17 +32,38 @@ const closeWhenFocusMovesOutside = ({
   }
 };
 
-export const MenuPopoverRow = ({
-  above = false,
-  icon,
-  name,
-  description,
-  children,
-}: {
-  above?: boolean;
+type MenuRowProps = {
   icon: ComponentChildren;
   name: string;
   description: string;
+};
+
+const MenuRow = ({ icon, name, description }: MenuRowProps) => (
+  <span className={style.row}>
+    <span className={style.icon}>{icon}</span>
+    <span className={style.text}>
+      <span className={style.name}>{name}</span>
+      <span className={style.description}>{description}</span>
+    </span>
+    <ChevronRightIcon className={style.arrow} />
+  </span>
+);
+
+export const MenuLinkRow = ({
+  path,
+  ...row
+}: MenuRowProps & { path: string }) => (
+  <a className={style.trigger} href={path}>
+    <MenuRow {...row} />
+  </a>
+);
+
+export const MenuPopoverRow = ({
+  above = false,
+  children,
+  ...row
+}: MenuRowProps & {
+  above?: boolean;
   children: ComponentChildren;
 }) => (
   <details
@@ -50,13 +71,8 @@ export const MenuPopoverRow = ({
     onKeyDown={closeOnEscape}
     onFocusOut={closeWhenFocusMovesOutside}
   >
-    <summary className={style.row}>
-      <span className={style.icon}>{icon}</span>
-      <span className={style.text}>
-        <span className={style.name}>{name}</span>
-        <span className={style.description}>{description}</span>
-      </span>
-      <ChevronRightIcon className={style.arrow} />
+    <summary className={style.trigger}>
+      <MenuRow {...row} />
     </summary>
     <div className={style.popover} tabIndex={-1}>
       {children}

@@ -1,3 +1,11 @@
-.starfieldSettings {
-  margin-top: 0.5em;
+.settings {
+  width: 100%;
+  margin-top: 0.8em;
+}
+
+.avatar {
+  $overflow: 0.17em;
+
+  width: calc(1em + 2 * $overflow);
+  margin: -$overflow;
 }

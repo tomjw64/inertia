@@ -1,0 +1,38 @@
+@use '../../styles/common.scss';
+
+.suggestionsHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.more,
+.suggestion {
+  border: 0;
+  background: none;
+  font-weight: bold;
+}
+
+.more {
+  $press-area: 1em;
+
+  display: flex;
+  align-items: center;
+  gap: 0.3em;
+  margin: -$press-area 0;
+  padding: $press-area 0;
+}
+
+.suggestion {
+  width: 100%;
+  min-height: 2.6em;
+  padding: 0 0.75em;
+  border-radius: 0.7em;
+  text-align: left;
+
+  @media (hover: hover) {
+    &:hover {
+      background-color: common.palette('gray', 'lighter');
+    }
+  }
+}

@@ -1,4 +1,4 @@
-import { randomInt, sample } from 'es-toolkit';
+import { randomInt, sample, sampleSize } from 'es-toolkit';
 
 type NamePairing = { names: string[]; descriptors: string[] };
 const NAME_PAIRINGS: NamePairing[] = [
@@ -185,6 +185,9 @@ console.log('Possible names:', COLLECTED_NAMES.length);
 export const generatePlayerName = () => {
   return sample(COLLECTED_NAMES);
 };
+
+export const generatePlayerNames = (count: number) =>
+  sampleSize(COLLECTED_NAMES, count);
 
 const MAX_U32 = 4_294_967_295;
 

@@ -16,6 +16,11 @@ $line-color: rgba(0, 0, 0, 0.15);
     background-color: $line-color;
     margin: 0.75em 0.75em;
   }
+
+  &.compact::before,
+  &.compact::after {
+    margin-block: 0.15em;
+  }
 }
 
 .vertical {

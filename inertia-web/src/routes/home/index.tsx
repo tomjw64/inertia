@@ -2,28 +2,28 @@ import AddIcon from '@material-symbols/svg-600/outlined/add.svg';
 import AllInclusiveIcon from '@material-symbols/svg-600/outlined/all_inclusive.svg';
 import ArrowForwardIcon from '@material-symbols/svg-600/outlined/arrow_forward.svg';
 import LoginIcon from '@material-symbols/svg-600/outlined/login.svg';
+import PlanetIcon from '@material-symbols/svg-600/outlined/planet.svg';
 import PlayArrowIcon from '@material-symbols/svg-600/outlined/play_arrow.svg';
-import RefreshIcon from '@material-symbols/svg-600/outlined/refresh.svg';
 import { Difficulty } from 'inertia-core';
 import { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
 import style from './style.module.scss';
 import { savePlayerName, getPlayerName } from '../../utils/storage';
-import { generatePlayerName } from '../../utils/player-gen';
 import { DailyCard } from '../../components/daily-card';
 import { Divider } from '../../components/divider';
 import { FlexCenter } from '../../components/flex-center';
 import {
-  ThemedButton,
   ThemedFormLabel,
   ThemedFormLine,
   ThemedInput,
   ThemedLinkButton,
 } from '../../components/themed-form';
-import { FullWidth } from '../../components/full-width';
+import { Actor, ActorCorners } from '../../components/actor';
+import { NameEditor } from '../../components/name-editor';
 import { DIFFICULTIES } from '../../utils/difficulty';
 import { MenuLayout } from '../../components/menu-layout';
 import {
+  MenuLinkRow,
   MenuList,
   MenuPopoverRow,
   MenuRowPair,
@@ -138,38 +138,41 @@ const SpaceRaceSection = () => (
 );
 
 const SettingsSection = () => {
-  const [nameInput, setNameInput] = useState(() => getPlayerName());
+  const [name, setName] = useState(getPlayerName);
 
-  const generateNewName = () => {
-    const generatedName = generatePlayerName();
-    setNameInput(generatedName);
-    savePlayerName(generatedName);
+  const changeName = (newName: string) => {
+    setName(newName);
+    savePlayerName(newName);
   };
 
   return (
-    <>
-      <Divider text={'Settings'} />
-      <FullWidth>
-        <ThemedFormLabel above>Name</ThemedFormLabel>
-        <ThemedFormLine fill>
-          <ThemedInput
-            value={nameInput}
-            onInput={(e) => {
-              setNameInput(e.currentTarget.value);
-              savePlayerName(e.currentTarget.value);
-            }}
-          />
-          <ThemedButton ariaLabel="Generate name" onClick={generateNewName}>
-            <RefreshIcon />
-          </ThemedButton>
-        </ThemedFormLine>
-      </FullWidth>
-      <div className={style.starfieldSettings}>
-        <ThemedLinkButton path="/starfield-settings">
-          Starfield Settings
-        </ThemedLinkButton>
-      </div>
-    </>
+    <div className={style.settings}>
+      <MenuList>
+        <MenuPopoverRow
+          above
+          icon={
+            <Actor
+              class={style.avatar}
+              color="yellow"
+              corners={ActorCorners.SQUARER}
+              selected={false}
+            />
+          }
+          name={name}
+          description="Settings"
+        >
+          <NameEditor name={name} onChange={changeName} />
+          <MenuList>
+            <MenuLinkRow
+              path="/starfield-settings"
+              icon={<PlanetIcon />}
+              name="Starfield"
+              description="Change the view outside"
+            />
+          </MenuList>
+        </MenuPopoverRow>
+      </MenuList>
+    </div>
   );
 };
 
