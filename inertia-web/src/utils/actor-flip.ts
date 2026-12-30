@@ -18,6 +18,8 @@ export type ActorPose = {
   transform: DOMMatrix;
 };
 
+// Position and size come from layout and exclude the transform. The position is
+// the center because rotating and scaling move the corners but not the center.
 export const getActorPose = (actor: Element, board: DOMRect): ActorPose => {
   const { width, transform } = getComputedStyle(actor);
   const matrix = new DOMMatrix(transform);
@@ -30,6 +32,9 @@ export const getActorPose = (actor: Element, board: DOMRect): ActorPose => {
   };
 };
 
+// Makes an actor that is laid out at `last` look the way that it did at `first`.
+// Read from the bottom up: restore the old size, the old transform and the old
+// position, then cancel the transform that CSS applies to the new layout.
 const getFlipMatrix = (first: ActorPose, last: ActorPose) =>
   last.transform
     .inverse()
@@ -60,6 +65,8 @@ export const animateActorFlip = async (
   const timing = isResized
     ? { ...FLIGHT, delay: getActorIndex(color) * FLIGHT_STAGGER_MILLIS }
     : SLIDE;
+  // Adding keeps the CSS drift running underneath. Filling backwards holds the old
+  // look until a delayed flight starts.
   await actor.animate(
     { transform: [matrix.toString(), 'none'] },
     { ...timing, fill: 'backwards', composite: 'add' },
