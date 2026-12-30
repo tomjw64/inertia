@@ -26,7 +26,10 @@ impl TryFrom<Drawing> for Position {
   type Error = AsciiBoardError;
 
   fn try_from(drawing: Drawing) -> Result<Self, Self::Error> {
-    let area = Area::of(&drawing)?;
+    let area = Area {
+      rows: labeled_range(&drawing.labels.rows)?,
+      cols: labeled_range(&drawing.labels.cols)?,
+    };
     let walled_board = place_walls(&drawing, &area)?;
     let markers = place_markers(&drawing, &area)?;
     let square_of = |marker: Marker| {
@@ -58,27 +61,6 @@ struct Area {
 }
 
 impl Area {
-  fn of(drawing: &Drawing) -> Result<Self, AsciiBoardError> {
-    if let Some(labels) = &drawing.labels {
-      return Ok(Self {
-        rows: labeled_range(&labels.rows)?,
-        cols: labeled_range(&labels.cols)?,
-      });
-    }
-    let first_col_off_board = drawing.top_walls.get(BOARD_SIZE);
-    let first_row_off_board = drawing
-      .rows
-      .get(BOARD_SIZE)
-      .and_then(|row| row.side_walls.first());
-    if let Some(wall) = first_col_off_board.or(first_row_off_board) {
-      return Err(wall.location.error(AsciiBoardErrorKind::OffBoard));
-    }
-    Ok(Self {
-      rows: 0..drawing.rows.len(),
-      cols: 0..drawing.top_walls.len(),
-    })
-  }
-
   fn contains(&self, square: Square) -> bool {
     let (row, col) = square.as_row_col();
     self.rows.contains(&row) && self.cols.contains(&col)

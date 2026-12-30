@@ -13,7 +13,7 @@ type Walls = Vec<Located<bool>>;
 
 /// What a text shows, without checking that it makes sense as a board.
 pub struct Drawing {
-  pub labels: Option<Labels>,
+  pub labels: Labels,
   pub top_walls: Walls,
   pub rows: Vec<Row>,
   pub fields: Vec<Field>,
@@ -57,40 +57,22 @@ impl Drawing {
     let (grid_lines, field_lines) = lines.split_at(fields_start);
     let grid_lines = trim_blank_lines(grid_lines);
 
-    let (Some(first), Some(last)) = (grid_lines.first(), grid_lines.last())
-    else {
+    let Some((header, grid_lines)) = grid_lines.split_first() else {
       return Err(Location::START.error(AsciiBoardErrorKind::Empty));
     };
-    let end_line = last.number + 1;
-
-    if first.first_visible_char() == Some('+') {
-      let layout = Layout {
-        start: 0,
-        width: (first.trimmed_len() - 1).div_ceil(SQUARE_WIDTH).max(1),
-        end_line,
-      };
-      let (top_walls, rows) = layout.parse_grid(grid_lines)?;
-      return Ok(Self {
-        labels: None,
-        top_walls,
-        rows,
-        fields: parse_fields(field_lines)?,
-      });
-    }
-
-    let cols = parse_col_labels(first)?;
-    let layout = Layout {
-      start: LABEL_WIDTH,
-      width: cols.len(),
-      end_line,
+    let labels = Labels {
+      cols: parse_col_labels(header)?,
+      rows: parse_row_labels(grid_lines)?,
     };
-    let lines = &grid_lines[1..];
-    let rows = layout.parse_row_labels(lines)?;
-    let (top_walls, grid_rows) = layout.parse_grid(lines)?;
+    let layout = Layout {
+      width: labels.cols.len(),
+      end_line: header.number + grid_lines.len() + 1,
+    };
+    let (top_walls, rows) = layout.parse_grid(grid_lines)?;
     Ok(Self {
-      labels: Some(Labels { cols, rows }),
+      labels,
       top_walls,
-      rows: grid_rows,
+      rows,
       fields: parse_fields(field_lines)?,
     })
   }
@@ -115,6 +97,26 @@ fn parse_col_labels(
     .collect()
 }
 
+fn parse_row_labels(
+  lines: &[Line],
+) -> Result<Vec<Located<usize>>, AsciiBoardError> {
+  lines
+    .iter()
+    .enumerate()
+    .map(|(index, line)| {
+      let is_wall_line = index % 2 == 0;
+      let label = if is_wall_line {
+        line.expect(0, Expected::Char(' ')).map(|_| None)
+      } else {
+        line.expect_hex_digit(0).map(Some)
+      }?;
+      line.expect(1, Expected::Char(' '))?;
+      Ok(label)
+    })
+    .flatten_ok()
+    .collect()
+}
+
 fn parse_fields(lines: &[Line]) -> Result<Vec<Field>, AsciiBoardError> {
   lines
     .iter()
@@ -125,33 +127,11 @@ fn parse_fields(lines: &[Line]) -> Result<Vec<Field>, AsciiBoardError> {
 
 /// Where the squares of a grid are in the text.
 struct Layout {
-  start: usize,
   width: usize,
   end_line: usize,
 }
 
 impl Layout {
-  fn parse_row_labels(
-    &self,
-    lines: &[Line],
-  ) -> Result<Vec<Located<usize>>, AsciiBoardError> {
-    lines
-      .iter()
-      .enumerate()
-      .map(|(index, line)| {
-        let is_wall_line = index % 2 == 0;
-        let label = if is_wall_line {
-          line.expect(0, Expected::Char(' ')).map(|_| None)
-        } else {
-          line.expect_hex_digit(0).map(Some)
-        }?;
-        line.expect(1, Expected::Char(' '))?;
-        Ok(label)
-      })
-      .flatten_ok()
-      .collect()
-  }
-
   fn parse_grid(
     &self,
     lines: &[Line],
@@ -210,17 +190,17 @@ impl Layout {
   }
 
   fn square_starts(&self) -> impl Iterator<Item = usize> {
-    (self.start..).step_by(SQUARE_WIDTH).take(self.width)
+    (LABEL_WIDTH..).step_by(SQUARE_WIDTH).take(self.width)
   }
 
   fn end(&self) -> usize {
-    self.start + self.width * SQUARE_WIDTH
+    LABEL_WIDTH + self.width * SQUARE_WIDTH
   }
 
   fn missing_line(&self, expected: Expected) -> AsciiBoardError {
     let location = Location {
       line: self.end_line,
-      column: self.start + 1,
+      column: LABEL_WIDTH + 1,
     };
     location.error(AsciiBoardErrorKind::Expected {
       expected,
@@ -253,10 +233,6 @@ impl Line {
 
   fn is_blank(&self) -> bool {
     self.trimmed_len() == 0
-  }
-
-  fn first_visible_char(&self) -> Option<char> {
-    self.chars.get(self.skip_spaces(0)).copied()
   }
 
   /// Column labels and row labels are single letters, so a field starts with a

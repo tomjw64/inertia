@@ -211,23 +211,24 @@ mod test {
 
   #[rstest]
   #[case::full(FULL_BOARD, full_board_position())]
-  #[case::corner_unlabeled(
+  #[case::corner(
     indoc! {"
-      +---+---+---+---+
-      | 0     |
-      +   +   +   +---+
-      |           |
-      +---+   +   +   +
-      |     1
-      +   +   +   +   +
-      |        [ ]
-      +   +   +   +   +
+          0   1   2   3
+        +---+---+---+---+
+      0 | 0     |
+        +   +   +   +---+
+      1 |           |
+        +---+   +   +   +
+      2 |     1
+        +   +   +   +   +
+      3 |        [ ]
+        +   +   +   +   +
       actor-2: 88
       actor-3: 99
     "},
     position(&[0x01, 0x12], &[0x03, 0x10], [0x00, 0x21, 0x88, 0x99], 0x32),
   )]
-  #[case::interior_labeled(
+  #[case::interior(
     indoc! {"
           6   7   8   9
         +   +   +   +   +
@@ -274,15 +275,15 @@ mod test {
     position(&[0xfd], &[0xdf], [0xee, 0xef, 0xfe, 0xff], 0xff),
   )]
   #[case::shared_squares(
-    "+---+\n|[1]\n+   +\nactor-0: 00\nactor-2: 22\nactor-3: 22",
+    "    0\n  +---+\n0 |[1]\n  +   +\nactor-0: 00\nactor-2: 22\nactor-3: 22",
     position(&[], &[], [0x00, 0x00, 0x22, 0x22], 0x00),
   )]
   #[case::fields_in_any_order_with_spaces(
-    "+---+\n|\n+   +\n\n  goal :  4A  \nactor-3:33\n\nactor-0: 30\nactor-2: 32\nactor-1: 31\n",
+    "    0\n  +---+\n0 |\n  +   +\n\n  goal :  4A  \nactor-3:33\n\nactor-0: 30\nactor-2: 32\nactor-1: 31\n",
     position(&[], &[], [0x30, 0x31, 0x32, 0x33], 0x4a),
   )]
   #[case::blank_lines_and_carriage_returns(
-    "\r\n  \r\n+---+---+\r\n| 0   1\r\n+   +   +\r\n| 2  [3]\r\n+   +   +\r\n\r\n",
+    "\r\n  \r\n    0   1\r\n  +---+---+\r\n0 | 0   1\r\n  +   +   +\r\n1 | 2  [3]\r\n  +   +   +\r\n\r\n",
     position(&[], &[], [0x00, 0x01, 0x10, 0x11], 0x11),
   )]
   fn parses(#[case] drawing: &str, #[case] expected: Position) {
@@ -293,48 +294,48 @@ mod test {
   #[case::empty("\n  \n", "line 1, column 1: no drawing")]
   #[case::only_fields("goal: 00", "line 1, column 1: no drawing")]
   #[case::tab(
-    "+---+\n|\t0\n+   +",
-    "line 2, column 2: expected '[' or ' ', found '\\t'"
+    "    0\n  +---+\n0 |\t0\n  +   +",
+    "line 3, column 4: expected '[' or ' ', found '\\t'"
   )]
   #[case::non_ascii(
-    "+---+\n│ 0\n+   +",
-    "line 2, column 1: expected '|' or ' ', found '│'"
+    "    0\n  +---+\n0 │ 0\n  +   +",
+    "line 3, column 3: expected '|' or ' ', found '│'"
   )]
   #[case::indented(
-    "  +---+\n  |\n  +   +",
-    "line 1, column 1: expected '+', found ' '"
+    "      0\n    +---+\n  0 |\n    +   +",
+    "line 1, column 5: expected a hex digit, found ' '"
   )]
   #[case::grid_point(
-    "+---+---+\n|\n+   -   +",
-    "line 3, column 5: expected '+', found '-'"
+    "    0   1\n  +---+---+\n0 |\n  +   -   +",
+    "line 4, column 7: expected '+', found '-'"
   )]
   #[case::partial_wall_segment(
-    "+---+\n|\n+-- +",
-    "line 3, column 4: expected '-', found ' '"
+    "    0\n  +---+\n0 |\n  +-- +",
+    "line 4, column 6: expected '-', found ' '"
   )]
   #[case::vertical_wall(
-    "+---+---+\n|   +\n+   +   +",
-    "line 2, column 5: expected '|' or ' ', found '+'"
+    "    0   1\n  +---+---+\n0 |   +\n  +   +   +",
+    "line 3, column 7: expected '|' or ' ', found '+'"
   )]
   #[case::open_top_border(
-    "+---+   +\n|\n+   +   +",
-    "line 1, column 6: the border of the board must be drawn as a wall"
+    "    0   1\n  +---+   +\n0 |\n  +   +   +",
+    "line 2, column 8: the border of the board must be drawn as a wall"
   )]
   #[case::open_right_border(
     "    f\n  +---+\n0\n  +   +",
     "line 3, column 7: the border of the board must be drawn as a wall"
   )]
   #[case::bad_actor(
-    "+---+\n| 4\n+   +",
-    "line 2, column 3: expected an actor from 0 to 3 or ' ', found '4'"
+    "    0\n  +---+\n0 | 4\n  +   +",
+    "line 3, column 5: expected an actor from 0 to 3 or ' ', found '4'"
   )]
   #[case::unclosed_goal(
-    "+---+\n|[0\n+   +",
-    "line 2, column 4: expected ']', found the end of the line"
+    "    0\n  +---+\n0 |[0\n  +   +",
+    "line 3, column 6: expected ']', found the end of the line"
   )]
   #[case::unopened_goal(
-    "+---+\n| 0]\n+   +",
-    "line 2, column 4: expected ' ', found ']'"
+    "    0\n  +---+\n0 | 0]\n  +   +",
+    "line 3, column 6: expected ' ', found ']'"
   )]
   #[case::column_label_not_hex(
     "    g\n  +---+\n0 |\n  +   +",
@@ -348,6 +349,10 @@ mod test {
     "    f   0\n  +---+---+\n0\n  +   +   +",
     "line 1, column 9: the grid extends past the edge of the board"
   )]
+  #[case::unlabeled(
+    "+---+\n| 0\n+   +",
+    "line 1, column 1: expected ' ', found '+'"
+  )]
   #[case::row_labels_not_contiguous(
     "    4\n  +   +\n4\n  +   +\n6\n  +   +",
     "line 5, column 1: expected label '5'"
@@ -356,27 +361,15 @@ mod test {
     "    0\n  +---+\n  |\n  +   +",
     "line 3, column 1: expected a hex digit, found ' '"
   )]
-  #[case::missing_column_labels(
-    "+---+\n0 |\n  +   +",
-    "line 2, column 1: expected '|' or ' ', found '0'"
-  )]
   #[case::rows_off_the_board(
     "    4\n  +   +\nf\n  +---+\n0\n  +   +",
     "line 5, column 1: the grid extends past the edge of the board"
   )]
   #[case::long_line(
-    "+---+\n|    0\n+   +",
-    "line 2, column 6: expected the end of the line, found '0'"
-  )]
-  #[case::too_many_columns(
-    &format!("+{0}\n|\n+{0}", "---+".repeat(17)),
-    "line 1, column 66: the grid extends past the edge of the board"
+    "    0\n  +---+\n0 |    0\n  +   +",
+    "line 3, column 8: expected the end of the line, found '0'"
   )]
   #[case::no_square_lines(
-    "+---+",
-    "line 2, column 1: expected '|' or ' ', found the end of the grid"
-  )]
-  #[case::no_square_lines_labeled(
     "    0\n  +---+",
     "line 3, column 3: expected '|' or ' ', found the end of the grid"
   )]
@@ -385,59 +378,59 @@ mod test {
     "line 4, column 3: expected '+', found the end of the grid"
   )]
   #[case::drawn_twice(
-    "+---+---+\n| 0   0\n+   +   +",
-    "line 2, column 7: actor-0 is placed more than once"
+    "    0   1\n  +---+---+\n0 | 0   0\n  +   +   +",
+    "line 3, column 9: actor-0 is placed more than once"
   )]
   #[case::field_twice(
-    "+---+\n|\n+   +\ngoal: 22\ngoal: 33",
-    "line 5, column 1: goal is placed more than once"
+    "    0\n  +---+\n0 |\n  +   +\ngoal: 22\ngoal: 33",
+    "line 6, column 1: goal is placed more than once"
   )]
   #[case::drawn_and_field(
-    "+---+\n| 0\n+   +\nactor-0: 22",
-    "line 4, column 1: actor-0 is placed more than once"
+    "    0\n  +---+\n0 | 0\n  +   +\nactor-0: 22",
+    "line 5, column 1: actor-0 is placed more than once"
   )]
   #[case::syntax_error_after_open_border(
-    "+   +\n|\n+   +\ngoal 12",
-    "line 4, column 6: expected ':', found '1'"
+    "    0\n  +   +\n0 |\n  +   +\ngoal 12",
+    "line 5, column 6: expected ':', found '1'"
   )]
   #[case::unknown_field(
-    "+---+\n|\n+   +\n  e: 12",
-    "line 4, column 3: unknown field 'e'"
+    "    0\n  +---+\n0 |\n  +   +\n  e: 12",
+    "line 5, column 3: unknown field 'e'"
   )]
   #[case::field_without_colon(
-    "+---+\n|\n+   +\ngoal 12",
-    "line 4, column 6: expected ':', found '1'"
+    "    0\n  +---+\n0 |\n  +   +\ngoal 12",
+    "line 5, column 6: expected ':', found '1'"
   )]
   #[case::grid_after_fields(
-    "+---+\n|\n+   +\ngoal: 12\n+---+",
-    "line 5, column 1: expected a field name, found '+'"
+    "    0\n  +---+\n0 |\n  +   +\ngoal: 12\n+---+",
+    "line 6, column 1: expected a field name, found '+'"
   )]
   #[case::bad_square(
-    "+---+\n|\n+   +\ngoal: 123",
-    "line 4, column 7: expected a square as two hex digits"
+    "    0\n  +---+\n0 |\n  +   +\ngoal: 123",
+    "line 5, column 7: expected a square as two hex digits"
   )]
   #[case::missing_square(
-    "+---+\n|\n+   +\ngoal:",
-    "line 4, column 6: expected a square as two hex digits"
+    "    0\n  +---+\n0 |\n  +   +\ngoal:",
+    "line 5, column 6: expected a square as two hex digits"
   )]
   #[case::field_inside_grid(
-    "+---+\n|\n+   +\ngoal: 00",
-    "line 4, column 7: goal must be drawn, because its square is inside the grid"
+    "    0\n  +---+\n0 |\n  +   +\ngoal: 00",
+    "line 5, column 7: goal must be drawn, because its square is inside the grid"
   )]
   #[case::actor_field_on_drawn_goal(
-    "+---+\n|[ ]\n+   +\nactor-0: 00",
-    "line 4, column 10: actor-0 must be drawn, because its square is inside the grid"
+    "    0\n  +---+\n0 |[ ]\n  +   +\nactor-0: 00",
+    "line 5, column 10: actor-0 must be drawn, because its square is inside the grid"
   )]
   #[case::goal_field_on_drawn_actor(
-    "+---+\n| 0\n+   +\ngoal: 00",
-    "line 4, column 7: goal must be drawn, because its square is inside the grid"
+    "    0\n  +---+\n0 | 0\n  +   +\ngoal: 00",
+    "line 5, column 7: goal must be drawn, because its square is inside the grid"
   )]
   #[case::missing_actor(
-    "+---+\n|[0]\n+   +\nactor-2: 22",
+    "    0\n  +---+\n0 |[0]\n  +   +\nactor-2: 22",
     "line 1, column 1: actor-1 is neither drawn nor given as a field"
   )]
   #[case::missing_goal(
-    "+---+---+\n| 0   1\n+   +   +\n| 2   3\n+   +   +",
+    "    0   1\n  +---+---+\n0 | 0   1\n  +   +   +\n1 | 2   3\n  +   +   +",
     "line 1, column 1: goal is neither drawn nor given as a field"
   )]
   fn rejects(#[case] drawing: &str, #[case] expected: &str) {
