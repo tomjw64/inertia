@@ -32,11 +32,7 @@ import {
   getBoardExplorerUrl,
   useUrlSyncedPositionsState,
 } from '../../utils/url-params';
-import {
-  BoardSelection,
-  isActorSelection,
-  useDeselectOnPressOutside,
-} from '../../utils/selection';
+import { BoardSelection, isActorSelection } from '../../utils/selection';
 
 const toggleGridWall = (grid: WallGrid, line: number, index: number) => {
   const group = grid[line]!;
@@ -98,7 +94,6 @@ export const BoardEditor = () => {
   const [selection, setSelection] = useState<BoardSelection>(
     BoardSelection.NONE,
   );
-  const boardRef = useDeselectOnPressOutside(setSelection);
 
   const [positions, setPositions] = useUrlSyncedPositionsState();
 
@@ -235,7 +230,7 @@ export const BoardEditor = () => {
           </FlexCenter>
         </ThemedPanel>
         <SimpleBoard
-          boardRef={boardRef}
+          onPressOutsideBoard={() => setSelection(BoardSelection.NONE)}
           metaBoard={metaBoardOption?.get(position)}
           position={position}
           selection={selection}

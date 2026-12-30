@@ -1,7 +1,5 @@
-import { useMemo } from 'preact/hooks';
 import { getActorIndex } from './actor-colors';
-import { onPressOutside } from './press-outside';
-import { StateSetter, ValueOf } from './types';
+import { ValueOf } from './types';
 
 export const BoardSelection = {
   GOAL: -2,
@@ -13,14 +11,6 @@ export const BoardSelection = {
 } as const;
 
 export type BoardSelection = ValueOf<typeof BoardSelection>;
-
-export const useDeselectOnPressOutside = (
-  setSelection: StateSetter<BoardSelection>,
-) =>
-  useMemo(
-    () => onPressOutside(() => setSelection(BoardSelection.NONE)),
-    [setSelection],
-  );
 
 export const isActorSelection = (
   selection: BoardSelection,

@@ -7,7 +7,6 @@ import {
 } from 'inertia-core';
 import { animate } from 'motion';
 import { range } from 'es-toolkit';
-import { RefCallback } from 'preact';
 import { useLayoutEffect, useRef } from 'preact/hooks';
 import { ActorColor, getActorColor } from '../../utils/actor-colors';
 import {
@@ -17,6 +16,7 @@ import {
   getActorPose,
 } from '../../utils/actor-flip';
 import { emptyPosition } from '../../utils/board';
+import { onPressOutside } from '../../utils/press-outside';
 import style from './style.module.scss';
 import { FlexCenter } from '../flex-center';
 import { BoardSelection, isActorSelection } from '../../utils/selection';
@@ -72,7 +72,7 @@ type BoardCommonProps = {
 };
 
 type BoardProps = BoardCommonProps & {
-  boardRef?: RefCallback<HTMLDivElement>;
+  onPressOutsideBoard?: () => void;
   formation?: ActorFormation;
 };
 
@@ -126,7 +126,6 @@ type SquareRegionProps = Pick<
 // first time if needed.
 
 export const SimpleBoard = ({
-  boardRef,
   position,
   selection,
   interactive,
@@ -136,6 +135,7 @@ export const SimpleBoard = ({
   onClickRegion,
   onMouseEnterRegion,
   onMouseLeaveBoard,
+  onPressOutsideBoard,
   metaBoard,
   formation,
 }: BoardProps) => {
@@ -208,7 +208,7 @@ export const SimpleBoard = ({
         [style.fadesIntoSpace]: formation != null,
         [style.isInSpace]: isInSpace,
       })}
-      ref={boardRef}
+      ref={onPressOutsideBoard && onPressOutside(onPressOutsideBoard)}
       tabIndex={0}
       onMouseLeave={onMouseLeaveBoard}
     >
