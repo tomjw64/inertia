@@ -16,7 +16,6 @@ import {
   getActorPose,
 } from '../../utils/actor-flip';
 import { emptyPosition } from '../../utils/board';
-import { getIsDocumentVisible } from '../../utils/hooks/use-is-document-visible';
 import { usePressOutside } from '../../utils/hooks/use-press-outside';
 import style from './style.module.scss';
 import { FlexCenter } from '../flex-center';
@@ -41,16 +40,6 @@ const getActorElements = () =>
       color: element.getAttribute(ACTOR_FLIP_ATTR) as ActorColor,
     }),
   );
-
-const finishBoardAnimations = () => {
-  document
-    .querySelector(`[${BOARD_FLIP_ATTR}]`)
-    ?.getAnimations({ subtree: true })
-    .filter(
-      (animation) => animation.effect?.getComputedTiming().endTime !== Infinity,
-    )
-    .forEach((animation) => animation.finish());
-};
 
 export const SquareRegionType = {
   TOP: 'top',
@@ -205,11 +194,6 @@ export const SimpleBoard = ({
     actorFlipAnimations.then(() => {
       indicatorAnimations.forEach((animation) => animation.play());
     });
-
-    // Hidden tabs hold new animations until the tab is shown again.
-    if (!getIsDocumentVisible()) {
-      finishBoardAnimations();
-    }
   }, [
     shownPosition.actor_squares,
     indicatorSquares,
