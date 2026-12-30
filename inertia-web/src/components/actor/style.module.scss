@@ -1,7 +1,7 @@
 @use 'sass:map';
 @use '../../styles/common.scss';
 
-$ink: #222;
+$ink: common.palette('gray', 'darkest');
 
 .actor {
   .pack {
@@ -29,7 +29,7 @@ $ink: #222;
   }
 
   .sparkle {
-    fill: #fff;
+    fill: white;
   }
 
   .rim {
@@ -38,7 +38,7 @@ $ink: #222;
   }
 
   &.selected .rim {
-    stroke: #eee;
+    stroke: white;
   }
 
   @each $color-name in map.keys(common.$canonical-colors) {

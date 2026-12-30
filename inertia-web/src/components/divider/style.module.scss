@@ -1,7 +1,6 @@
 @use '../../styles/common.scss';
 
 $line-color: rgba(0, 0, 0, 0.15);
-$line-thickness: 2px;
 
 .divider {
   width: 100%;
@@ -9,15 +8,11 @@ $line-thickness: 2px;
   align-items: center;
   color: common.$muted-color;
 
-  &.narrow {
-    width: 50%;
-  }
-
   &::before,
   &.withText::after {
     flex: 1;
     content: '';
-    height: $line-thickness;
+    height: common.$divider-thickness;
     background-color: $line-color;
     margin: 0.75em 0.75em;
   }
@@ -25,7 +20,7 @@ $line-thickness: 2px;
 
 .vertical {
   align-self: stretch;
-  width: $line-thickness;
-  margin: 0.2em 0.3em;
+  width: common.$divider-thickness;
+  margin: 0.2em common.$divider-gap;
   background-color: $line-color;
 }

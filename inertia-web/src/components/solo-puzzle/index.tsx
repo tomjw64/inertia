@@ -37,6 +37,7 @@ import {
   SoloSession,
   useSoloSession,
 } from '../../utils/hooks/use-solo-session';
+import { useWakeLock } from '../../utils/hooks/use-wake-lock';
 import style from './style.module.scss';
 import { SolveStats } from '../solve-stats';
 import { minBy } from 'es-toolkit';
@@ -419,6 +420,7 @@ export const SoloPuzzle = ({
   revealedSolutions = [],
 }: SoloPuzzleProps & { autoStart?: boolean }) => {
   const session = useSoloSession({ autoStart });
+  useWakeLock(session.state.value.type === 'playing');
   const { attempts } = getStats(session.state.value);
   const [isResultsOpen, setIsResultsOpen] = useState(false);
   const openResults = () => {

@@ -1,6 +1,7 @@
 import { useStarfieldSettings } from '../starfield/settings';
 import { FlexCenter } from '../flex-center';
-import { ThemedButton } from '../themed-form';
+import { GrooveSlider } from '../groove-slider';
+import { ThemedButton, ThemedFormLabel } from '../themed-form';
 import style from './style.module.scss';
 import {
   DEFAULT_STARFIELD_SETTINGS,
@@ -8,33 +9,35 @@ import {
   STAR_SPEED_RANGE,
 } from '../../utils/starfield-settings';
 
-export const StarfieldControls = ({ onBack }: { onBack: () => void }) => {
+export const StarfieldControls = () => {
   const { settings, updateSettings } = useStarfieldSettings();
-  const { numStars, speed: starSpeed, isPaused, isPartyTime } = settings.value;
+  const { numStars, speed, isPaused, isPartyTime } = settings.value;
 
   return (
     <div>
-      <div class={style.sliders}>
-        <label>Star Speed</label>
-        <input
-          type="range"
-          {...STAR_SPEED_RANGE}
-          value={starSpeed}
-          onInput={(e) =>
-            updateSettings({ speed: parseFloat(e.currentTarget.value) })
-          }
-        />
-        <div class={style.sliderValue}>[{starSpeed.toFixed(1)}]</div>
-        <label>Number of Stars</label>
-        <input
-          type="range"
-          {...NUM_STARS_RANGE}
-          value={numStars}
-          onInput={(e) =>
-            updateSettings({ numStars: parseInt(e.currentTarget.value) })
-          }
-        />
-        <div class={style.sliderValue}>[{numStars}]</div>
+      <div className={style.sliders}>
+        <div>
+          <ThemedFormLabel above>Stars</ThemedFormLabel>
+          <GrooveSlider
+            ariaLabel="Stars"
+            value={numStars}
+            max={NUM_STARS_RANGE.max}
+            step={NUM_STARS_RANGE.step}
+            format={(value) => value.toLocaleString('en-US')}
+            onChange={(numStars) => updateSettings({ numStars })}
+          />
+        </div>
+        <div>
+          <ThemedFormLabel above>Speed</ThemedFormLabel>
+          <GrooveSlider
+            ariaLabel="Speed"
+            value={speed}
+            max={STAR_SPEED_RANGE.max}
+            step={STAR_SPEED_RANGE.step}
+            format={(value) => value.toFixed(1)}
+            onChange={(speed) => updateSettings({ speed })}
+          />
+        </div>
       </div>
       <FlexCenter>
         <ThemedButton onClick={() => updateSettings({ isPaused: !isPaused })}>
@@ -50,7 +53,6 @@ export const StarfieldControls = ({ onBack }: { onBack: () => void }) => {
         >
           Reset
         </ThemedButton>
-        <ThemedButton onClick={onBack}>Back</ThemedButton>
       </FlexCenter>
     </div>
   );

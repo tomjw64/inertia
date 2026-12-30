@@ -1,0 +1,153 @@
+@use '../../styles/common.scss';
+
+$popover-color: common.palette('gray', 'lighter');
+$tip-size: 0.65em;
+$tip-inset: 0.65em;
+$popover-depth: 4px;
+$popover-overhang: 0.75em;
+$popover-distance: calc(100% + $tip-size + 0.1em);
+$half-divider: calc(common.$divider-gap + common.$divider-thickness / 2);
+
+.list {
+  @include common.control-track;
+
+  width: 100%;
+  padding: 0.25em;
+}
+
+.item {
+  position: relative;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  padding: 0.45em 0.5em 0.45em 0.7em;
+  border-radius: 0.7em;
+  cursor: pointer;
+
+  &::-webkit-details-marker {
+    display: none;
+  }
+
+  @media (hover: hover) {
+    &:hover {
+      background-color: common.palette('gray', 'lighter');
+    }
+  }
+}
+
+.icon {
+  display: flex;
+  margin-right: 0.6em;
+  font-size: 1.25em;
+  color: common.palette('gray', 'darkest');
+
+  // Some icons are drawn slightly outside their own frame.
+  > svg {
+    overflow: visible;
+  }
+}
+
+.text {
+  flex: 1;
+  display: grid;
+  white-space: nowrap;
+}
+
+.name {
+  font-weight: bold;
+}
+
+.description {
+  font-size: 0.75em;
+  color: common.palette('gray', 'darker');
+}
+
+.arrow {
+  font-size: 1.2em;
+  color: common.palette('gray', 'dark');
+  transition: rotate 0.15s ease-out;
+}
+
+.item[open] {
+  z-index: 1;
+
+  .row {
+    background-color: $popover-color;
+  }
+
+  .arrow {
+    rotate: 90deg;
+  }
+
+  &.above .arrow {
+    rotate: -90deg;
+  }
+
+  // Shades the panel. Pressing it closes the popover because it is part of the
+  // summary. The filter of ThemedPanel makes "fixed" relative to the panel.
+  // TODO: Use "absolute" and place the popover with CSS anchor positioning once
+  // Safari 26 and Firefox 147 are old enough to rely on.
+  .row::before {
+    content: '';
+    position: fixed;
+    z-index: -1;
+    inset: common.$panel-border-width;
+    border-radius: common.$panel-border-radius;
+    background-color: rgba(0, 0, 0, 0.5);
+    cursor: default;
+  }
+}
+
+.popover {
+  position: absolute;
+  top: $popover-distance;
+  left: -$popover-overhang;
+  right: -$popover-overhang;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1em;
+  padding: 1em 1em 1.25em;
+  border-radius: 0.9em;
+  background-color: $popover-color;
+  filter: drop-shadow(0 $popover-depth 0 common.palette('gray', 'dark'))
+    drop-shadow(0 8px 12px rgba(0, 0, 0, 0.5));
+
+  &::before {
+    content: '';
+    position: absolute;
+    bottom: calc(100% - 1px);
+    left: $popover-overhang + $tip-inset;
+    width: 2 * $tip-size;
+    height: $tip-size;
+    background-color: $popover-color;
+    clip-path: polygon(50% 0, 100% 100%, 0 100%);
+  }
+}
+
+.above > .popover {
+  top: auto;
+  bottom: calc($popover-distance + $popover-depth);
+
+  &::before {
+    top: calc(100% - 1px);
+    bottom: auto;
+    rotate: 180deg;
+  }
+}
+
+// The popover of either row is as wide as the pair.
+.pair {
+  position: relative;
+  display: flex;
+
+  > .item {
+    position: static;
+    flex: 1;
+  }
+
+  > .item:last-child > .popover::before {
+    left: calc(50% + $half-divider + $tip-inset);
+  }
+}

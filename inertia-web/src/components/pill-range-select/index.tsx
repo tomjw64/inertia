@@ -13,7 +13,7 @@ const spanOf = (a: number, b: number): Range<number> => ({
   max: Math.max(a, b),
 });
 
-// CSS anchor positioning can replace this once Firefox animates `anchor()`.
+// TODO: Use CSS anchor positioning instead once Firefox animates `anchor()`.
 const publishSegmentEdges = (track: HTMLDivElement | null) => {
   if (track == null) {
     return;

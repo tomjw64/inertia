@@ -1,0 +1,77 @@
+@use '../../styles/common.scss';
+
+$height: 44px;
+$padding: 4px;
+$max-characters: 6;
+$handle-width: calc($max-characters * 1ch + 0.5em);
+
+@function travel($start) {
+  @return calc(
+    $padding + $start + var(--track-fraction) *
+      (100% - 2 * $padding - $handle-width)
+  );
+}
+
+.groove {
+  @include common.control-track;
+
+  height: $height;
+  font-weight: bold;
+
+  &:has(.input:focus-visible) {
+    outline: 3px solid common.$canonical-blue;
+    outline-offset: 2px;
+  }
+}
+
+.mark {
+  position: absolute;
+  top: 50%;
+  left: travel(calc(0.5 * $handle-width));
+  width: 2px;
+  height: 7px;
+  translate: -50% -50%;
+  border-radius: 1px;
+  background-color: common.palette('gray', 'dark');
+}
+
+.majorMark {
+  @extend .mark;
+
+  height: 15px;
+}
+
+.handle {
+  @include common.control-thumb;
+
+  left: travel(0em);
+  display: grid;
+  place-items: center;
+  width: $handle-width;
+}
+
+@mixin native-handle {
+  appearance: none;
+  width: calc($handle-width + 2 * $padding);
+  height: $height;
+}
+
+.input {
+  appearance: none;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: grab;
+  touch-action: none;
+
+  &::-webkit-slider-thumb {
+    @include native-handle;
+  }
+
+  &::-moz-range-thumb {
+    @include native-handle;
+  }
+}

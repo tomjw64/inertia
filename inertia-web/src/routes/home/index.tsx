@@ -1,14 +1,17 @@
+import AddIcon from '@material-symbols/svg-600/outlined/add.svg';
+import AllInclusiveIcon from '@material-symbols/svg-600/outlined/all_inclusive.svg';
+import ArrowForwardIcon from '@material-symbols/svg-600/outlined/arrow_forward.svg';
+import LoginIcon from '@material-symbols/svg-600/outlined/login.svg';
+import PlayArrowIcon from '@material-symbols/svg-600/outlined/play_arrow.svg';
 import RefreshIcon from '@material-symbols/svg-600/outlined/refresh.svg';
-import KeyboardArrowDownIcon from '@material-symbols/svg-600/outlined/keyboard_arrow_down.svg';
-import KeyboardArrowUpIcon from '@material-symbols/svg-600/outlined/keyboard_arrow_up.svg';
 import { Difficulty } from 'inertia-core';
 import { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
 import style from './style.module.scss';
 import { savePlayerName, getPlayerName } from '../../utils/storage';
 import { generatePlayerName } from '../../utils/player-gen';
+import { DailyCard } from '../../components/daily-card';
 import { Divider } from '../../components/divider';
-import { ThemedPanel } from '../../components/themed-panel';
 import { FlexCenter } from '../../components/flex-center';
 import {
   ThemedButton,
@@ -17,10 +20,14 @@ import {
   ThemedInput,
   ThemedLinkButton,
 } from '../../components/themed-form';
-import { Expandable } from '../../components/expandable';
 import { FullWidth } from '../../components/full-width';
 import { DIFFICULTIES } from '../../utils/difficulty';
-import { FullScreen } from '../../components/full-screen';
+import { MenuLayout } from '../../components/menu-layout';
+import {
+  MenuList,
+  MenuPopoverRow,
+  MenuRowPair,
+} from '../../components/menu-list';
 import { UpdateTag } from '../../components/update-tag';
 import { PillRangeSelect, Range } from '../../components/pill-range-select';
 
@@ -31,19 +38,6 @@ const toDifficultySearch = ({ min, max }: Range<Difficulty>) => ({
   maxDifficulty: max,
 });
 
-const SingleplayerSection = () => {
-  return (
-    <>
-      <Divider text={'Singleplayer'} />
-      <ThemedLinkButton path="/daily">Daily Puzzle</ThemedLinkButton>
-      <Divider text={'or'} narrow />
-      <DifficultyRangeLinkButton path="/practice">
-        Practice
-      </DifficultyRangeLinkButton>
-    </>
-  );
-};
-
 const DifficultyRangeLinkButton = ({
   children,
   path,
@@ -51,70 +45,97 @@ const DifficultyRangeLinkButton = ({
   children: ComponentChildren;
   path: string;
 }) => {
-  const [isOptionsExpanded, setIsOptionsExpanded] = useState(false);
   const [difficulties, setDifficulties] = useState(DEFAULT_DIFFICULTIES);
-
-  const OptionsIcon = isOptionsExpanded
-    ? KeyboardArrowUpIcon
-    : KeyboardArrowDownIcon;
 
   return (
     <>
-      <ThemedFormLine>
+      <div>
+        <ThemedFormLabel above>Difficulty</ThemedFormLabel>
+        <PillRangeSelect
+          ariaLabel="Difficulty"
+          options={DIFFICULTIES}
+          value={difficulties}
+          onChange={setDifficulties}
+        />
+      </div>
+      <ThemedFormLine fill>
         <ThemedLinkButton path={path} search={toDifficultySearch(difficulties)}>
           {children}
         </ThemedLinkButton>
-        <ThemedButton onClick={() => setIsOptionsExpanded(!isOptionsExpanded)}>
-          <OptionsIcon />
-        </ThemedButton>
       </ThemedFormLine>
-      <FullWidth>
-        <Expandable expanded={isOptionsExpanded}>
-          <div className={style.difficulty}>
-            <div className={style.difficultyLabel}>
-              <ThemedFormLabel>Difficulty</ThemedFormLabel>
-            </div>
-            <PillRangeSelect
-              ariaLabel="Difficulty"
-              options={DIFFICULTIES}
-              value={difficulties}
-              onChange={setDifficulties}
-            />
-          </div>
-        </Expandable>
-      </FullWidth>
     </>
   );
 };
 
-const MultiplayerSection = () => {
-  const [joinGameInput, setJoinGameInput] = useState('');
+const JoinRoomForm = () => {
+  const [roomNumber, setRoomNumber] = useState('');
 
   return (
-    <>
-      <Divider text={'Multiplayer'} />
-      <DifficultyRangeLinkButton path="/new-room">
-        Start Game
-      </DifficultyRangeLinkButton>
-      <Divider text={'or'} narrow />
-      <ThemedFormLine>
-        <ThemedLinkButton
-          path={`/room/${joinGameInput}`}
-          disabled={!joinGameInput}
-        >
-          Join Game
-        </ThemedLinkButton>
+    <div>
+      <ThemedFormLabel above>Room number</ThemedFormLabel>
+      <ThemedFormLine fill>
         <ThemedInput
-          size="short"
           numeric
-          value={joinGameInput}
-          onInput={(e) => setJoinGameInput(e.currentTarget.value)}
+          value={roomNumber}
+          onInput={(e) => setRoomNumber(e.currentTarget.value)}
           placeholder="Room #"
         />
+        <ThemedLinkButton path={`/room/${roomNumber}`} disabled={!roomNumber}>
+          Join
+          <ArrowForwardIcon />
+        </ThemedLinkButton>
       </ThemedFormLine>
-    </>
+    </div>
   );
 };
+
+const SoloSection = () => (
+  <>
+    <Divider text="Solo" />
+    <MenuList>
+      <MenuPopoverRow
+        icon={<AllInclusiveIcon />}
+        name="Practice"
+        description="Endless puzzles"
+      >
+        <DifficultyRangeLinkButton path="/practice">
+          <PlayArrowIcon />
+          Start Practice
+        </DifficultyRangeLinkButton>
+      </MenuPopoverRow>
+    </MenuList>
+  </>
+);
+
+const SpaceRaceSection = () => (
+  <>
+    <Divider text="Space Race" />
+    <MenuList>
+      <MenuRowPair>
+        <MenuPopoverRow
+          above
+          icon={<AddIcon />}
+          name="Start Room"
+          description="Host a live race"
+        >
+          <DifficultyRangeLinkButton path="/new-room">
+            <AddIcon />
+            Create Room
+          </DifficultyRangeLinkButton>
+        </MenuPopoverRow>
+        <Divider vertical />
+        <MenuPopoverRow
+          above
+          icon={<LoginIcon />}
+          name="Join Room"
+          description="Enter a live race"
+        >
+          <JoinRoomForm />
+        </MenuPopoverRow>
+      </MenuRowPair>
+    </MenuList>
+  </>
+);
 
 const SettingsSection = () => {
   const [nameInput, setNameInput] = useState(() => getPlayerName());
@@ -128,9 +149,9 @@ const SettingsSection = () => {
   return (
     <>
       <Divider text={'Settings'} />
-      <FlexCenter>
-        <ThemedFormLabel>Name:</ThemedFormLabel>
-        <ThemedFormLine>
+      <FullWidth>
+        <ThemedFormLabel above>Name</ThemedFormLabel>
+        <ThemedFormLine fill>
           <ThemedInput
             value={nameInput}
             onInput={(e) => {
@@ -138,11 +159,11 @@ const SettingsSection = () => {
               savePlayerName(e.currentTarget.value);
             }}
           />
-          <ThemedButton onClick={generateNewName}>
+          <ThemedButton ariaLabel="Generate name" onClick={generateNewName}>
             <RefreshIcon />
           </ThemedButton>
         </ThemedFormLine>
-      </FlexCenter>
+      </FullWidth>
       <div className={style.starfieldSettings}>
         <ThemedLinkButton path="/starfield-settings">
           Starfield Settings
@@ -152,20 +173,14 @@ const SettingsSection = () => {
   );
 };
 
-export const Home = () => {
-  return (
-    <FullScreen>
-      <FlexCenter expand>
-        <ThemedPanel>
-          <UpdateTag>The "Practice Makes Perfect" Update</UpdateTag>
-          <FlexCenter column>
-            <div className={style.title}>Inertia</div>
-            <SingleplayerSection />
-            <MultiplayerSection />
-            <SettingsSection />
-          </FlexCenter>
-        </ThemedPanel>
-      </FlexCenter>
-    </FullScreen>
-  );
-};
+export const Home = () => (
+  <MenuLayout>
+    <UpdateTag>The "Practice Makes Perfect" Update</UpdateTag>
+    <DailyCard />
+    <FlexCenter column>
+      <SoloSection />
+      <SpaceRaceSection />
+      <SettingsSection />
+    </FlexCenter>
+  </MenuLayout>
+);

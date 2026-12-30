@@ -5,26 +5,20 @@ $halfway: 0s 0.08s;
 $min-font-size: 11px;
 
 .track {
-  position: relative;
+  @include common.control-track;
+
   display: grid;
   grid-auto-columns: auto;
   grid-auto-flow: column;
   padding: 4px;
-  border-radius: 0.9em;
-  background-color: common.$control-track-color;
-  box-shadow: common.$control-track-shadow;
   cursor: pointer;
   touch-action: none;
   user-select: none;
 }
 
 .thumb {
-  position: absolute;
-  top: 5px;
-  bottom: 6px;
-  border-radius: 0.65em;
-  background-color: white;
-  box-shadow: common.$control-thumb-shadow;
+  @include common.control-thumb;
+
   transition:
     left $slide,
     right $slide;
@@ -41,7 +35,7 @@ $min-font-size: 11px;
   border: 0;
   background: none;
   font-size: max(0.8125em, $min-font-size);
-  color: #555;
+  color: common.palette('gray', 'darker');
   transition:
     color $slide,
     font-weight $halfway;
