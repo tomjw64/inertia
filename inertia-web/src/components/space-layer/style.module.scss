@@ -1,4 +1,5 @@
 @use 'sass:map';
+@use 'sass:math';
 @use '../../styles/common.scss';
 
 $lineup: (
@@ -15,30 +16,32 @@ $adrift: (
     y: 26%,
     size: 17.4%,
     turn: -16deg,
-    period: 9s,
+    period: 18s,
   ),
   'blue': (
     x: 75%,
     y: 24%,
     size: 22%,
     turn: 12deg,
-    period: 11s,
+    period: 22s,
   ),
   'green': (
     x: 79%,
     y: 76%,
     size: 16.5%,
     turn: 20deg,
-    period: 8s,
+    period: 16s,
   ),
   'yellow': (
     x: 24%,
     y: 75%,
     size: 20.3%,
     turn: -10deg,
-    period: 10s,
+    period: 20s,
   ),
 );
+
+$drift-steps: 48;
 
 @mixin centered-at($x, $y, $size) {
   left: $x - $size * 0.5;
@@ -94,21 +97,25 @@ $adrift: (
       transform: rotate(var(--turn));
 
       @media (prefers-reduced-motion: no-preference) {
-        animation: drift map.get($spot, period) ease-in-out infinite;
+        animation: drift map.get($spot, period) linear infinite;
       }
     }
   }
 }
 
+// Whole numbers of swings make the loop seamless. The axes swing at different rates
+// so that they never pause at the same moment.
 @keyframes drift {
-  0%,
-  100% {
-    transform: rotate(var(--turn));
-  }
-  33% {
-    transform: translate(10%, -9%) rotate(calc(var(--turn) + 8deg));
-  }
-  66% {
-    transform: translate(-9%, 8%) rotate(calc(var(--turn) - 7deg));
+  @for $step from 0 through $drift-steps {
+    $progress: math.div($step, $drift-steps);
+    $angle: $progress * 360deg;
+
+    #{math.percentage($progress)} {
+      transform: translate(
+          #{10% * math.sin(2 * $angle)},
+          #{9% * math.sin(3 * $angle)}
+        )
+        rotate(calc(var(--turn) + #{8deg * math.sin($angle)}));
+    }
   }
 }
