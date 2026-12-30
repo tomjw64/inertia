@@ -8,21 +8,37 @@ import {
 import { animate } from 'motion';
 import { range } from 'es-toolkit';
 import { useLayoutEffect, useRef } from 'preact/hooks';
-import { getActorColor } from '../../utils/actor-colors';
+import { ActorColor, getActorColor } from '../../utils/actor-colors';
+import {
+  ACTOR_FLIP_ATTR,
+  ActorPose,
+  animateActorFlip,
+  getActorPose,
+} from '../../utils/actor-flip';
+import { emptyPosition } from '../../utils/board';
 import style from './style.module.scss';
 import { FlexCenter } from '../flex-center';
 import { BoardSelection, isActorSelection } from '../../utils/selection';
 import { ValueOf } from '../../utils/types';
 import { Actor, ActorCorners } from '../actor';
+import { ActorFormation, SpaceLayer } from '../space-layer';
 
-export const ACTOR_FLIP_ANIMATE_DURATION = 0.2;
 export const MOVE_INDICATOR_ANIMATE_DURATION = 0.2;
 
 const ACTOR_CORNERS = ActorCorners.SQUARER;
 
 const BOARD_FLIP_ATTR = 'data-flip-board';
-const ACTOR_FLIP_ATTR = 'data-animate-actor-flip-key';
 const INDICATOR_ATTR = 'data-animate-indicator';
+
+const EMPTY_POSITION = emptyPosition();
+
+const getActorElements = () =>
+  Array.from(document.querySelectorAll(`[${ACTOR_FLIP_ATTR}]`)).map(
+    (element) => ({
+      element,
+      color: element.getAttribute(ACTOR_FLIP_ATTR) as ActorColor,
+    }),
+  );
 
 export const SquareRegionType = {
   TOP: 'top',
@@ -54,7 +70,7 @@ type BoardCommonProps = {
   metaBoard?: MetaBoardWrapper;
 };
 
-type BoardProps = BoardCommonProps;
+type BoardProps = BoardCommonProps & { formation?: ActorFormation };
 
 type BoardRowProps = BoardCommonProps & {
   row: number;
@@ -116,29 +132,29 @@ export const SimpleBoard = ({
   onMouseEnterRegion,
   onMouseLeaveBoard,
   metaBoard,
+  formation,
 }: BoardProps) => {
   const boardElement = useRef<HTMLDivElement>(null);
 
-  const boardFlipRect = useRef<DOMRect | null>(null);
-  const actorFlipRects = useRef(new Map());
+  const isInSpace = formation != null && formation !== 'squares';
+  const shownPosition = isInSpace ? EMPTY_POSITION : position;
 
-  const resetFlipRects = () => {
+  const actorPoses = useRef(new Map<ActorColor, ActorPose>());
+
+  const captureActorPoses = () => {
     const board = document.querySelector(`[${BOARD_FLIP_ATTR}]`);
-    if (board) {
-      boardFlipRect.current = board.getBoundingClientRect();
+    if (!board) {
+      return;
     }
-
-    document
-      .querySelectorAll(`[${ACTOR_FLIP_ATTR}]`)
-      .forEach((flippedActor) => {
-        const flipKey = flippedActor.getAttribute(ACTOR_FLIP_ATTR);
-        actorFlipRects.current.set(
-          flipKey,
-          flippedActor.getBoundingClientRect(),
-        );
-      });
+    const boardRect = board.getBoundingClientRect();
+    actorPoses.current = new Map(
+      getActorElements().map(({ element, color }) => [
+        color,
+        getActorPose(element, boardRect),
+      ]),
+    );
   };
-  resetFlipRects();
+  captureActorPoses();
 
   const initMoveIndicatorAnimations = () => {
     return Array.from(document.querySelectorAll(`[${INDICATOR_ATTR}]`)).map(
@@ -158,56 +174,25 @@ export const SimpleBoard = ({
   };
 
   useLayoutEffect(() => {
-    let boardDeltaX = 0;
-    let boardDeltaY = 0;
-    const originalBoardRect = boardFlipRect.current;
-    const board = document.querySelector(`[${BOARD_FLIP_ATTR}]`);
-    if (originalBoardRect && board) {
-      const currentBoardRect = board.getBoundingClientRect();
-      boardDeltaX = originalBoardRect.x - currentBoardRect.x;
-      boardDeltaY = originalBoardRect.y - currentBoardRect.y;
-      boardFlipRect.current = currentBoardRect;
-    }
+    const previousPoses = actorPoses.current;
+    captureActorPoses();
 
     const indicatorAnimations = initMoveIndicatorAnimations();
     const actorFlipAnimations = Promise.allSettled(
-      Array.from(document.querySelectorAll(`[${ACTOR_FLIP_ATTR}]`)).map(
-        (flippedActor) => {
-          const flipKey = flippedActor.getAttribute(ACTOR_FLIP_ATTR);
-          const firstRect = actorFlipRects.current.get(flipKey);
-          if (!firstRect) {
-            return Promise.resolve();
-          }
-          const lastRect = flippedActor.getBoundingClientRect();
-          const deltaX = firstRect.x - lastRect.x - boardDeltaX;
-          const deltaY = firstRect.y - lastRect.y - boardDeltaY;
-
-          actorFlipRects.current.set(
-            flipKey,
-            flippedActor.getBoundingClientRect(),
-          );
-
-          if (Math.abs(deltaX) < 1 && Math.abs(deltaY) < 1) {
-            return Promise.resolve();
-          }
-          return animate(
-            flippedActor,
-            {
-              transform: [
-                `translate(${deltaX}px, ${deltaY}px)`,
-                'translate(0px, 0px)',
-              ],
-            },
-            { duration: ACTOR_FLIP_ANIMATE_DURATION, easing: 'ease-in-out' },
-          ).finished;
-        },
-      ),
+      getActorElements().map(({ element, color }) => {
+        const first = previousPoses.get(color);
+        const last = actorPoses.current.get(color);
+        if (!first || !last) {
+          return Promise.resolve();
+        }
+        return animateActorFlip(element, color, first, last);
+      }),
     );
     actorFlipAnimations.then(() => {
       indicatorAnimations.forEach((animation) => animation.play());
     });
   }, [
-    position.actor_squares,
+    shownPosition.actor_squares,
     indicatorSquares,
     emphasizedIndicatorSquares,
     selection,
@@ -216,7 +201,10 @@ export const SimpleBoard = ({
   return (
     <div
       {...{ [BOARD_FLIP_ATTR]: true }}
-      className={style.board}
+      className={classNames(style.board, {
+        [style.fadesIntoSpace]: formation != null,
+        [style.isInSpace]: isInSpace,
+      })}
       ref={boardElement}
       tabIndex={0}
       onMouseLeave={onMouseLeaveBoard}
@@ -225,7 +213,7 @@ export const SimpleBoard = ({
         <BoardRow
           {...{
             row,
-            position,
+            position: shownPosition,
             selection,
             interactive,
             indicatorSquares,
@@ -237,6 +225,7 @@ export const SimpleBoard = ({
           }}
         />
       ))}
+      <SpaceLayer formation={formation} />
     </div>
   );
 };

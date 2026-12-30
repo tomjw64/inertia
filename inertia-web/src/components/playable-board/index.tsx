@@ -9,6 +9,7 @@ import {
   SquareMouseEvent,
   SquareRegionType,
 } from '../simple-board';
+import { ActorFormation } from '../space-layer';
 import { useMemo, useState } from 'preact/hooks';
 import { mapValues } from 'es-toolkit';
 import { DIRECTIONS } from '../../utils/direction';
@@ -19,10 +20,12 @@ export const PlayableBoard = ({
   position,
   interactive,
   onMoveActor,
+  formation,
 }: {
   position: Position;
   interactive?: boolean;
   onMoveActor?: (solutionStep: SolutionStep) => void;
+  formation?: ActorFormation;
 }) => {
   const [selection, setSelection] = useState<BoardSelection>(
     BoardSelection.NONE,
@@ -87,6 +90,7 @@ export const PlayableBoard = ({
       position={position}
       selection={interactive ? selection : BoardSelection.NONE}
       interactive={interactive}
+      formation={formation}
       onClickRegion={onClickRegion}
       indicatorSquares={interactive ? indicatorSquares : undefined}
       emphasizedIndicatorSquares={

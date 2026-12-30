@@ -18,6 +18,7 @@
 }
 
 .board {
+  position: relative;
   border: 2px solid common.$board-border-color;
   width: 94svmin;
   height: 94svmin;
@@ -26,6 +27,30 @@
   grid-template-columns: repeat(16, 1fr);
   box-sizing: border-box;
   margin: 3svmin;
+
+  &.fadesIntoSpace {
+    &,
+    .border,
+    .square {
+      transition: common.$space-fade;
+      transition-property: border-color, background-color;
+    }
+
+    .goal {
+      animation: appear common.$space-fade;
+    }
+  }
+
+  &.isInSpace {
+    &,
+    .border {
+      border-color: rgba(255, 255, 255, 0.06);
+    }
+
+    .square {
+      background-color: transparent;
+    }
+  }
 }
 
 .square {
@@ -176,4 +201,10 @@ $region-debug: false;
   z-index: 2;
   width: $actor-width;
   height: $actor-width;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
 }

@@ -1,0 +1,121 @@
+@use 'sass:map';
+@use 'sass:math';
+@use '../../styles/common.scss';
+
+$lineup: (
+  'red': 23%,
+  'blue': 41%,
+  'green': 59%,
+  'yellow': 77%,
+);
+$lineup-size: 15.3%;
+
+$adrift: (
+  'red': (
+    'x': 22%,
+    'y': 26%,
+    'size': 17.4%,
+    'turn': -16deg,
+    'period': 18s,
+  ),
+  'blue': (
+    'x': 75%,
+    'y': 24%,
+    'size': 22%,
+    'turn': 12deg,
+    'period': 22s,
+  ),
+  'green': (
+    'x': 79%,
+    'y': 76%,
+    'size': 16.5%,
+    'turn': 20deg,
+    'period': 16s,
+  ),
+  'yellow': (
+    'x': 24%,
+    'y': 75%,
+    'size': 20.3%,
+    'turn': -10deg,
+    'period': 20s,
+  ),
+);
+
+$drift-steps: 48;
+
+@mixin centered-at($x, $y, $size) {
+  left: $x - $size * 0.5;
+  top: $y - $size * 0.5;
+  width: $size;
+  height: $size;
+}
+
+.label {
+  position: absolute;
+  left: 0;
+  right: 0;
+  transform: translateY(-50%);
+  text-align: center;
+  pointer-events: none;
+  font-size: 6svmin;
+  font-weight: bold;
+  color: common.palette('gray', 'lighter');
+  opacity: 0;
+  transition: opacity common.$space-fade;
+
+  &.lineup {
+    top: 61%;
+  }
+
+  &.adrift {
+    top: 50%;
+  }
+
+  &.visible {
+    opacity: 1;
+  }
+}
+
+.actor {
+  position: absolute;
+  z-index: 2;
+
+  @each $color-name, $x in $lineup {
+    &.lineup.#{$color-name} {
+      @include centered-at($x, 45.6%, $lineup-size);
+    }
+  }
+
+  @each $color-name, $spot in $adrift {
+    &.adrift.#{$color-name} {
+      @include centered-at(
+        map.get($spot, 'x'),
+        map.get($spot, 'y'),
+        map.get($spot, 'size')
+      );
+      --turn: #{map.get($spot, 'turn')};
+      transform: rotate(var(--turn));
+
+      @media (prefers-reduced-motion: no-preference) {
+        animation: drift map.get($spot, 'period') linear infinite;
+      }
+    }
+  }
+}
+
+// Whole numbers of swings make the loop seamless. The axes swing at different rates
+// so that they never pause at the same moment.
+@keyframes drift {
+  @for $step from 0 through $drift-steps {
+    $progress: math.div($step, $drift-steps);
+    $angle: $progress * 360deg;
+
+    #{math.percentage($progress)} {
+      transform: translate(
+          #{10% * math.sin(2 * $angle)},
+          #{9% * math.sin(3 * $angle)}
+        )
+        rotate(calc(var(--turn) + #{8deg * math.sin($angle)}));
+    }
+  }
+}
