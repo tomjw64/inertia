@@ -1,4 +1,4 @@
-import { ReadonlySignal, signal } from '@preact/signals';
+import { signal } from '@preact/signals';
 
 const reducedMotionQuery = window.matchMedia(
   '(prefers-reduced-motion: reduce)',
@@ -9,5 +9,4 @@ reducedMotionQuery.addEventListener('change', ({ matches }) => {
   reducedMotionSignal.value = matches;
 });
 
-export const prefersReducedMotion: ReadonlySignal<boolean> =
-  reducedMotionSignal;
+export const usePrefersReducedMotion = () => reducedMotionSignal.value;
