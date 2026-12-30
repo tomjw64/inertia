@@ -2,6 +2,8 @@ import { getActorIndex, ActorColor } from './actor-colors';
 
 export const ACTOR_FLIP_ATTR = 'data-animate-actor-flip-key';
 
+export const ACTOR_IN_SPACE_ATTR = 'data-actor-in-space';
+
 export const ACTOR_FLIP_ANIMATE_DURATION = 0.2;
 
 const SLIDE = {
@@ -11,11 +13,14 @@ const SLIDE = {
 const FLIGHT = { duration: 350, easing: 'cubic-bezier(0.65, 0, 0.35, 1)' };
 const FLIGHT_STAGGER_MILLIS = 40;
 
+// Position, size and transform are separate here because CSS tracks them
+// separately. The flip combines them and animates only the transform.
 export type ActorPose = {
   x: number;
   y: number;
   size: number;
   transform: DOMMatrix;
+  isInSpace: boolean;
 };
 
 // Position and size come from layout and exclude the transform. The position is
@@ -29,6 +34,7 @@ export const getActorPose = (actor: Element, board: DOMRect): ActorPose => {
     y: rect.y + rect.height / 2 - matrix.f - board.y,
     size: parseFloat(width),
     transform: matrix,
+    isInSpace: actor.hasAttribute(ACTOR_IN_SPACE_ATTR),
   };
 };
 
@@ -52,17 +58,17 @@ export const animateActorFlip = async (
   last: ActorPose,
 ) => {
   const matrix = getFlipMatrix(first, last);
-  const isResized = Math.abs(Math.hypot(matrix.a, matrix.b) - 1) > 0.01;
+  const isFlight = first.isInSpace !== last.isInSpace;
   const isMoved = Math.abs(matrix.e) >= 1 || Math.abs(matrix.f) >= 1;
 
-  if (!isResized && !isMoved) {
+  if (!isFlight && !isMoved) {
     return;
   }
-  if (isResized && prefersReducedMotion()) {
+  if (isFlight && prefersReducedMotion()) {
     return;
   }
 
-  const timing = isResized
+  const timing = isFlight
     ? { ...FLIGHT, delay: getActorIndex(color) * FLIGHT_STAGGER_MILLIS }
     : SLIDE;
   // Adding keeps the CSS drift running underneath. Filling backwards holds the old

@@ -1,6 +1,6 @@
 import classNames from 'classnames';
 import { ACTOR_COLORS } from '../../utils/actor-colors';
-import { ACTOR_FLIP_ATTR } from '../../utils/actor-flip';
+import { ACTOR_FLIP_ATTR, ACTOR_IN_SPACE_ATTR } from '../../utils/actor-flip';
 import { Actor, ActorCorners } from '../actor';
 import { RenderWhen } from '../utils/RenderWhen';
 import style from './style.module.scss';
@@ -32,7 +32,7 @@ export const SpaceLayer = ({ formation }: { formation?: ActorFormation }) => {
       <RenderWhen when={formation !== 'squares'}>
         {ACTOR_COLORS.map((color) => (
           <Actor
-            {...{ [ACTOR_FLIP_ATTR]: color }}
+            {...{ [ACTOR_FLIP_ATTR]: color, [ACTOR_IN_SPACE_ATTR]: true }}
             key={color}
             color={color}
             selected={false}
