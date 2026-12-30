@@ -2,7 +2,6 @@ import {
   ComponentChildren,
   TargetedFocusEvent,
   TargetedKeyboardEvent,
-  TargetedMouseEvent,
 } from 'preact';
 import classNames from 'classnames';
 import ChevronRightIcon from '@material-symbols/svg-600/outlined/chevron_right.svg';
@@ -24,9 +23,6 @@ const closeOnEscape = (event: TargetedKeyboardEvent<HTMLDetailsElement>) => {
   event.currentTarget.querySelector('summary')?.focus();
 };
 
-const closeFromInside = (event: TargetedMouseEvent<HTMLElement>) =>
-  event.currentTarget.closest('details')?.removeAttribute('open');
-
 const closeWhenFocusMovesOutside = ({
   currentTarget,
   relatedTarget,
@@ -42,30 +38,30 @@ type MenuRowProps = {
   description: string;
 };
 
-const MenuRowContent = ({ icon, name, description }: MenuRowProps) => (
-  <>
+const MenuRow = ({ icon, name, description }: MenuRowProps) => (
+  <span className={style.row}>
     <span className={style.icon}>{icon}</span>
     <span className={style.text}>
       <span className={style.name}>{name}</span>
       <span className={style.description}>{description}</span>
     </span>
     <ChevronRightIcon className={style.arrow} />
-  </>
+  </span>
 );
 
 export const MenuLinkRow = ({
   path,
-  ...content
+  ...row
 }: MenuRowProps & { path: string }) => (
-  <a className={style.row} href={path}>
-    <MenuRowContent {...content} />
+  <a className={style.trigger} href={path}>
+    <MenuRow {...row} />
   </a>
 );
 
 export const MenuPopoverRow = ({
   above = false,
   children,
-  ...content
+  ...row
 }: MenuRowProps & {
   above?: boolean;
   children: ComponentChildren;
@@ -75,10 +71,9 @@ export const MenuPopoverRow = ({
     onKeyDown={closeOnEscape}
     onFocusOut={closeWhenFocusMovesOutside}
   >
-    <summary className={style.row}>
-      <MenuRowContent {...content} />
+    <summary className={style.trigger}>
+      <MenuRow {...row} />
     </summary>
-    <div className={style.shade} onClick={closeFromInside} />
     <div className={style.popover} tabIndex={-1}>
       {children}
     </div>

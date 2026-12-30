@@ -1,5 +1,6 @@
 @use '../../styles/common.scss';
 
+$row-radius: 0.7em;
 $popover-color: common.palette('gray', 'lighter');
 $tip-size: 0.65em;
 $tip-inset: 0.65em;
@@ -19,16 +20,21 @@ $half-divider: calc(common.$divider-gap + common.$divider-thickness / 2);
   position: relative;
 }
 
-.row {
-  display: flex;
-  align-items: center;
-  padding: 0.45em 0.5em 0.45em 0.7em;
-  border-radius: 0.7em;
+.trigger {
+  display: block;
+  border-radius: $row-radius;
   cursor: pointer;
 
   &::-webkit-details-marker {
     display: none;
   }
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  padding: 0.45em 0.5em 0.45em 0.7em;
+  border-radius: $row-radius;
 
   @media (hover: hover) {
     &:hover {
@@ -51,7 +57,6 @@ $half-divider: calc(common.$divider-gap + common.$divider-thickness / 2);
 
 .text {
   flex: 1;
-  min-width: 0;
   display: grid;
   white-space: nowrap;
 }
@@ -74,36 +79,39 @@ $half-divider: calc(common.$divider-gap + common.$divider-thickness / 2);
   transition: rotate 0.15s ease-out;
 }
 
-.item[open] {
-  > .row {
+.item[open] > .trigger {
+  // Shades the panel. Pressing it closes the popover because it is part of the
+  // summary. The filter of ThemedPanel makes "fixed" relative to the panel.
+  // TODO: Use "absolute" and place the popover with CSS anchor positioning once
+  // Safari 26 and Firefox 147 are old enough to rely on.
+  &::before {
+    content: '';
+    position: fixed;
+    z-index: common.$shade-layer;
+    inset: common.$panel-border-width;
+    border-radius: common.$panel-border-radius;
+    background-color: rgba(0, 0, 0, 0.5);
+    cursor: default;
+  }
+
+  .row {
     position: relative;
-    z-index: 2;
+    z-index: common.$popover-layer;
     background-color: $popover-color;
   }
 
-  > .row .arrow {
+  .arrow {
     rotate: 90deg;
-  }
-
-  &.above > .row .arrow {
-    rotate: -90deg;
   }
 }
 
-// The filter of ThemedPanel makes "fixed" relative to the panel.
-// TODO: Use "absolute" and place the popover with CSS anchor positioning once
-// Safari 26 and Firefox 147 are old enough to rely on.
-.shade {
-  position: fixed;
-  z-index: 1;
-  inset: common.$panel-border-width;
-  border-radius: common.$panel-border-radius;
-  background-color: rgba(0, 0, 0, 0.5);
+.above[open] > .trigger .arrow {
+  rotate: -90deg;
 }
 
 .popover {
   position: absolute;
-  z-index: 3;
+  z-index: common.$popover-layer;
   top: $popover-distance;
   left: -$popover-overhang;
   right: -$popover-overhang;
