@@ -57,11 +57,14 @@ $drift-steps: 48;
   transform: translateY(-50%);
   text-align: center;
   pointer-events: none;
+  user-select: none;
   font-size: 6svmin;
   font-weight: bold;
   color: common.palette('gray', 'lighter');
   opacity: 0;
-  transition: opacity common.$space-fade;
+  visibility: hidden;
+  transition: common.$space-fade;
+  transition-property: opacity, visibility;
 
   &.lineup {
     top: 61%;
@@ -73,6 +76,7 @@ $drift-steps: 48;
 
   &.visible {
     opacity: 1;
+    visibility: visible;
   }
 }
 
