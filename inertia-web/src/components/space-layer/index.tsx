@@ -25,7 +25,6 @@ export const SpaceLayer = ({ formation }: { formation?: ActorFormation }) => {
           className={classNames(style.label, style[label.formation], {
             [style.visible]: label.formation === formation,
           })}
-          aria-hidden={label.formation !== formation}
         >
           {label.text}
         </div>
