@@ -18,7 +18,7 @@ pub struct Location {
 
 #[derive(Error, Clone, Debug, PartialEq, Eq)]
 pub enum AsciiBoardErrorKind {
-  #[error("no drawing")]
+  #[error("the drawing must start with column labels")]
   Empty,
   #[error("expected {expected}, found {found}")]
   Expected { expected: Expected, found: Found },
@@ -40,7 +40,7 @@ pub enum AsciiBoardErrorKind {
   Missing(Marker),
 }
 
-#[derive(Copy, Clone, Debug, PartialEq, Eq)]
+#[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
 pub enum Marker {
   Actor(u8),
   Goal,

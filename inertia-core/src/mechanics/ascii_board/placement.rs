@@ -4,7 +4,11 @@ use itertools::Itertools;
 
 use super::BOARD_SIZE;
 use super::drawing::Drawing;
+use super::drawing::Edge;
 use super::drawing::Field;
+use super::drawing::FieldKey;
+use super::drawing::FieldValue;
+use super::drawing::Label;
 use super::drawing::Located;
 use super::error::AsciiBoardError;
 use super::error::AsciiBoardErrorKind;
@@ -27,8 +31,8 @@ impl TryFrom<Drawing> for Position {
 
   fn try_from(drawing: Drawing) -> Result<Self, Self::Error> {
     let area = Area {
-      rows: labeled_range(&drawing.labels.rows)?,
-      cols: labeled_range(&drawing.labels.cols)?,
+      rows: labeled_range(drawing.rows.iter().map(|row| &row.label))?,
+      cols: labeled_range(&drawing.col_labels)?,
     };
     let walled_board = place_walls(&drawing, &area)?;
     let markers = place_markers(&drawing, &area)?;
@@ -67,15 +71,16 @@ impl Area {
   }
 }
 
-fn labeled_range(
-  labels: &[Located<usize>],
+fn labeled_range<'a>(
+  labels: impl IntoIterator<Item = &'a Located<Label>>,
 ) -> Result<Range<usize>, AsciiBoardError> {
-  let start = labels.first().map_or(0, |label| label.value);
-  for (expected, label) in (start..).zip(labels) {
+  let labels = labels.into_iter().collect_vec();
+  let start = labels.first().map_or(0, |label| label.value.0);
+  for (expected, label) in (start..).zip(&labels) {
     if expected >= BOARD_SIZE {
       return Err(label.location.error(AsciiBoardErrorKind::OffBoard));
     }
-    if label.value != expected {
+    if label.value.0 != expected {
       let kind = AsciiBoardErrorKind::LabelOrder(expected);
       return Err(label.location.error(kind));
     }
@@ -88,33 +93,33 @@ fn place_walls(
   area: &Area,
 ) -> Result<WalledBoard, AsciiBoardError> {
   let mut walled_board = WalledBoard::EMPTY;
-  let wall_lines = [&drawing.top_walls]
+  let edge_lines = [&drawing.top_edges]
     .into_iter()
-    .chain(drawing.rows.iter().map(|row| &row.bottom_walls));
-  for (line, walls) in (area.rows.start..).zip(wall_lines) {
-    for (col, wall) in area.cols.clone().zip(walls) {
+    .chain(drawing.rows.iter().map(|row| &row.bottom_edges));
+  for (line, edges) in (area.rows.start..).zip(edge_lines) {
+    for (col, edge) in area.cols.clone().zip(edges) {
       if is_border(line) {
-        expect_border(wall)?;
+        expect_border(edge)?;
         continue;
       }
-      walled_board.col_mut(col)[line - 1] = wall.value;
+      walled_board.col_mut(col)[line - 1] = edge.value == Edge::Wall;
     }
   }
   for (row, drawn_row) in area.rows.clone().zip(&drawing.rows) {
-    for (line, wall) in (area.cols.start..).zip(&drawn_row.side_walls) {
+    for (line, edge) in (area.cols.start..).zip(&drawn_row.side_edges) {
       if is_border(line) {
-        expect_border(wall)?;
+        expect_border(edge)?;
         continue;
       }
-      walled_board.row_mut(row)[line - 1] = wall.value;
+      walled_board.row_mut(row)[line - 1] = edge.value == Edge::Wall;
     }
   }
   Ok(walled_board)
 }
 
-fn expect_border(wall: &Located<bool>) -> Result<(), AsciiBoardError> {
-  if !wall.value {
-    return Err(wall.location.error(AsciiBoardErrorKind::OpenBorder));
+fn expect_border(edge: &Located<Edge>) -> Result<(), AsciiBoardError> {
+  if edge.value == Edge::Open {
+    return Err(edge.location.error(AsciiBoardErrorKind::OpenBorder));
   }
   Ok(())
 }
@@ -130,12 +135,8 @@ fn place_markers(
     .map(|field| place_field(field, area, &drawn))
     .try_collect()?;
   let markers = drawn.into_iter().chain(fields).collect_vec();
-  let duplicate = markers.iter().enumerate().find(|(index, placed)| {
-    markers[..*index]
-      .iter()
-      .any(|earlier| earlier.marker == placed.marker)
-  });
-  if let Some((_, placed)) = duplicate {
+  let duplicate = markers.iter().duplicates_by(|placed| placed.marker).next();
+  if let Some(placed) = duplicate {
     let kind = AsciiBoardErrorKind::PlacedTwice(placed.marker);
     return Err(placed.location.error(kind));
   }
@@ -173,11 +174,15 @@ fn place_field(
 ) -> Result<Placed, AsciiBoardError> {
   let Field { key, value } = field;
   let marker = parse_marker(&key.value).ok_or_else(|| {
-    let kind = AsciiBoardErrorKind::UnknownField(key.value.clone());
+    let kind = AsciiBoardErrorKind::UnknownField(key.value.0.clone());
     key.location.error(kind)
   })?;
   let square = parse_square(&value.value)
     .ok_or_else(|| value.location.error(AsciiBoardErrorKind::BadSquare))?;
+  if drawn.iter().any(|placed| placed.marker == marker) {
+    let kind = AsciiBoardErrorKind::PlacedTwice(marker);
+    return Err(key.location.error(kind));
+  }
   // A square only has room to draw one actor, so fields place the others.
   let is_undrawable = matches!(marker, Marker::Actor(_))
     && drawn.iter().any(|placed| {
@@ -194,8 +199,8 @@ fn place_field(
   })
 }
 
-fn parse_marker(key: &str) -> Option<Marker> {
-  match key {
+fn parse_marker(FieldKey(key): &FieldKey) -> Option<Marker> {
+  match key.as_str() {
     "actor-0" => Some(Marker::Actor(0)),
     "actor-1" => Some(Marker::Actor(1)),
     "actor-2" => Some(Marker::Actor(2)),
@@ -205,7 +210,7 @@ fn parse_marker(key: &str) -> Option<Marker> {
   }
 }
 
-fn parse_square(value: &str) -> Option<Square> {
+fn parse_square(FieldValue(value): &FieldValue) -> Option<Square> {
   let (row, col) = value.chars().collect_tuple()?;
   let (row, col) = (row.to_digit(16)?, col.to_digit(16)?);
   Some(Square::from_row_col(row as usize, col as usize))

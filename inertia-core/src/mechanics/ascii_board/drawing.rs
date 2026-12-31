@@ -9,26 +9,31 @@ use super::error::Location;
 const SQUARE_WIDTH: usize = 4;
 const LABEL_WIDTH: usize = 2;
 
-type Walls = Vec<Located<bool>>;
+type Edges = Vec<Located<Edge>>;
 
 /// What a text shows, without checking that it makes sense as a board.
 pub struct Drawing {
-  pub labels: Labels,
-  pub top_walls: Walls,
+  pub col_labels: Vec<Located<Label>>,
+  pub top_edges: Edges,
   pub rows: Vec<Row>,
   pub fields: Vec<Field>,
 }
 
-pub struct Labels {
-  pub cols: Vec<Located<usize>>,
-  pub rows: Vec<Located<usize>>,
+pub struct Row {
+  pub label: Located<Label>,
+  /// One more than there are squares.
+  pub side_edges: Edges,
+  pub squares: Vec<Located<DrawnSquare>>,
+  pub bottom_edges: Edges,
 }
 
-pub struct Row {
-  /// One more than there are squares.
-  pub side_walls: Walls,
-  pub squares: Vec<Located<DrawnSquare>>,
-  pub bottom_walls: Walls,
+/// The index of a row or a column.
+pub struct Label(pub usize);
+
+#[derive(Copy, Clone, PartialEq, Eq)]
+pub enum Edge {
+  Wall,
+  Open,
 }
 
 pub struct DrawnSquare {
@@ -37,9 +42,13 @@ pub struct DrawnSquare {
 }
 
 pub struct Field {
-  pub key: Located<String>,
-  pub value: Located<String>,
+  pub key: Located<FieldKey>,
+  pub value: Located<FieldValue>,
 }
+
+pub struct FieldKey(pub String);
+
+pub struct FieldValue(pub String);
 
 pub struct Located<T> {
   pub value: T,
@@ -49,7 +58,7 @@ pub struct Located<T> {
 impl Drawing {
   pub fn parse(input: &str) -> Result<Self, AsciiBoardError> {
     let lines = (1..)
-      .zip(input.split('\n'))
+      .zip(input.lines())
       .map(|(number, text)| Line::new(number, text))
       .collect_vec();
     let fields_start =
@@ -60,18 +69,15 @@ impl Drawing {
     let Some((header, grid_lines)) = grid_lines.split_first() else {
       return Err(Location::START.error(AsciiBoardErrorKind::Empty));
     };
-    let labels = Labels {
-      cols: parse_col_labels(header)?,
-      rows: parse_row_labels(grid_lines)?,
-    };
+    let col_labels = parse_col_labels(header)?;
     let layout = Layout {
-      width: labels.cols.len(),
+      width: col_labels.len(),
       end_line: header.number + grid_lines.len() + 1,
     };
-    let (top_walls, rows) = layout.parse_grid(grid_lines)?;
+    let (top_edges, rows) = layout.parse_grid(grid_lines)?;
     Ok(Self {
-      labels,
-      top_walls,
+      col_labels,
+      top_edges,
       rows,
       fields: parse_fields(field_lines)?,
     })
@@ -80,7 +86,7 @@ impl Drawing {
 
 fn parse_col_labels(
   header: &Line,
-) -> Result<Vec<Located<usize>>, AsciiBoardError> {
+) -> Result<Vec<Located<Label>>, AsciiBoardError> {
   let first_label = LABEL_WIDTH + SQUARE_WIDTH / 2;
   let end = header.trimmed_len().max(first_label + 1);
   let is_label = |index: usize| {
@@ -89,29 +95,9 @@ fn parse_col_labels(
   (0..end)
     .map(|index| {
       if is_label(index) {
-        return header.expect_hex_digit(index).map(Some);
+        return header.expect_label(index).map(Some);
       }
       header.expect(index, Expected::Char(' ')).map(|_| None)
-    })
-    .flatten_ok()
-    .collect()
-}
-
-fn parse_row_labels(
-  lines: &[Line],
-) -> Result<Vec<Located<usize>>, AsciiBoardError> {
-  lines
-    .iter()
-    .enumerate()
-    .map(|(index, line)| {
-      let is_wall_line = index % 2 == 0;
-      let label = if is_wall_line {
-        line.expect(0, Expected::Char(' ')).map(|_| None)
-      } else {
-        line.expect_hex_digit(0).map(Some)
-      }?;
-      line.expect(1, Expected::Char(' '))?;
-      Ok(label)
     })
     .flatten_ok()
     .collect()
@@ -135,58 +121,63 @@ impl Layout {
   fn parse_grid(
     &self,
     lines: &[Line],
-  ) -> Result<(Walls, Vec<Row>), AsciiBoardError> {
+  ) -> Result<(Edges, Vec<Row>), AsciiBoardError> {
     let (top, lines) = lines
       .split_first()
       .ok_or_else(|| self.missing_line(Expected::Char('+')))?;
-    let top_walls = self.parse_wall_line(top)?;
+    let top_edges = self.parse_wall_line(top)?;
     if lines.is_empty() {
       return Err(self.missing_line(Expected::Either('|', ' ')));
     }
     let rows = lines
       .chunks(2)
       .map(|lines| {
-        let (side_walls, squares) = self.parse_square_line(&lines[0])?;
+        let label = lines[0].expect_label(0)?;
+        let (side_edges, squares) = self.parse_square_line(&lines[0])?;
         let bottom = lines
           .get(1)
           .ok_or_else(|| self.missing_line(Expected::Char('+')))?;
         Ok(Row {
-          side_walls,
+          label,
+          side_edges,
           squares,
-          bottom_walls: self.parse_wall_line(bottom)?,
+          bottom_edges: self.parse_wall_line(bottom)?,
         })
       })
       .try_collect()?;
-    Ok((top_walls, rows))
+    Ok((top_edges, rows))
   }
 
-  fn parse_wall_line(&self, line: &Line) -> Result<Walls, AsciiBoardError> {
-    let walls = self
+  fn parse_wall_line(&self, line: &Line) -> Result<Edges, AsciiBoardError> {
+    line.expect(0, Expected::Char(' '))?;
+    line.expect(1, Expected::Char(' '))?;
+    let edges = self
       .square_starts()
       .map(|index| {
         line.expect(index, Expected::Char('+'))?;
-        line.expect_wall_segment(index + 1)
+        line.expect_horizontal_edge(index + 1)
       })
       .try_collect()?;
     line.expect(self.end(), Expected::Char('+'))?;
     line.expect_end(self.end() + 1)?;
-    Ok(walls)
+    Ok(edges)
   }
 
   fn parse_square_line(
     &self,
     line: &Line,
-  ) -> Result<(Walls, Vec<Located<DrawnSquare>>), AsciiBoardError> {
-    let (walls, squares): (Vec<_>, Vec<_>) = self
+  ) -> Result<(Edges, Vec<Located<DrawnSquare>>), AsciiBoardError> {
+    line.expect(1, Expected::Char(' '))?;
+    let (edges, squares): (Vec<_>, Vec<_>) = self
       .square_starts()
       .map(|index| {
-        let wall = line.expect_wall(index, '|')?;
-        Ok((wall, line.expect_square(index + 1)?))
+        let edge = line.expect_edge(index, '|')?;
+        Ok((edge, line.expect_square(index + 1)?))
       })
       .process_results(|squares| squares.unzip())?;
-    let last_wall = line.expect_wall(self.end(), '|')?;
+    let last_edge = line.expect_edge(self.end(), '|')?;
     line.expect_end(self.end() + 1)?;
-    Ok((walls.into_iter().chain([last_wall]).collect(), squares))
+    Ok((edges.into_iter().chain([last_edge]).collect(), squares))
   }
 
   fn square_starts(&self) -> impl Iterator<Item = usize> {
@@ -216,7 +207,6 @@ struct Line {
 
 impl Line {
   fn new(number: usize, text: &str) -> Self {
-    let text = text.strip_suffix('\r').unwrap_or(text);
     Self {
       number,
       chars: text.chars().collect(),
@@ -280,35 +270,39 @@ impl Line {
     Ok(())
   }
 
-  fn expect_hex_digit(
+  fn expect_label(
     &self,
     index: usize,
-  ) -> Result<Located<usize>, AsciiBoardError> {
+  ) -> Result<Located<Label>, AsciiBoardError> {
     self
       .expect(index, Expected::HexDigit)?
       .to_digit(16)
-      .map(|digit| self.located(index, digit as usize))
+      .map(|digit| self.located(index, Label(digit as usize)))
       .ok_or_else(|| self.unexpected(index, Expected::HexDigit))
   }
 
-  fn expect_wall(
+  fn expect_edge(
     &self,
     index: usize,
     wall: char,
-  ) -> Result<Located<bool>, AsciiBoardError> {
+  ) -> Result<Located<Edge>, AsciiBoardError> {
     let char = self.expect(index, Expected::Either(wall, ' '))?;
-    Ok(self.located(index, char == wall))
+    let edge = if char == wall { Edge::Wall } else { Edge::Open };
+    Ok(self.located(index, edge))
   }
 
-  fn expect_wall_segment(
+  fn expect_horizontal_edge(
     &self,
     index: usize,
-  ) -> Result<Located<bool>, AsciiBoardError> {
-    let wall = self.expect_wall(index, '-')?;
-    let rest = Expected::Char(if wall.value { '-' } else { ' ' });
+  ) -> Result<Located<Edge>, AsciiBoardError> {
+    let edge = self.expect_edge(index, '-')?;
+    let rest = Expected::Char(match edge.value {
+      Edge::Wall => '-',
+      Edge::Open => ' ',
+    });
     self.expect(index + 1, rest)?;
     self.expect(index + 2, rest)?;
-    Ok(wall)
+    Ok(edge)
   }
 
   fn expect_square(
@@ -335,8 +329,8 @@ impl Line {
     let value_end = self.trimmed_len().max(value_start);
     let value = self.chars[value_start..value_end].iter().collect();
     Ok(Field {
-      key: self.located(key_start, key),
-      value: self.located(value_start, value),
+      key: self.located(key_start, FieldKey(key)),
+      value: self.located(value_start, FieldValue(value)),
     })
   }
 
