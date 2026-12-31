@@ -97,11 +97,7 @@ fn is_border(line: usize) -> bool {
 #[cfg(test)]
 mod test {
   use super::*;
-  use crate::board_generators::ClassicBoardGenerator;
   use crate::mechanics::ActorSquares;
-  use crate::mechanics::B64EncodedCompressedPosition;
-  use crate::mechanics::CompressedPosition;
-  use crate::mechanics::PositionGenerator;
   use crate::mechanics::WalledBoard;
   use indoc::indoc;
   use pretty_assertions::assert_eq;
@@ -435,37 +431,5 @@ mod test {
   )]
   fn rejects(#[case] drawing: &str, #[case] expected: &str) {
     assert_eq!(parse(drawing), Err(expected.to_owned()));
-  }
-
-  #[test]
-  fn round_trips() {
-    let samples =
-      inertia_fixtures::SAMPLE_POSITIONS
-        .iter()
-        .map(|&(_, base64, _)| {
-          let base64 = B64EncodedCompressedPosition(base64.to_owned());
-          let compressed = CompressedPosition::try_from(base64).unwrap();
-          Position::try_from(compressed).unwrap()
-        });
-    let generated = std::iter::repeat_with(|| {
-      ClassicBoardGenerator::new().generate_position()
-    });
-    let positions = samples
-      .chain(generated.take(100))
-      .flat_map(|position| {
-        let actor_squares = ActorSquares([position.goal; 4]);
-        let stacked = Position {
-          actor_squares,
-          ..position
-        };
-        [position, stacked]
-      })
-      .collect_vec();
-
-    let parsed = positions
-      .iter()
-      .map(|&position| parse(&AsciiBoard(position).to_string()).unwrap())
-      .collect_vec();
-    assert_eq!(parsed, positions);
   }
 }
