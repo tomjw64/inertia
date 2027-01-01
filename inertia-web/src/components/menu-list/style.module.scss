@@ -28,17 +28,27 @@ $half-divider: calc(common.$divider-gap + common.$divider-thickness / 2);
   }
 
   > .trigger::before,
-  > .trigger > .row,
   > .popover {
     transition: $close-time ease-in;
-    transition-property: background-color, opacity, scale, z-index;
+    transition-property: opacity, scale;
   }
 
   &[open] > .trigger::before,
-  &[open] > .trigger > .row,
   &[open] > .popover {
     transition-duration: $open-time;
     transition-timing-function: ease-out;
+  }
+
+  // The row stays above the shade until the popover has closed. Animating
+  // "z-index" instead would make Firefox repaint the page on every frame.
+  > .trigger > .row {
+    transition:
+      background-color $close-time ease-in,
+      z-index 0s $close-time;
+  }
+
+  &[open] > .trigger > .row {
+    transition: background-color $open-time ease-out;
   }
 }
 
