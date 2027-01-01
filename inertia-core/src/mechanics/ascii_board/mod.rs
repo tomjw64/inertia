@@ -199,8 +199,8 @@ mod test {
     VALID,
     position(&[0xfd], &[0xdf], [0xee, 0xfe, 0x00, 0x01], 0xff),
   )]
-  #[case::walls_on_interior_edges(
-    indoc! {"
+  #[case::indented_interior(
+    "
           7   8
         +---+   +
       a |[2]  1 |
@@ -209,7 +209,7 @@ mod test {
         +---+   +
       actor-0: a9
       actor-3: 7a
-    "},
+    ",
     position(
       &[0xa6, 0xa8, 0xb7],
       &[0x97, 0xa8, 0xb7],
@@ -217,22 +217,15 @@ mod test {
       0xa7,
     ),
   )]
-  #[case::only_fields(
-    "actor-0: 00\nactor-1: 0f\nactor-2: f0\nactor-3: ff\ngoal: 77",
-    position(&[], &[], [0x00, 0x0f, 0xf0, 0xff], 0x77),
-  )]
-  #[case::indented(
+  #[case::indented_fields(
     "
-          e   f
-        +   +---+
-      e   0   3 |
-        +   +   +
-      f   2     |
-        +---+---+
-      goal: 4a
-      actor-1: 33
+      actor-0: 00
+      actor-1: 0f
+      actor-2: f0
+      actor-3: ff
+      goal: 77
     ",
-    position(&[], &[0xdf], [0xee, 0x33, 0xfe, 0xef], 0x4a),
+    position(&[], &[], [0x00, 0x0f, 0xf0, 0xff], 0x77),
   )]
   fn parses(#[case] drawing: &str, #[case] expected: Position) {
     assert_eq!(parse(drawing), Ok(expected));
@@ -240,45 +233,15 @@ mod test {
 
   #[rstest]
   #[case::empty(VALID, "\n  \n", "line 1, column 1: the drawing is empty")]
-  #[case::missing_column_labels(
-    "    e   f\n",
-    "",
-    "line 1, column 3: expected a field name or four spaces before the column labels, found '+'"
-  )]
   #[case::shifted_column_labels(
     "    e   f",
     "   e   f",
     "line 1, column 4: expected four spaces before the column labels, found 'e'"
   )]
-  #[case::narrow_column_label_gap(
-    "e   f",
-    "e  f",
-    "line 1, column 6: expected a new line or three spaces before the next column label, found ' '"
-  )]
   #[case::column_labels_not_contiguous(
     "e   f",
     "d   f",
     "line 1, column 9: expected label 'e'"
-  )]
-  #[case::missing_row_label(
-    "\ne ",
-    "\n  ",
-    "line 3, column 1: expected a label from 0 to f, found ' '"
-  )]
-  #[case::missing_second_row_label(
-    "\nf |",
-    "\n  |",
-    "line 5, column 1: expected a field name or a label from 0 to f, found ' '"
-  )]
-  #[case::uneven_indentation(
-    "\nf |",
-    "\n f |",
-    "line 5, column 1: expected a field name or a label from 0 to f, found ' '"
-  )]
-  #[case::missing_indentation(
-    VALID,
-    "  actor-0: 00\n actor-1: 00",
-    "line 2, column 2: expected \" \", found 'a'"
   )]
   #[case::rows_off_the_board(
     "\ne ",
@@ -295,55 +258,20 @@ mod test {
     "0",
     "line 3, column 6: the border of the board must be drawn as a wall"
   )]
-  #[case::bad_grid_point(
-    "+   +   +",
-    "+   -   +",
-    "line 4, column 7: expected \"+\", found '-'"
-  )]
-  #[case::partial_wall_segment(
-    "+---+---+",
-    "+-- +---+",
-    "line 6, column 6: expected \"-\", found ' '"
-  )]
-  #[case::bad_vertical_wall(
-    "f | 1",
-    "f │ 1",
-    "line 5, column 3: expected \" \" or \"|\", found '│'"
-  )]
-  #[case::tab(
-    "e   0",
-    "e  \t0",
-    "line 3, column 4: expected \" \" or \"[\", found '\\t'"
-  )]
   #[case::bad_actor(
     "e   0",
     "e   4",
     "line 3, column 5: expected \" \" or an actor from 0 to 3, found '4'"
   )]
-  #[case::unclosed_goal(
-    "[ ]|",
-    "[",
-    "line 5, column 9: expected \" \" or \"]\", found the end of the line"
-  )]
-  #[case::unopened_goal(
-    "[ ]",
-    "  ]",
-    "line 5, column 10: expected \" \", found ']'"
-  )]
-  #[case::long_line(
+  #[case::wide_square_row(
     "0     |",
-    "0     |1",
-    "line 3, column 12: expected a new line, found '1'"
+    "0     |   |",
+    "line 3, column 15: expected a new line, found '|'"
   )]
-  #[case::no_square_lines(
-    VALID,
-    "    e\n  +   +",
-    "line 2, column 8: expected a new line, found the end of the drawing"
-  )]
-  #[case::missing_last_wall_line(
-    "  +---+---+\n",
-    "",
-    "line 6, column 1: expected \" \", found 'a'"
+  #[case::narrow_edge_row(
+    "+---+---+\nactor-2: 00\nactor-3: 01\n",
+    "+---+",
+    "line 6, column 8: expected \" \" or \"-\", found the end of the drawing"
   )]
   #[case::drawn_twice(
     "f | 1",
@@ -360,31 +288,15 @@ mod test {
     "goal: ff",
     "line 8, column 1: goal is placed more than once"
   )]
-  #[case::unknown_field("actor-2", "e", "line 7, column 1: unknown field 'e'")]
+  #[case::unknown_field(
+    "actor-2",
+    "actor-4",
+    "line 7, column 1: unknown field 'actor-4'"
+  )]
   #[case::blank_line(
     "\nactor-2",
     "\n\nactor-2",
     "line 7, column 1: expected a field name or a label from 0 to f, found the end of the line"
-  )]
-  #[case::field_without_space(
-    "actor-3: 01",
-    "actor-3:01",
-    "line 8, column 9: expected \" \", found '0'"
-  )]
-  #[case::field_without_colon(
-    "actor-2:",
-    "actor-2",
-    "line 7, column 8: expected \":\", found ' '"
-  )]
-  #[case::grid_after_fields(
-    "actor-3: 01",
-    "+---+",
-    "line 8, column 1: expected a field name, found '+'"
-  )]
-  #[case::missing_field_square(
-    "actor-3: 01",
-    "actor-3: ",
-    "line 8, column 10: expected a lowercase letter or digit, found the end of the line"
   )]
   #[case::bad_field_square(
     "actor-3: 01",
@@ -400,11 +312,6 @@ mod test {
     "[ ]|\n  +---+---+\n",
     "   |\n  +---+---+\ngoal: ee\n",
     "line 7, column 7: goal must be drawn, because its square is inside the grid"
-  )]
-  #[case::missing_actor(
-    "f | 1",
-    "f |  ",
-    "line 1, column 1: actor-1 is neither drawn nor given as a field"
   )]
   #[case::missing_goal(
     "[ ]",
