@@ -27,13 +27,17 @@ $half-divider: calc(common.$divider-gap + common.$divider-thickness / 2);
     transition: content-visibility $close-time allow-discrete;
   }
 
+  // These share their timing because the popover can vanish for a moment in
+  // Firefox when the arrow finishes first.
   > .trigger::before,
+  > .trigger .arrow,
   > .popover {
-    transition: $close-time ease-in;
-    transition-property: opacity, scale;
+    transition-duration: $close-time;
+    transition-timing-function: ease-in;
   }
 
   &[open] > .trigger::before,
+  &[open] > .trigger .arrow,
   &[open] > .popover {
     transition-duration: $open-time;
     transition-timing-function: ease-out;
@@ -111,7 +115,7 @@ $half-divider: calc(common.$divider-gap + common.$divider-thickness / 2);
 .arrow {
   font-size: 1.2em;
   color: common.palette('gray', 'dark');
-  transition: rotate 0.15s ease-out;
+  transition-property: rotate;
 }
 
 // Shades the panel. Pressing it closes the popover because it is part of the
@@ -126,6 +130,7 @@ $half-divider: calc(common.$divider-gap + common.$divider-thickness / 2);
   border-radius: common.$panel-border-radius;
   background-color: rgba(0, 0, 0, 0.5);
   opacity: 0;
+  transition-property: opacity;
   pointer-events: none;
   cursor: default;
 }
@@ -166,6 +171,7 @@ $half-divider: calc(common.$divider-gap + common.$divider-thickness / 2);
   background-color: $popover-color;
   scale: 0;
   transform-origin: var(--tip-center) (-$tip-size);
+  transition-property: scale;
   filter: drop-shadow(0 $popover-depth 0 common.palette('gray', 'dark'))
     drop-shadow(0 8px 12px rgba(0, 0, 0, 0.5));
 
