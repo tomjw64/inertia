@@ -57,34 +57,15 @@ impl TryFrom<Drawing> for Position {
 }
 
 struct PlacedGrid {
-  area: Area,
   walled_board: WalledBoard,
   markers: Vec<Placed>,
 }
 
 impl PlacedGrid {
   const EMPTY: Self = Self {
-    area: Area {
-      rows: 0..0,
-      cols: 0..0,
-    },
     walled_board: WalledBoard::EMPTY,
     markers: Vec::new(),
   };
-
-  fn has_room_for(&self, placed: &Placed) -> bool {
-    let is_free = match placed.marker.value {
-      Marker::Actor(_) => !self.has_actor_at(placed.square),
-      Marker::Goal => true,
-    };
-    self.area.contains(placed.square) && is_free
-  }
-
-  fn has_actor_at(&self, square: Square) -> bool {
-    self.markers.iter().any(|placed| {
-      placed.square == square && matches!(placed.marker.value, Marker::Actor(_))
-    })
-  }
 }
 
 impl TryFrom<Grid> for PlacedGrid {
@@ -98,7 +79,6 @@ impl TryFrom<Grid> for PlacedGrid {
     Ok(Self {
       walled_board: place_walls(&grid, &area)?,
       markers: drawn_markers(&grid, &area),
-      area,
     })
   }
 }
@@ -106,13 +86,6 @@ impl TryFrom<Grid> for PlacedGrid {
 struct Area {
   rows: Range<usize>,
   cols: Range<usize>,
-}
-
-impl Area {
-  fn contains(&self, square: Square) -> bool {
-    let (row, col) = square.as_row_col();
-    self.rows.contains(&row) && self.cols.contains(&col)
-  }
 }
 
 fn labeled_range<'a>(
@@ -189,12 +162,6 @@ fn place_markers(
   if let Some(placed) = duplicate {
     let kind = AsciiBoardErrorKind::PlacedTwice(placed.marker.value);
     return Err(placed.marker.error(kind));
-  }
-  for (field, placed) in fields.iter().zip(&placed_fields) {
-    if grid.has_room_for(placed) {
-      let kind = AsciiBoardErrorKind::FieldInsideGrid(placed.marker.value);
-      return Err(field.value.error(kind));
-    }
   }
   Ok(markers)
 }

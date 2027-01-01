@@ -303,16 +303,6 @@ mod test {
     "actor-3: 001",
     "line 8, column 10: expected a square as two lowercase hex digits"
   )]
-  #[case::actor_field_on_drawn_goal(
-    "actor-3: 01",
-    "actor-3: ff",
-    "line 8, column 10: actor-3 must be drawn, because its square is inside the grid"
-  )]
-  #[case::goal_field_on_drawn_actor(
-    "[ ]|\n  +---+---+\n",
-    "   |\n  +---+---+\ngoal: ee\n",
-    "line 7, column 7: goal must be drawn, because its square is inside the grid"
-  )]
   #[case::missing_goal(
     "[ ]",
     "   ",

@@ -37,8 +37,6 @@ pub enum AsciiBoardErrorKind {
   UnknownField(String),
   #[error("expected a square as two lowercase hex digits")]
   BadSquare,
-  #[error("{0} must be drawn, because its square is inside the grid")]
-  FieldInsideGrid(Marker),
   #[error("{0} is placed more than once")]
   PlacedTwice(Marker),
   #[error("{0} is neither drawn nor given as a field")]
