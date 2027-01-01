@@ -32,7 +32,8 @@ pub struct Position {
   pub goal: Square,
 }
 
-/// Starts on a new line, so that a failed assertion shows an aligned drawing.
+/// The drawing starts on a new line, so that a failed assertion shows it
+/// aligned.
 impl fmt::Debug for Position {
   fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
     write!(f, "\n{}", AsciiBoard(*self))

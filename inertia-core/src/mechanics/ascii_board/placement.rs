@@ -71,6 +71,20 @@ impl PlacedGrid {
     walled_board: WalledBoard::EMPTY,
     markers: Vec::new(),
   };
+
+  fn has_room_for(&self, placed: &Placed) -> bool {
+    let is_free = match placed.marker.value {
+      Marker::Actor(_) => !self.has_actor_at(placed.square),
+      Marker::Goal => true,
+    };
+    self.area.contains(placed.square) && is_free
+  }
+
+  fn has_actor_at(&self, square: Square) -> bool {
+    self.markers.iter().any(|placed| {
+      placed.square == square && matches!(placed.marker.value, Marker::Actor(_))
+    })
+  }
 }
 
 impl TryFrom<Grid> for PlacedGrid {
@@ -160,11 +174,14 @@ fn place_markers(
   fields: &[Field],
   grid: &PlacedGrid,
 ) -> Result<Vec<Placed>, Located<AsciiBoardErrorKind>> {
-  let fields: Vec<Placed> = fields
+  let placed_fields: Vec<Placed> =
+    fields.iter().map(place_field).try_collect()?;
+  let markers = grid
+    .markers
     .iter()
-    .map(|field| place_field(field, grid))
-    .try_collect()?;
-  let markers = grid.markers.iter().copied().chain(fields).collect_vec();
+    .chain(&placed_fields)
+    .copied()
+    .collect_vec();
   let duplicate = markers
     .iter()
     .duplicates_by(|placed| placed.marker.value)
@@ -172,6 +189,12 @@ fn place_markers(
   if let Some(placed) = duplicate {
     let kind = AsciiBoardErrorKind::PlacedTwice(placed.marker.value);
     return Err(placed.marker.error(kind));
+  }
+  for (field, placed) in fields.iter().zip(&placed_fields) {
+    if grid.has_room_for(placed) {
+      let kind = AsciiBoardErrorKind::FieldInsideGrid(placed.marker.value);
+      return Err(field.value.error(kind));
+    }
   }
   Ok(markers)
 }
@@ -202,10 +225,7 @@ fn drawn_markers(grid: &Grid, area: &Area) -> Vec<Placed> {
     .collect()
 }
 
-fn place_field(
-  field: &Field,
-  grid: &PlacedGrid,
-) -> Result<Placed, Located<AsciiBoardErrorKind>> {
+fn place_field(field: &Field) -> Result<Placed, Located<AsciiBoardErrorKind>> {
   let Field { key, value } = field;
   let marker = parse_marker(&key.value).ok_or_else(|| {
     let kind = AsciiBoardErrorKind::UnknownField(key.value.0.clone());
@@ -213,25 +233,6 @@ fn place_field(
   })?;
   let square = parse_square(&value.value)
     .ok_or_else(|| value.error(AsciiBoardErrorKind::BadSquare))?;
-  // Without this check, the error below could say that a drawn marker must be
-  // drawn.
-  if grid
-    .markers
-    .iter()
-    .any(|placed| placed.marker.value == marker)
-  {
-    let kind = AsciiBoardErrorKind::PlacedTwice(marker);
-    return Err(key.error(kind));
-  }
-  // A square only has room to draw one actor, so fields place the others.
-  let is_undrawable = matches!(marker, Marker::Actor(_))
-    && grid.markers.iter().any(|placed| {
-      placed.square == square && matches!(placed.marker.value, Marker::Actor(_))
-    });
-  if grid.area.contains(square) && !is_undrawable {
-    let kind = AsciiBoardErrorKind::FieldInsideGrid(marker);
-    return Err(value.error(kind));
-  }
   Ok(Placed {
     marker: Located {
       value: marker,

@@ -14,7 +14,7 @@ pub struct Grid {
 
 pub struct Row {
   pub label: Located<Label>,
-  /// One more than there are squares.
+  /// There is one more side edge than there are squares.
   pub side_edges: Vec<Located<Edge>>,
   pub squares: Vec<DrawnSquare>,
   pub bottom_edges: Vec<Located<Edge>>,
