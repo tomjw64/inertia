@@ -40,7 +40,8 @@ $half-divider: calc(common.$divider-gap + common.$divider-thickness / 2);
   }
 
   // The row stays above the shade until the popover has closed. Animating
-  // "z-index" instead would make Firefox repaint the page on every frame.
+  // "z-index" together with the background would make Firefox repaint the page on
+  // every frame.
   > .trigger > .row {
     transition:
       background-color $close-time ease-in,
