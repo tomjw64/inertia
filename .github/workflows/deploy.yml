@@ -95,6 +95,7 @@ jobs:
         with:
           ref: master
           fetch-depth: 0
+          ssh-key: ${{ secrets.MASTER_PUSH_KEY }}
 
       - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
         with:
@@ -171,7 +172,7 @@ jobs:
           git diff --cached --quiet && exit 0
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "Deploy $TAG"
+          git commit -m "[skip ci] Deploy $TAG"
           git pull --rebase
           git push
 
