@@ -1,5 +1,8 @@
 use std::fmt;
 
+use peg::error::ExpectedSet;
+use peg::error::ParseError;
+use peg::str::LineCol;
 use thiserror::Error;
 
 #[derive(Error, Clone, Debug, PartialEq, Eq)]
@@ -18,10 +21,8 @@ pub struct Location {
 
 #[derive(Error, Clone, Debug, PartialEq, Eq)]
 pub enum AsciiBoardErrorKind {
-  #[error("the drawing must start with column labels")]
-  Empty,
-  #[error("expected {expected}, found {found}")]
-  Expected { expected: Expected, found: Found },
+  #[error("expected {0}")]
+  Expected(ExpectedSet),
   #[error("expected label '{0:x}'")]
   LabelOrder(usize),
   #[error("the grid extends past the edge of the board")]
@@ -30,7 +31,7 @@ pub enum AsciiBoardErrorKind {
   OpenBorder,
   #[error("unknown field '{0}'")]
   UnknownField(String),
-  #[error("expected a square as two hex digits")]
+  #[error("expected a square as two lowercase hex digits")]
   BadSquare,
   #[error("{0} must be drawn, because its square is inside the grid")]
   FieldInsideGrid(Marker),
@@ -46,23 +47,6 @@ pub enum Marker {
   Goal,
 }
 
-#[derive(Copy, Clone, Debug, PartialEq, Eq)]
-pub enum Expected {
-  Char(char),
-  Either(char, char),
-  ActorOrSpace,
-  HexDigit,
-  FieldName,
-  EndOfLine,
-}
-
-#[derive(Copy, Clone, Debug, PartialEq, Eq)]
-pub enum Found {
-  Char(char),
-  EndOfLine,
-  EndOfGrid,
-}
-
 impl Location {
   pub(super) const START: Self = Self { line: 1, column: 1 };
 
@@ -74,16 +58,15 @@ impl Location {
   }
 }
 
-impl Expected {
-  pub(super) fn accepts(self, char: char) -> bool {
-    match self {
-      Self::Char(expected) => char == expected,
-      Self::Either(a, b) => char == a || char == b,
-      Self::ActorOrSpace => matches!(char, '0'..='3' | ' '),
-      Self::HexDigit => char.is_ascii_hexdigit(),
-      Self::FieldName => char.is_ascii_alphabetic(),
-      Self::EndOfLine => false,
-    }
+impl From<LineCol> for Location {
+  fn from(LineCol { line, column, .. }: LineCol) -> Self {
+    Self { line, column }
+  }
+}
+
+impl From<ParseError<LineCol>> for AsciiBoardError {
+  fn from(ParseError { location, expected }: ParseError<LineCol>) -> Self {
+    Location::from(location).error(AsciiBoardErrorKind::Expected(expected))
   }
 }
 
@@ -98,29 +81,6 @@ impl fmt::Display for Marker {
     match self {
       Self::Actor(actor) => write!(f, "actor-{actor}"),
       Self::Goal => f.write_str("goal"),
-    }
-  }
-}
-
-impl fmt::Display for Expected {
-  fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-    match self {
-      Self::Char(char) => write!(f, "{char:?}"),
-      Self::Either(a, b) => write!(f, "{a:?} or {b:?}"),
-      Self::ActorOrSpace => f.write_str("an actor from 0 to 3 or ' '"),
-      Self::HexDigit => f.write_str("a hex digit"),
-      Self::FieldName => f.write_str("a field name"),
-      Self::EndOfLine => f.write_str("the end of the line"),
-    }
-  }
-}
-
-impl fmt::Display for Found {
-  fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-    match self {
-      Self::Char(char) => write!(f, "{char:?}"),
-      Self::EndOfLine => f.write_str("the end of the line"),
-      Self::EndOfGrid => f.write_str("the end of the grid"),
     }
   }
 }
