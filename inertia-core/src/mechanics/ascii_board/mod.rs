@@ -24,7 +24,10 @@ impl FromStr for AsciiBoard {
 
   fn from_str(input: &str) -> Result<Self, Self::Err> {
     let drawing = Drawing::parse(input)?;
-    Ok(Self(Position::try_from(drawing)?))
+    let position = Position::try_from(drawing).map_err(|error| {
+      Location::of_offset(input, error.offset).error(error.value)
+    })?;
+    Ok(Self(position))
   }
 }
 
@@ -249,11 +252,6 @@ mod test {
     "E   f",
     "line 1, column 5: expected one of a field name, a label from 0 to f"
   )]
-  #[case::uneven_indentation(
-    "\nf |",
-    "\n f |",
-    "line 5, column 2: expected EOF"
-  )]
   #[case::carriage_return(
     "e   f\n",
     "e   f\r\n",
@@ -263,6 +261,21 @@ mod test {
     "\ne ",
     "\n  ",
     "line 3, column 1: expected a label from 0 to f"
+  )]
+  #[case::missing_second_row_label(
+    "\nf |",
+    "\n  |",
+    "line 5, column 1: expected one of a field name, a label from 0 to f"
+  )]
+  #[case::uneven_indentation(
+    "\nf |",
+    "\n f |",
+    "line 5, column 1: expected one of a field name, a label from 0 to f"
+  )]
+  #[case::missing_indentation(
+    VALID,
+    "  actor-0: 00\n actor-1: 00",
+    "line 2, column 2: expected \" \""
   )]
   #[case::rows_off_the_board(
     "\ne ",
@@ -341,6 +354,16 @@ mod test {
     "line 8, column 1: goal is placed more than once"
   )]
   #[case::unknown_field("actor-2", "e", "line 7, column 1: unknown field 'e'")]
+  #[case::blank_line(
+    "\nactor-2",
+    "\n\nactor-2",
+    "line 7, column 1: expected one of a field name, a label from 0 to f"
+  )]
+  #[case::field_without_space(
+    "actor-3: 00",
+    "actor-3:00",
+    "line 8, column 8: expected \": \""
+  )]
   #[case::field_without_colon(
     "actor-2:",
     "actor-2",
@@ -349,7 +372,7 @@ mod test {
   #[case::grid_after_fields(
     "actor-3: 00",
     "+---+",
-    "line 8, column 1: expected one of EOF, a field name"
+    "line 8, column 1: expected a field name"
   )]
   #[case::missing_field_square(
     "actor-3: 00",

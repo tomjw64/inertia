@@ -1,5 +1,6 @@
 use std::fmt;
 
+use peg::Parse;
 use peg::error::ExpectedSet;
 use peg::error::ParseError;
 use peg::str::LineCol;
@@ -48,7 +49,9 @@ pub enum Marker {
 }
 
 impl Location {
-  pub(super) const START: Self = Self { line: 1, column: 1 };
+  pub(super) fn of_offset(input: &str, offset: usize) -> Self {
+    input.position_repr(offset).into()
+  }
 
   pub(super) fn error(self, kind: AsciiBoardErrorKind) -> AsciiBoardError {
     AsciiBoardError {

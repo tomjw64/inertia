@@ -1,15 +1,16 @@
-use peg::Parse;
-use peg::RuleResult;
-
 use super::error::AsciiBoardError;
-use super::error::Location;
+use super::error::AsciiBoardErrorKind;
 
 /// What a text shows, without checking that it makes sense as a board.
 pub struct Drawing {
+  pub grid: Option<Grid>,
+  pub fields: Vec<Field>,
+}
+
+pub struct Grid {
   pub col_labels: Vec<Located<Label>>,
   pub top_edges: Vec<Located<Edge>>,
   pub rows: Vec<Row>,
-  pub fields: Vec<Field>,
 }
 
 pub struct Row {
@@ -43,9 +44,23 @@ pub struct FieldKey(pub String);
 
 pub struct FieldValue(pub String);
 
+#[derive(Copy, Clone)]
 pub struct Located<T> {
   pub value: T,
-  pub location: Location,
+  /// The number of bytes before the value in the input.
+  pub offset: usize,
+}
+
+impl<T> Located<T> {
+  pub fn error(
+    &self,
+    kind: AsciiBoardErrorKind,
+  ) -> Located<AsciiBoardErrorKind> {
+    Located {
+      value: kind,
+      offset: self.offset,
+    }
+  }
 }
 
 impl Drawing {
@@ -59,23 +74,21 @@ peg::parser! {
     pub rule drawing() -> Drawing
       = quiet!{"\n"?} spaces:$(quiet!{" "*})
         drawing:indented_drawing(spaces.len())
-        ("\n" quiet!{" "*})? { drawing }
+        quiet!{("\n" " "* ![_])?} { drawing }
 
     rule indented_drawing(spaces: usize) -> Drawing
       = indent:header_indent(spaces)
-        col_labels:(located(<label()>) ++ "   ")
+        grid:grid(indent)
+        fields:(newline(indent) fields:fields(indent) { fields })?
+        { Drawing { grid: Some(grid), fields: fields.unwrap_or_default() } }
+      / fields:fields(spaces) { Drawing { grid: None, fields } }
+
+    rule grid(indent: usize) -> Grid
+      = col_labels:(located(<label()>) ++ "   ")
         newline(indent)
         top_edges:edge_row(col_labels.len())
         rows:row(indent, col_labels.len())+
-        fields:(newline(indent) fields:fields(indent) { fields })?
-        {
-          let fields = fields.unwrap_or_default();
-          Drawing { col_labels, top_edges, rows, fields }
-        }
-      / fields:fields(spaces)
-        {
-          Drawing { col_labels: vec![], top_edges: vec![], rows: vec![], fields }
-        }
+        { Grid { col_labels, top_edges, rows } }
 
     /// The spaces before the column labels, apart from the four that every
     /// drawing has there.
@@ -115,10 +128,10 @@ peg::parser! {
       / space() { Edge::Open }
 
     rule square() -> Located<DrawnSquare>
-      = "[" location:location() actor:actor() "]"
-        { Located { value: DrawnSquare { actor, is_goal: true }, location } }
-      / space() location:location() actor:actor() space()
-        { Located { value: DrawnSquare { actor, is_goal: false }, location } }
+      = "[" offset:position!() actor:actor() "]"
+        { Located { value: DrawnSquare { actor, is_goal: true }, offset } }
+      / space() offset:position!() actor:actor() space()
+        { Located { value: DrawnSquare { actor, is_goal: false }, offset } }
 
     rule actor() -> Option<u8>
       = digit:quiet!{['0'..='3']} { digit.to_digit(4).map(|actor| actor as u8) }
@@ -148,11 +161,6 @@ peg::parser! {
       / expected!("lowercase letters or digits")
 
     rule located<T>(value: rule<T>) -> Located<T>
-      = location:location() value:value() { Located { value, location } }
-
-    rule location() -> Location
-      = #{|input, offset| {
-          RuleResult::Matched(offset, input.position_repr(offset).into())
-        }}
+      = offset:position!() value:value() { Located { value, offset } }
   }
 }
