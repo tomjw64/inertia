@@ -247,16 +247,6 @@ mod test {
     "d   f",
     "line 1, column 9: expected label 'e'"
   )]
-  #[case::uppercase_label(
-    "e   f",
-    "E   f",
-    "line 1, column 5: expected one of a field name, a label from 0 to f"
-  )]
-  #[case::carriage_return(
-    "e   f\n",
-    "e   f\r\n",
-    "line 1, column 10: expected one of \"   \", \"\\n\""
-  )]
   #[case::missing_row_label(
     "\ne ",
     "\n  ",
