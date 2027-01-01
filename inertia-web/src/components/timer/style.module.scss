@@ -19,30 +19,8 @@ $timer-width: 8ch;
   @media (min-width: 1000px) and (min-height: 1000px) {
     font-size: 40px;
   }
-
-  &:not(.paused) {
-    animation-name: blip;
-    animation-iteration-count: infinite;
-    animation-timing-function: cubic-bezier(
-      0.2,
-      0.5,
-      0.8,
-      0.5
-    ); // speed-in-speed-out :)
-    animation-duration: 0.5s;
-    animation-direction: alternate;
-  }
 }
 
 .paused {
   color: common.$muted-color;
-}
-
-@keyframes blip {
-  from {
-    transform: scale(1);
-  }
-  to {
-    transform: scale(1.05);
-  }
 }
