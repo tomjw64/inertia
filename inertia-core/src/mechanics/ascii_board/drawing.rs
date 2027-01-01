@@ -102,11 +102,14 @@ peg::parser! {
         { Drawing { grid: None, fields } }
 
     rule grid(indent: usize) -> Grid
-      = col_labels:(located(<label()>) ++ (" "*<3>))
+      = col_labels:(located(<label()>) ++ col_label_gap())
         newline(indent)
         top_edges:edge_row(col_labels.len())
         rows:row(indent, col_labels.len())+
         { Grid { col_labels, top_edges, rows } }
+
+    rule col_label_gap()
+      = quiet!{"   "} / expected!("three spaces before the next column label")
 
     /// The spaces before the column labels, apart from the four that every
     /// drawing has there.
@@ -115,7 +118,7 @@ peg::parser! {
 
     rule newline(indent: usize) = end_of_line() " "*<{indent}>
 
-    rule end_of_line() = quiet!{"\n"} / expected!("the end of the line")
+    rule end_of_line() = quiet!{"\n"} / expected!("a new line")
 
     rule label() -> Label
       = digit:$(quiet!{['0'..='9' | 'a'..='f']})

@@ -246,6 +246,11 @@ mod test {
     "   e   f",
     "line 1, column 4: expected four spaces before the column labels, found 'e'"
   )]
+  #[case::narrow_column_label_gap(
+    "e   f",
+    "e  f",
+    "line 1, column 6: expected a new line or three spaces before the next column label, found ' '"
+  )]
   #[case::column_labels_not_contiguous(
     "e   f",
     "d   f",
@@ -324,12 +329,12 @@ mod test {
   #[case::long_line(
     "0     |",
     "0     |1",
-    "line 3, column 12: expected the end of the line, found '1'"
+    "line 3, column 12: expected a new line, found '1'"
   )]
   #[case::no_square_lines(
     VALID,
     "    e\n  +   +",
-    "line 2, column 8: expected the end of the line, found the end of the drawing"
+    "line 2, column 8: expected a new line, found the end of the drawing"
   )]
   #[case::missing_last_wall_line(
     "  +---+---+\n",
