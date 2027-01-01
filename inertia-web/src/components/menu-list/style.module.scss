@@ -7,6 +7,8 @@ $tip-inset: 0.65em;
 $popover-depth: 4px;
 $popover-overhang: 0.75em;
 $popover-distance: calc(100% + $tip-size + 0.1em);
+// This is not 0 because Firefox can briefly hide a popover that grows from 0.
+$closed-scale: 0.001;
 $open-time: 0.25s;
 $close-time: 0.15s;
 $half-divider: calc(common.$divider-gap + common.$divider-thickness / 2);
@@ -164,7 +166,7 @@ $half-divider: calc(common.$divider-gap + common.$divider-thickness / 2);
   padding: 1em 1em 1.25em;
   border-radius: 0.9em;
   background-color: $popover-color;
-  scale: 0;
+  scale: $closed-scale;
   transform-origin: var(--tip-center) (-$tip-size);
   filter: drop-shadow(0 $popover-depth 0 common.palette('gray', 'dark'))
     drop-shadow(0 8px 12px rgba(0, 0, 0, 0.5));
@@ -185,7 +187,7 @@ $half-divider: calc(common.$divider-gap + common.$divider-thickness / 2);
   scale: 1;
 
   @starting-style {
-    scale: 0;
+    scale: $closed-scale;
   }
 }
 
