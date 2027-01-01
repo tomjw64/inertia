@@ -39,9 +39,14 @@ impl fmt::Display for AsciiBoard {
     let labels = (0..BOARD_SIZE).map(|col| format!("{col:x}")).join("   ");
     write!(f, "    {labels}")?;
     for row in 0..BOARD_SIZE {
-      write!(f, "\n{}\n{}", self.wall_line(row), self.square_line(row))?;
+      write!(
+        f,
+        "\n{}\n{}",
+        self.format_edge_row(row),
+        self.format_square_row(row)
+      )?;
     }
-    write!(f, "\n{}", self.wall_line(BOARD_SIZE))?;
+    write!(f, "\n{}", self.format_edge_row(BOARD_SIZE))?;
     for (actor, &square) in self.0.actor_squares.0.iter().enumerate() {
       if self.drawn_actor(square) != Some(actor) {
         let field = Marker::Actor(actor as u8);
@@ -53,7 +58,7 @@ impl fmt::Display for AsciiBoard {
 }
 
 impl AsciiBoard {
-  fn wall_line(&self, line: usize) -> String {
+  fn format_edge_row(&self, line: usize) -> String {
     let segments = (0..BOARD_SIZE)
       .map(|col| {
         let is_wall = is_border(line) || self.0.walled_board.col(col)[line - 1];
@@ -63,18 +68,21 @@ impl AsciiBoard {
     format!("  +{segments}+")
   }
 
-  fn square_line(&self, row: usize) -> String {
+  fn format_square_row(&self, row: usize) -> String {
     let squares = (0..BOARD_SIZE)
       .map(|col| {
         let is_wall = is_border(col) || self.0.walled_board.row(row)[col - 1];
         let wall = if is_wall { '|' } else { ' ' };
-        format!("{wall}{}", self.square(Square::from_row_col(row, col)))
+        format!(
+          "{wall}{}",
+          self.format_square(Square::from_row_col(row, col))
+        )
       })
       .join("");
     format!("{row:x} {squares}|")
   }
 
-  fn square(&self, square: Square) -> String {
+  fn format_square(&self, square: Square) -> String {
     let actor = self
       .drawn_actor(square)
       .map_or(" ".to_owned(), |actor| actor.to_string());
