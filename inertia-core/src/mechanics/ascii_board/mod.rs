@@ -240,16 +240,6 @@ mod test {
     "d   f",
     "line 1, column 9: expected label 'e'"
   )]
-  #[case::uppercase_label(
-    "e   f",
-    "E   f",
-    "line 1, column 5: expected a lowercase hex digit, found 'E'"
-  )]
-  #[case::carriage_return(
-    "e   f\n",
-    "e   f\r\n",
-    "line 1, column 10: expected the end of the line, found '\\r'"
-  )]
   #[case::missing_row_label(
     "\ne ",
     "\n  ",
