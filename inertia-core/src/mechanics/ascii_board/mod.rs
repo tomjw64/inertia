@@ -16,7 +16,6 @@ pub use error::*;
 
 const BOARD_SIZE: usize = 16;
 
-/// Displays and parses a position as an ASCII drawing.
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
 pub struct AsciiBoard(pub Position);
 
@@ -93,7 +92,6 @@ impl AsciiBoard {
     }
   }
 
-  /// The lowest actor on a square is drawn, and fields place the others.
   fn drawn_actor(&self, square: Square) -> Option<usize> {
     self
       .0
@@ -128,18 +126,17 @@ mod test {
     actor-3: 01
   "};
 
-  /// Walls are given as the squares to the left of and above each wall.
   fn position(
-    walls_right: &[u8],
-    walls_down: &[u8],
+    walls_right_of: &[u8],
+    walls_below: &[u8],
     actors: [u8; 4],
     goal: u8,
   ) -> Position {
     let mut walled_board = WalledBoard::EMPTY;
-    for &square in walls_right {
+    for &square in walls_right_of {
       walled_board.set_wall_right(square, true);
     }
-    for &square in walls_down {
+    for &square in walls_below {
       walled_board.set_wall_down(square, true);
     }
     Position {
@@ -241,7 +238,6 @@ mod test {
     assert_eq!(parse(drawing), Ok(expected));
   }
 
-  /// Each case makes one edit to a valid drawing.
   #[rstest]
   #[case::empty(VALID, "\n  \n", "line 1, column 1: the drawing is empty")]
   #[case::missing_column_labels(

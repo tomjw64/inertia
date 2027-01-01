@@ -89,7 +89,6 @@ impl TryFrom<Grid> for PlacedGrid {
   }
 }
 
-/// The rectangle of the board that a grid covers.
 struct Area {
   rows: Range<usize>,
   cols: Range<usize>,
@@ -190,12 +189,12 @@ fn drawn_markers(grid: &Grid, area: &Area) -> Vec<Placed> {
         .map(move |(col, drawn)| (Square::from_row_col(row, col), drawn))
     })
     .flat_map(|(square, drawn)| {
-      let actor = drawn.value.actor.map(Marker::Actor);
-      let goal = drawn.value.is_goal.then_some(Marker::Goal);
+      let actor = drawn.actor.value.map(Marker::Actor);
+      let goal = drawn.is_goal.then_some(Marker::Goal);
       actor.into_iter().chain(goal).map(move |marker| Placed {
         marker: Located {
           value: marker,
-          offset: drawn.offset,
+          offset: drawn.actor.offset,
         },
         square,
       })
@@ -214,6 +213,8 @@ fn place_field(
   })?;
   let square = parse_square(&value.value)
     .ok_or_else(|| value.error(AsciiBoardErrorKind::BadSquare))?;
+  // Without this check, the error below could say that a drawn marker must be
+  // drawn.
   if grid
     .markers
     .iter()

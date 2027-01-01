@@ -11,7 +11,7 @@ pub struct AsciiBoardError {
   pub kind: AsciiBoardErrorKind,
 }
 
-/// A place in the input. Lines and columns start at 1.
+/// Lines and columns start at 1.
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
 pub struct Location {
   pub line: usize,

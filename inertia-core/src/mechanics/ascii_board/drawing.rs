@@ -1,7 +1,6 @@
 use super::error::AsciiBoardErrorKind;
 use super::error::Found;
 
-/// What a text shows, without checking that it makes sense as a board.
 pub struct Drawing {
   pub grid: Option<Grid>,
   pub fields: Vec<Field>,
@@ -17,11 +16,10 @@ pub struct Row {
   pub label: Located<Label>,
   /// One more than there are squares.
   pub side_edges: Vec<Located<Edge>>,
-  pub squares: Vec<Located<DrawnSquare>>,
+  pub squares: Vec<DrawnSquare>,
   pub bottom_edges: Vec<Located<Edge>>,
 }
 
-/// The index of a row or a column.
 pub struct Label(pub usize);
 
 #[derive(Copy, Clone, PartialEq, Eq)]
@@ -31,7 +29,7 @@ pub enum Edge {
 }
 
 pub struct DrawnSquare {
-  pub actor: Option<u8>,
+  pub actor: Located<Option<u8>>,
   pub is_goal: bool,
 }
 
@@ -47,7 +45,6 @@ pub struct FieldValue(pub String);
 #[derive(Copy, Clone)]
 pub struct Located<T> {
   pub value: T,
-  /// The number of bytes before the value in the input.
   pub offset: usize,
 }
 
@@ -88,17 +85,19 @@ peg::parser! {
   grammar grammar() for str {
     pub rule drawing() -> Drawing
       = quiet!{"\n"?} spaces:$(quiet!{" "*})
-        drawing:indented_drawing(spaces.len())
-        quiet!{("\n" " "* ![_])?} end_of_drawing() { drawing }
+        drawing:indented_drawing(spaces.len()) end_of_drawing() { drawing }
 
-    rule end_of_drawing() = ![_] / expected!("the end of the drawing")
+    rule end_of_drawing()
+      = quiet!{("\n" " "*)? ![_]} / expected!("the end of the drawing")
 
-    rule indented_drawing(spaces: usize) -> Drawing
-      = indent:header_indent(spaces)
+    rule indented_drawing(first_line_spaces: usize) -> Drawing
+      = indent:grid_indent(first_line_spaces)
         grid:grid(indent)
         fields:(newline(indent) fields:fields(indent) { fields })?
         { Drawing { grid: Some(grid), fields: fields.unwrap_or_default() } }
-      / !(label() space()) fields:fields(spaces)
+      // The lookahead keeps misaligned column labels from being reported as a
+      // field without a colon.
+      / !(label() space()) fields:fields(first_line_spaces)
         { Drawing { grid: None, fields } }
 
     rule grid(indent: usize) -> Grid
@@ -111,9 +110,7 @@ peg::parser! {
     rule col_label_gap()
       = quiet!{"   "} / expected!("three spaces before the next column label")
 
-    /// The spaces before the column labels, apart from the four that every
-    /// drawing has there.
-    rule header_indent(spaces: usize) -> usize
+    rule grid_indent(spaces: usize) -> usize
       = {? spaces.checked_sub(4).ok_or("four spaces before the column labels") }
 
     rule newline(indent: usize) = end_of_line() " "*<{indent}>
@@ -150,18 +147,19 @@ peg::parser! {
       = "|" { Edge::Wall }
       / space() { Edge::Open }
 
-    rule square() -> Located<DrawnSquare>
-      = "[" offset:position!() actor:actor() "]"
-        { Located { value: DrawnSquare { actor, is_goal: true }, offset } }
-      / space() offset:position!() actor:actor() space()
-        { Located { value: DrawnSquare { actor, is_goal: false }, offset } }
+    rule square() -> DrawnSquare
+      = "[" actor:located(<actor()>) "]"
+        { DrawnSquare { actor, is_goal: true } }
+      / space() actor:located(<actor()>) space()
+        { DrawnSquare { actor, is_goal: false } }
 
     rule actor() -> Option<u8>
       = digit:quiet!{['0'..='3']} { digit.to_digit(4).map(|actor| actor as u8) }
       / space() { None }
       / expected!("an actor from 0 to 3")
 
-    /// Editors strip trailing spaces, so the end of a line also counts as one.
+    /// Editors may strip trailing spaces, so the end of a line counts as any
+    /// number of spaces. The `&` matches the new line without consuming it.
     rule space() = " " / &"\n"
 
     rule fields(indent: usize) -> Vec<Field>
