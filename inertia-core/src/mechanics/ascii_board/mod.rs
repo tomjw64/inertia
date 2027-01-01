@@ -117,7 +117,7 @@ mod test {
     f | 1  [ ]|
       +---+---+
     actor-2: 00
-    actor-3: 00
+    actor-3: 01
   "};
 
   /// Walls are given as the squares to the left of and above each wall.
@@ -192,7 +192,7 @@ mod test {
   #[rstest]
   #[case::board_corner(
     VALID,
-    position(&[0xfd], &[0xdf], [0xee, 0xfe, 0x00, 0x00], 0xff),
+    position(&[0xfd], &[0xdf], [0xee, 0xfe, 0x00, 0x01], 0xff),
   )]
   #[case::walls_on_interior_edges(
     indoc! {"
@@ -352,7 +352,7 @@ mod test {
     "line 8, column 1: actor-2 is placed more than once"
   )]
   #[case::drawn_and_field(
-    "actor-3: 00",
+    "actor-3: 01",
     "goal: ff",
     "line 8, column 1: goal is placed more than once"
   )]
@@ -363,8 +363,8 @@ mod test {
     "line 7, column 1: expected a field name or a label from 0 to f, found the end of the line"
   )]
   #[case::field_without_space(
-    "actor-3: 00",
-    "actor-3:00",
+    "actor-3: 01",
+    "actor-3:01",
     "line 8, column 9: expected \" \", found '0'"
   )]
   #[case::field_without_colon(
@@ -373,22 +373,22 @@ mod test {
     "line 7, column 8: expected \":\", found ' '"
   )]
   #[case::grid_after_fields(
-    "actor-3: 00",
+    "actor-3: 01",
     "+---+",
     "line 8, column 1: expected a field name, found '+'"
   )]
   #[case::missing_field_square(
-    "actor-3: 00",
+    "actor-3: 01",
     "actor-3: ",
     "line 8, column 10: expected a lowercase letter or digit, found the end of the line"
   )]
   #[case::bad_field_square(
-    "actor-3: 00",
-    "actor-3: 000",
+    "actor-3: 01",
+    "actor-3: 001",
     "line 8, column 10: expected a square as two lowercase hex digits"
   )]
   #[case::actor_field_on_drawn_goal(
-    "actor-3: 00",
+    "actor-3: 01",
     "actor-3: ff",
     "line 8, column 10: actor-3 must be drawn, because its square is inside the grid"
   )]
