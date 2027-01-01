@@ -1,5 +1,5 @@
-use super::error::AsciiBoardError;
 use super::error::AsciiBoardErrorKind;
+use super::error::Found;
 
 /// What a text shows, without checking that it makes sense as a board.
 pub struct Drawing {
@@ -64,8 +64,23 @@ impl<T> Located<T> {
 }
 
 impl Drawing {
-  pub fn parse(input: &str) -> Result<Self, AsciiBoardError> {
-    Ok(grammar::drawing(input)?)
+  pub fn parse(input: &str) -> Result<Self, Located<AsciiBoardErrorKind>> {
+    if input.chars().all(|char| matches!(char, ' ' | '\n')) {
+      return Err(Located {
+        value: AsciiBoardErrorKind::Empty,
+        offset: 0,
+      });
+    }
+    grammar::drawing(input).map_err(|error| {
+      let offset = error.location.offset;
+      Located {
+        value: AsciiBoardErrorKind::Expected {
+          expected: error.expected.tokens().collect(),
+          found: Found::at_offset(input, offset),
+        },
+        offset,
+      }
+    })
   }
 }
 
@@ -74,17 +89,20 @@ peg::parser! {
     pub rule drawing() -> Drawing
       = quiet!{"\n"?} spaces:$(quiet!{" "*})
         drawing:indented_drawing(spaces.len())
-        quiet!{("\n" " "* ![_])?} { drawing }
+        quiet!{("\n" " "* ![_])?} end_of_drawing() { drawing }
+
+    rule end_of_drawing() = ![_] / expected!("the end of the drawing")
 
     rule indented_drawing(spaces: usize) -> Drawing
       = indent:header_indent(spaces)
         grid:grid(indent)
         fields:(newline(indent) fields:fields(indent) { fields })?
         { Drawing { grid: Some(grid), fields: fields.unwrap_or_default() } }
-      / fields:fields(spaces) { Drawing { grid: None, fields } }
+      / !(label() space()) fields:fields(spaces)
+        { Drawing { grid: None, fields } }
 
     rule grid(indent: usize) -> Grid
-      = col_labels:(located(<label()>) ++ "   ")
+      = col_labels:(located(<label()>) ++ (" "*<3>))
         newline(indent)
         top_edges:edge_row(col_labels.len())
         rows:row(indent, col_labels.len())+
@@ -95,7 +113,9 @@ peg::parser! {
     rule header_indent(spaces: usize) -> usize
       = {? spaces.checked_sub(4).ok_or("four spaces before the column labels") }
 
-    rule newline(indent: usize) = "\n" " "*<{indent}>
+    rule newline(indent: usize) = end_of_line() " "*<{indent}>
+
+    rule end_of_line() = quiet!{"\n"} / expected!("the end of the line")
 
     rule label() -> Label
       = digit:$(quiet!{['0'..='9' | 'a'..='f']})
@@ -103,12 +123,12 @@ peg::parser! {
       / expected!("a label from 0 to f")
 
     rule edge_row(width: usize) -> Vec<Located<Edge>>
-      = "  " edges:("+" edge:located(<top_edge()>) { edge })*<{width}> "+"
+      = " "*<2> edges:("+" edge:located(<top_edge()>) { edge })*<{width}> "+"
         { edges }
 
     rule top_edge() -> Edge
-      = "---" { Edge::Wall }
-      / "   " { Edge::Open }
+      = "-"*<3> { Edge::Wall }
+      / " "*<3> { Edge::Open }
 
     rule row(indent: usize, width: usize) -> Row
       = newline(indent)
@@ -145,7 +165,7 @@ peg::parser! {
       = field() ++ newline(indent)
 
     rule field() -> Field
-      = key:located(<key()>) ": " value:located(<value()>)
+      = key:located(<key()>) ":" " " value:located(<value()>)
         { Field { key, value } }
 
     rule key() -> FieldKey
@@ -158,7 +178,7 @@ peg::parser! {
 
     rule word()
       = quiet!{['0'..='9' | 'a'..='z']+}
-      / expected!("lowercase letters or digits")
+      / expected!("a lowercase letter or digit")
 
     rule located<T>(value: rule<T>) -> Located<T>
       = offset:position!() value:value() { Located { value, offset } }

@@ -6,6 +6,7 @@ use itertools::Itertools;
 use crate::mechanics::Position;
 use crate::mechanics::Square;
 use drawing::Drawing;
+use drawing::Located;
 
 mod drawing;
 mod placement;
@@ -23,11 +24,13 @@ impl FromStr for AsciiBoard {
   type Err = AsciiBoardError;
 
   fn from_str(input: &str) -> Result<Self, Self::Err> {
-    let drawing = Drawing::parse(input)?;
-    let position = Position::try_from(drawing).map_err(|error| {
-      Location::of_offset(input, error.offset).error(error.value)
-    })?;
-    Ok(Self(position))
+    Drawing::parse(input)
+      .and_then(Position::try_from)
+      .map(Self)
+      .map_err(|Located { value, offset }| AsciiBoardError {
+        location: Location::of_offset(input, offset),
+        kind: value,
+      })
   }
 }
 
@@ -232,15 +235,16 @@ mod test {
 
   /// Each case makes one edit to a valid drawing.
   #[rstest]
-  #[case::empty(
-    VALID,
-    "\n  \n",
-    "line 2, column 3: expected one of a field name, four spaces before the column labels"
-  )]
+  #[case::empty(VALID, "\n  \n", "line 1, column 1: the drawing is empty")]
   #[case::missing_column_labels(
     "    e   f\n",
     "",
-    "line 1, column 3: expected one of a field name, four spaces before the column labels"
+    "line 1, column 3: expected a field name or four spaces before the column labels, found '+'"
+  )]
+  #[case::shifted_column_labels(
+    "    e   f",
+    "   e   f",
+    "line 1, column 4: expected four spaces before the column labels, found 'e'"
   )]
   #[case::column_labels_not_contiguous(
     "e   f",
@@ -250,22 +254,22 @@ mod test {
   #[case::missing_row_label(
     "\ne ",
     "\n  ",
-    "line 3, column 1: expected a label from 0 to f"
+    "line 3, column 1: expected a label from 0 to f, found ' '"
   )]
   #[case::missing_second_row_label(
     "\nf |",
     "\n  |",
-    "line 5, column 1: expected one of a field name, a label from 0 to f"
+    "line 5, column 1: expected a field name or a label from 0 to f, found ' '"
   )]
   #[case::uneven_indentation(
     "\nf |",
     "\n f |",
-    "line 5, column 1: expected one of a field name, a label from 0 to f"
+    "line 5, column 1: expected a field name or a label from 0 to f, found ' '"
   )]
   #[case::missing_indentation(
     VALID,
     "  actor-0: 00\n actor-1: 00",
-    "line 2, column 2: expected \" \""
+    "line 2, column 2: expected \" \", found 'a'"
   )]
   #[case::rows_off_the_board(
     "\ne ",
@@ -285,48 +289,52 @@ mod test {
   #[case::bad_grid_point(
     "+   +   +",
     "+   -   +",
-    "line 4, column 7: expected \"+\""
+    "line 4, column 7: expected \"+\", found '-'"
   )]
   #[case::partial_wall_segment(
     "+---+---+",
     "+-- +---+",
-    "line 6, column 4: expected one of \"   \", \"---\""
+    "line 6, column 6: expected \"-\", found ' '"
   )]
   #[case::bad_vertical_wall(
     "f | 1",
     "f │ 1",
-    "line 5, column 3: expected one of \" \", \"|\""
+    "line 5, column 3: expected \" \" or \"|\", found '│'"
   )]
   #[case::tab(
     "e   0",
     "e  \t0",
-    "line 3, column 4: expected one of \" \", \"[\""
+    "line 3, column 4: expected \" \" or \"[\", found '\\t'"
   )]
   #[case::bad_actor(
     "e   0",
     "e   4",
-    "line 3, column 5: expected one of \" \", an actor from 0 to 3"
+    "line 3, column 5: expected \" \" or an actor from 0 to 3, found '4'"
   )]
   #[case::unclosed_goal(
     "[ ]|",
     "[",
-    "line 5, column 9: expected one of \" \", \"]\""
+    "line 5, column 9: expected \" \" or \"]\", found the end of the line"
   )]
-  #[case::unopened_goal("[ ]", "  ]", "line 5, column 10: expected \" \"")]
+  #[case::unopened_goal(
+    "[ ]",
+    "  ]",
+    "line 5, column 10: expected \" \", found ']'"
+  )]
   #[case::long_line(
     "0     |",
     "0     |1",
-    "line 3, column 12: expected \"\\n\""
+    "line 3, column 12: expected the end of the line, found '1'"
   )]
   #[case::no_square_lines(
     VALID,
     "    e\n  +   +",
-    "line 2, column 8: expected \"\\n\""
+    "line 2, column 8: expected the end of the line, found the end of the drawing"
   )]
   #[case::missing_last_wall_line(
     "  +---+---+\n",
     "",
-    "line 6, column 1: expected \"  \""
+    "line 6, column 1: expected \" \", found 'a'"
   )]
   #[case::drawn_twice(
     "f | 1",
@@ -347,27 +355,27 @@ mod test {
   #[case::blank_line(
     "\nactor-2",
     "\n\nactor-2",
-    "line 7, column 1: expected one of a field name, a label from 0 to f"
+    "line 7, column 1: expected a field name or a label from 0 to f, found the end of the line"
   )]
   #[case::field_without_space(
     "actor-3: 00",
     "actor-3:00",
-    "line 8, column 8: expected \": \""
+    "line 8, column 9: expected \" \", found '0'"
   )]
   #[case::field_without_colon(
     "actor-2:",
     "actor-2",
-    "line 7, column 8: expected \": \""
+    "line 7, column 8: expected \":\", found ' '"
   )]
   #[case::grid_after_fields(
     "actor-3: 00",
     "+---+",
-    "line 8, column 1: expected a field name"
+    "line 8, column 1: expected a field name, found '+'"
   )]
   #[case::missing_field_square(
     "actor-3: 00",
     "actor-3: ",
-    "line 8, column 10: expected lowercase letters or digits"
+    "line 8, column 10: expected a lowercase letter or digit, found the end of the line"
   )]
   #[case::bad_field_square(
     "actor-3: 00",
