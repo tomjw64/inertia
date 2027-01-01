@@ -18,7 +18,7 @@ pub struct Location {
 
 #[derive(Error, Clone, Debug, PartialEq, Eq)]
 pub enum AsciiBoardErrorKind {
-  #[error("the drawing must start with column labels")]
+  #[error("the drawing is empty")]
   Empty,
   #[error("expected {expected}, found {found}")]
   Expected { expected: Expected, found: Found },
@@ -30,7 +30,7 @@ pub enum AsciiBoardErrorKind {
   OpenBorder,
   #[error("unknown field '{0}'")]
   UnknownField(String),
-  #[error("expected a square as two hex digits")]
+  #[error("expected a square as two lowercase hex digits")]
   BadSquare,
   #[error("{0} must be drawn, because its square is inside the grid")]
   FieldInsideGrid(Marker),
@@ -53,6 +53,7 @@ pub enum Expected {
   ActorOrSpace,
   HexDigit,
   FieldName,
+  FieldValue,
   EndOfLine,
 }
 
@@ -80,8 +81,9 @@ impl Expected {
       Self::Char(expected) => char == expected,
       Self::Either(a, b) => char == a || char == b,
       Self::ActorOrSpace => matches!(char, '0'..='3' | ' '),
-      Self::HexDigit => char.is_ascii_hexdigit(),
-      Self::FieldName => char.is_ascii_alphabetic(),
+      Self::HexDigit => matches!(char, '0'..='9' | 'a'..='f'),
+      Self::FieldName => char.is_ascii_lowercase(),
+      Self::FieldValue => matches!(char, 'a'..='z' | '0'..='9'),
       Self::EndOfLine => false,
     }
   }
@@ -108,8 +110,9 @@ impl fmt::Display for Expected {
       Self::Char(char) => write!(f, "{char:?}"),
       Self::Either(a, b) => write!(f, "{a:?} or {b:?}"),
       Self::ActorOrSpace => f.write_str("an actor from 0 to 3 or ' '"),
-      Self::HexDigit => f.write_str("a hex digit"),
+      Self::HexDigit => f.write_str("a lowercase hex digit"),
       Self::FieldName => f.write_str("a field name"),
+      Self::FieldValue => f.write_str("a lowercase letter or digit"),
       Self::EndOfLine => f.write_str("the end of the line"),
     }
   }

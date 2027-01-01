@@ -206,20 +206,21 @@ mod test {
       0xa7,
     ),
   )]
-  #[case::loose_whitespace_and_uppercase(
-    indoc! {"
-      \r
-          E   F  \r
-        +   +---+\r
-      E   0   3 |\r
-        +   +   +\r
-      F   2     |\r
-        +---+---+\r
-      \r
-        goal :  4A  \r
-      \r
-      actor-1:33\r
-    "},
+  #[case::only_fields(
+    "actor-0: 00\nactor-1: 0f\nactor-2: f0\nactor-3: ff\ngoal: 77",
+    position(&[], &[], [0x00, 0x0f, 0xf0, 0xff], 0x77),
+  )]
+  #[case::indented(
+    "
+          e   f
+        +   +---+
+      e   0   3 |
+        +   +   +
+      f   2     |
+        +---+---+
+      goal: 4a
+      actor-1: 33
+    ",
     position(&[], &[0xdf], [0xee, 0x33, 0xfe, 0xef], 0x4a),
   )]
   fn parses(#[case] drawing: &str, #[case] expected: Position) {
@@ -228,11 +229,7 @@ mod test {
 
   /// Each case makes one edit to a valid drawing.
   #[rstest]
-  #[case::empty(
-    VALID,
-    "\n  \n",
-    "line 1, column 1: the drawing must start with column labels"
-  )]
+  #[case::empty(VALID, "\n  \n", "line 1, column 1: the drawing is empty")]
   #[case::missing_column_labels(
     "    e   f\n",
     "",
@@ -243,10 +240,35 @@ mod test {
     "d   f",
     "line 1, column 9: expected label 'e'"
   )]
+  #[case::uppercase_label(
+    "e   f",
+    "E   f",
+    "line 1, column 5: expected a lowercase hex digit, found 'E'"
+  )]
+  #[case::carriage_return(
+    "e   f\n",
+    "e   f\r\n",
+    "line 1, column 10: expected the end of the line, found '\\r'"
+  )]
   #[case::missing_row_label(
     "\ne ",
     "\n  ",
-    "line 3, column 1: expected a hex digit, found ' '"
+    "line 3, column 1: expected a lowercase hex digit, found ' '"
+  )]
+  #[case::missing_second_row_label(
+    "\nf |",
+    "\n  |",
+    "line 5, column 1: expected a lowercase hex digit, found ' '"
+  )]
+  #[case::uneven_indentation(
+    "\nf |",
+    "\n f |",
+    "line 5, column 1: expected a lowercase hex digit, found ' '"
+  )]
+  #[case::missing_indentation(
+    VALID,
+    "  actor-0: 00\n actor-1: 00",
+    "line 2, column 2: expected ' ', found 'a'"
   )]
   #[case::rows_off_the_board(
     "\ne ",
@@ -328,15 +350,21 @@ mod test {
     "goal: ff",
     "line 8, column 1: goal is placed more than once"
   )]
-  #[case::unknown_field(
-    "actor-2",
-    "  e",
-    "line 7, column 3: unknown field 'e'"
+  #[case::unknown_field("actor-2", "e", "line 7, column 1: unknown field 'e'")]
+  #[case::blank_line(
+    "\nactor-2",
+    "\n\nactor-2",
+    "line 7, column 1: expected a lowercase hex digit, found the end of the line"
+  )]
+  #[case::field_without_space(
+    "actor-3: 00",
+    "actor-3:00",
+    "line 8, column 9: expected ' ', found '0'"
   )]
   #[case::field_without_colon(
     "actor-2:",
     "actor-2",
-    "line 7, column 9: expected ':', found '0'"
+    "line 7, column 8: expected ':', found ' '"
   )]
   #[case::grid_after_fields(
     "actor-3: 00",
@@ -346,12 +374,12 @@ mod test {
   #[case::missing_field_square(
     "actor-3: 00",
     "actor-3: ",
-    "line 8, column 10: expected a square as two hex digits"
+    "line 8, column 10: expected a lowercase letter or digit, found the end of the line"
   )]
   #[case::bad_field_square(
     "actor-3: 00",
     "actor-3: 000",
-    "line 8, column 10: expected a square as two hex digits"
+    "line 8, column 10: expected a square as two lowercase hex digits"
   )]
   #[case::actor_field_on_drawn_goal(
     "actor-3: 00",
