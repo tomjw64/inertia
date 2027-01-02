@@ -19,7 +19,6 @@ use crate::mechanics::Position;
 use crate::mechanics::Square;
 use crate::mechanics::WalledBoard;
 
-#[derive(Copy, Clone)]
 struct Placed {
   marker: Located<Marker>,
   square: Square,
@@ -29,10 +28,17 @@ impl TryFrom<Drawing> for Position {
   type Error = Located<AsciiBoardErrorKind>;
 
   fn try_from(drawing: Drawing) -> Result<Self, Self::Error> {
-    let grid = drawing
-      .grid
-      .map_or(Ok(PlacedGrid::EMPTY), PlacedGrid::try_from)?;
-    let markers = place_markers(&drawing.fields, &grid)?;
+    let (walled_board, drawn) = match &drawing.grid {
+      Some(grid) => {
+        let area = Area {
+          rows: labeled_range(grid.rows.iter().map(|row| &row.label))?,
+          cols: labeled_range(&grid.col_labels)?,
+        };
+        (place_walls(grid, &area)?, drawn_markers(grid, &area))
+      }
+      None => (WalledBoard::EMPTY, vec![]),
+    };
+    let markers = place_markers(drawn, &drawing.fields)?;
     let square_of = |marker: Marker| {
       markers
         .iter()
@@ -44,7 +50,7 @@ impl TryFrom<Drawing> for Position {
         })
     };
     Ok(Self {
-      walled_board: grid.walled_board,
+      walled_board,
       actor_squares: ActorSquares([
         square_of(Marker::Actor(0))?,
         square_of(Marker::Actor(1))?,
@@ -52,33 +58,6 @@ impl TryFrom<Drawing> for Position {
         square_of(Marker::Actor(3))?,
       ]),
       goal: square_of(Marker::Goal)?,
-    })
-  }
-}
-
-struct PlacedGrid {
-  walled_board: WalledBoard,
-  markers: Vec<Placed>,
-}
-
-impl PlacedGrid {
-  const EMPTY: Self = Self {
-    walled_board: WalledBoard::EMPTY,
-    markers: Vec::new(),
-  };
-}
-
-impl TryFrom<Grid> for PlacedGrid {
-  type Error = Located<AsciiBoardErrorKind>;
-
-  fn try_from(grid: Grid) -> Result<Self, Self::Error> {
-    let area = Area {
-      rows: labeled_range(grid.rows.iter().map(|row| &row.label))?,
-      cols: labeled_range(&grid.col_labels)?,
-    };
-    Ok(Self {
-      walled_board: place_walls(&grid, &area)?,
-      markers: drawn_markers(&grid, &area),
     })
   }
 }
@@ -144,17 +123,12 @@ fn expect_border(
 }
 
 fn place_markers(
+  drawn: Vec<Placed>,
   fields: &[Field],
-  grid: &PlacedGrid,
 ) -> Result<Vec<Placed>, Located<AsciiBoardErrorKind>> {
   let placed_fields: Vec<Placed> =
     fields.iter().map(place_field).try_collect()?;
-  let markers = grid
-    .markers
-    .iter()
-    .chain(&placed_fields)
-    .copied()
-    .collect_vec();
+  let markers = drawn.into_iter().chain(placed_fields).collect_vec();
   let duplicate = markers
     .iter()
     .duplicates_by(|placed| placed.marker.value)
