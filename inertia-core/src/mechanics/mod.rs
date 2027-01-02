@@ -1,6 +1,9 @@
 mod actor_squares;
 pub use actor_squares::*;
 
+pub mod ascii_board;
+pub use ascii_board::AsciiBoard;
+
 mod bitboard;
 pub use bitboard::*;
 

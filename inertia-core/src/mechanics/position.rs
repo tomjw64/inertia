@@ -1,8 +1,10 @@
 use std::array::TryFromSliceError;
+use std::fmt;
 
 use super::Direction;
 use super::MoveBoard;
 use crate::mechanics::ActorSquares;
+use crate::mechanics::AsciiBoard;
 use crate::mechanics::Square;
 use crate::mechanics::WalledBoard;
 use crate::solvers::Solution;
@@ -22,12 +24,20 @@ const COMPRESSED_POSITION_BYTES_FOR_COMPRESSION_TYPE: usize = 1;
 #[cfg(feature = "web")]
 use {tsify::Tsify, wasm_bindgen::prelude::wasm_bindgen};
 
-#[derive(Copy, Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Copy, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[cfg_attr(feature = "web", derive(Tsify))]
 pub struct Position {
   pub walled_board: WalledBoard,
   pub actor_squares: ActorSquares,
   pub goal: Square,
+}
+
+/// The drawing starts on a new line, so that a failed assertion shows it
+/// aligned.
+impl fmt::Debug for Position {
+  fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+    write!(f, "\n{}", AsciiBoard(*self))
+  }
 }
 
 impl Default for Position {

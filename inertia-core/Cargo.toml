@@ -10,6 +10,7 @@ console_error_panic_hook = { version = "0.1.7", optional = true }
 getrandom = { version = "0.2", features = ["js"], optional = true }
 itertools = "0.14.0"
 num_enum = "0.7.4"
+peg = "0.8.6"
 rand = "0.8.5"
 rustc-hash = "2.1.1"
 serde = { version = "1.0.219", features = ["derive"] }
@@ -27,6 +28,7 @@ insta = "1.43.1"
 pretty_assertions = "1.4.1"
 inertia-fixtures = { path = "../inertia-fixtures/" }
 rstest = "0.29.1"
+indoc = "2.0.9"
 
 [profile.dev.package]
 insta.opt-level = 3
